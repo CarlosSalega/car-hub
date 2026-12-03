@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 
+import { BrandMarquee } from "@/components/public/BrandMarquee";
 import { LatestArrivals } from "@/components/public/LatestArrivals";
 import { ShowroomHeader } from "@/components/public/ShowroomHeader";
 import { ShowroomHero } from "@/components/public/ShowroomHero";
+import { getStockBrands } from "@/lib/queries/brands";
 import {
   getPublicCarsCount,
   getPublicCarsList,
@@ -118,14 +120,21 @@ function dealerJsonLd(site: SiteDefinition) {
 export default async function SiteHomePage() {
   const site = await getSiteDefinition();
 
-  const [zeroKmCandidates, latestCars, totalCars, reviews, reviewSummary] =
-    await Promise.all([
-      getPublicCarsList({ sort: "km-asc" }, 0, ZERO_KM_WINDOW),
-      getPublicLatestCars(LATEST_WINDOW),
-      getPublicCarsCount({}),
-      getPublishedReviews(),
-      getPublishedReviewSummary(),
-    ]);
+  const [
+    zeroKmCandidates,
+    latestCars,
+    totalCars,
+    reviews,
+    reviewSummary,
+    brands,
+  ] = await Promise.all([
+    getPublicCarsList({ sort: "km-asc" }, 0, ZERO_KM_WINDOW),
+    getPublicLatestCars(LATEST_WINDOW),
+    getPublicCarsCount({}),
+    getPublishedReviews(),
+    getPublishedReviewSummary(),
+    getStockBrands(),
+  ]);
 
   const featured = selectFeatured(zeroKmCandidates, latestCars);
   const latest = selectLatest(latestCars);
@@ -153,6 +162,7 @@ export default async function SiteHomePage() {
           }))}
           totalCars={totalCars}
         />
+        <BrandMarquee brands={brands} />
         <LatestArrivals cars={latest} totalCars={totalCars} />
       </main>
     </div>

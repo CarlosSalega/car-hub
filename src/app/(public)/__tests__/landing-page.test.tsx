@@ -12,12 +12,16 @@ const state = vi.hoisted(() => ({
     async (): Promise<PublishedReviewSummary | null> => null,
   ),
   getSiteDefinition: vi.fn(),
+  getStockBrands: vi.fn(async (): Promise<unknown[]> => []),
 }));
 
 vi.mock("@/lib/queries/cars", () => ({
   getPublicLatestCars: state.getPublicLatestCars,
   getPublicCarsList: state.getPublicCarsList,
   getPublicCarsCount: state.getPublicCarsCount,
+}));
+vi.mock("@/lib/queries/brands", () => ({
+  getStockBrands: state.getStockBrands,
 }));
 vi.mock("@/lib/queries/reviews", () => ({
   getPublishedReviews: state.getPublishedReviews,
@@ -260,6 +264,31 @@ describe("the landing at /", () => {
     expect(sections).toHaveLength(2);
     expect(sections[0]).toBe(heroSection());
     expect(sections[1]).toBe(arrivalsSection());
+  });
+
+  it("puts the brand divider between the hero and the arrivals", async () => {
+    state.getStockBrands.mockResolvedValue([
+      { id: "brand-vw", name: "Volkswagen" },
+      { id: "brand-toyota", name: "Toyota" },
+    ]);
+
+    await renderLanding();
+
+    const divider = within(screen.getByRole("main")).getByRole("navigation", {
+      name: "Marcas del catálogo",
+    });
+
+    expect(heroSection().compareDocumentPosition(divider)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(divider.compareDocumentPosition(arrivalsSection())).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(
+      within(divider)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(["/catalogo?brand=brand-vw", "/catalogo?brand=brand-toyota"]);
   });
 
   it("leaves the showroom and the later sections off the page for now", async () => {
