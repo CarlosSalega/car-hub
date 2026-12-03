@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import Footer from "@/components/public/Footer";
-import { SiteHeader } from "@/components/public/SiteHeader";
+import { ShowroomHeader } from "@/components/public/ShowroomHeader";
 import { Button } from "@/components/ui/button";
 import type { SiteDefinition } from "@/site/contract";
 import { sitePath } from "@/site/paths";
@@ -43,7 +43,7 @@ type PublicQueryErrorProps = {
 export function PublicQueryError({ reset, site }: PublicQueryErrorProps) {
   return (
     <div className="bg-background min-h-screen">
-      {site ? <SiteHeader site={site} /> : null}
+      {site ? <ShowroomHeader site={site} /> : null}
 
       <main className="flex min-h-svh items-center justify-center px-4 pt-24 pb-20 md:px-8">
         <section

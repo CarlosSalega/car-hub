@@ -12,7 +12,7 @@ import { getSiteDefinition } from "@/lib/site/current";
 import { sitePath } from "@/site/paths";
 
 import Footer from "@/components/public/Footer";
-import { SiteHeader } from "@/components/public/SiteHeader";
+import { ShowroomHeader } from "@/components/public/ShowroomHeader";
 import { MetaPixelViewContent } from "@/components/ui/meta-pixel-view-content";
 import { LeadForm } from "@/components/leads";
 import { buildCarJsonLd } from "@/lib/cars/json-ld";
@@ -199,7 +199,7 @@ export default async function CarDetailPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(carJsonLd) }}
       />
-      <SiteHeader site={site} />
+      <ShowroomHeader site={site} />
 
       {/* The controls bring their own radius: they are the design system's. */}
       <div className="container mx-auto px-4 pt-8 pb-16">

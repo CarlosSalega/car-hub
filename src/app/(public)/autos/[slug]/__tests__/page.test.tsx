@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -179,11 +179,31 @@ describe("the car page at /autos/{slug}", () => {
     expect(whatsapp.getAttribute("href")).toContain("https://wa.me/");
   });
 
-  it("renders the site's header next to the car it names", async () => {
+  it("wears the same masthead the home wears", async () => {
     await renderPage();
 
-    // The header is the site's own: one business's menu over another's car cannot happen.
-    expect(screen.getByAltText("Autos del Sur")).toBeTruthy();
+    const masthead = within(screen.getByRole("banner"));
+
+    // One masthead for the whole public surface: the landing's, here too. The nav
+    // is the landing's own list, in its own order.
+    const nav = masthead.getByRole("navigation", { name: "Principal" });
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(["/", "#ingresos", "/catalogo"]);
+
+    // The wordmark names this site, and the field searches its catalogue.
+    expect(
+      masthead
+        .getByRole("link", { name: "Autos del Sur" })
+        .getAttribute("href"),
+    ).toBe("/");
+    expect(masthead.getByRole("search").getAttribute("action")).toBe(
+      "/catalogo",
+    );
+
+    // And the page under it is still the car's own.
     expect(screen.getByTestId("gallery")).toBeTruthy();
     expect(screen.getByTestId("lead-form")).toBeTruthy();
     expect(screen.queryByText(demo.identity.name)).toBeNull();
