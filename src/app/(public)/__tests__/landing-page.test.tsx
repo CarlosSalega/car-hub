@@ -564,6 +564,11 @@ describe("the hero", () => {
     // S9: the section is a landmark named by its own title, not an unlabelled
     // `<section>` a screen reader skips over.
     expect(heroSection().getAttribute("aria-labelledby")).toBe(headings[0].id);
+
+    // The proposition is the first thing the hero says: the `h1` is the intro's
+    // first child, with no kicker above it.
+    const intro = heroSection().querySelector('[data-slot="section-intro"]');
+    expect(intro?.firstElementChild?.firstElementChild).toBe(headings[0]);
   });
 
   it("invites the visitor into the catalogue and counts the stock it read", async () => {
@@ -700,7 +705,15 @@ describe("the latest arrivals", () => {
     });
 
     expect(arrivals.getAttribute("aria-labelledby")).toBe(heading.id);
-    expect(within(arrivals).getByText("Últimos ingresos")).toBeTruthy();
+
+    // The heading is the first thing the section says: the eyebrow that used to
+    // sit above it is gone, and with it the tracked capitals that made the
+    // arrivals look like a second hero.
+    expect(
+      arrivals.querySelector('[data-slot="section-intro"]')?.firstElementChild
+        ?.firstElementChild,
+    ).toBe(heading);
+
     expect(
       within(arrivals).getByText(
         "Estas son las 6 más recientes. Quedan 3 unidades más en el catálogo.",
@@ -730,7 +743,9 @@ describe("the latest arrivals", () => {
 
     const [amarok] = within(arrivalsSection()).getAllByRole("listitem");
 
-    expect(within(amarok).getByText(/2025 · 0 km/)).toBeTruthy();
+    // Year and kilometres are two facts, not one middle-dot-joined string.
+    expect(within(amarok).getByText("2025")).toBeTruthy();
+    expect(within(amarok).getByText("0 km")).toBeTruthy();
     expect(within(amarok).getByText("SUV")).toBeTruthy();
     expect(
       within(amarok).getByText(

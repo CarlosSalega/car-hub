@@ -3,11 +3,11 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { cn } from "@/lib/utils";
 import type { SiteDefinition } from "@/site/contract";
 import { sitePath } from "@/site/paths";
 import { productDefaults } from "@/site/product";
 
+import { Container } from "./ui/Container";
 import { WORDMARK_CLASS } from "./wordmark";
 
 /**
@@ -15,13 +15,13 @@ import { WORDMARK_CLASS } from "./wordmark";
  *
  * The artboard this redesign ships prints the site as a catalogue masthead:
  * its wordmark on the left, sized exactly as `SiteHeader` sizes it, four
- * quick-contact units beside it, and one navigation row of eight items under
- * them. That composition is the
+ * quick-contact units beside it, and one navigation row under them. That
+ * composition is the
  * home's, so it is a home-only component: `SiteHeader` is shared with the
  * catalogue and the ficha, and changing its shape for one page would redesign two
  * others by accident.
  *
- * Four decisions worth keeping:
+ * Five decisions worth keeping:
  *
  * 1. **The mark is the site's own, or its name.** A site whose row carries a logo
  *    (`logoPath`) draws that logo; a site without one draws the name split in two
@@ -35,32 +35,37 @@ import { WORDMARK_CLASS } from "./wordmark";
  *    and one address, so Ventas, Service and Repuestos print that same number
  *    rather than three numbers the schema cannot tell apart — and the hours are
  *    the ones `readHours` derived, under the address that is open at them.
- * 3. **The filled circle is identity, not action.** `--brand` is the site's own
- *    colour and the circle carries a glyph instead of a label, which is exactly
- *    the role the token has (a filled surface that states who this is). Nothing
- *    inside it does anything: the units' links are the number and the address.
- * 4. **Only the destinations the landing really has are links.** The artboard's
- *    eight items named a marketing site's pages (Financiación, Service,
- *    Repuestos, Nosotros) and three anchors into showroom blocks that are no
- *    longer on the page. This product ships a catalogue, a car page and the
- *    three blocks of this landing, so the row is home, the arrivals and the
- *    catalogue: a navigation that offers a visitor a dead end is worse than a
- *    short one.
+ * 3. **No filled discs.** The four units used to wear 34 px circles in `--primary`,
+ *    which made the masthead the loudest thing above the fold and spent the page's
+ *    one primary fill on decoration: the fill is the hero's action now, and the
+ *    glyphs are `--muted-foreground` marks beside their facts. The label is one
+ *    step smaller than the value it names, so the number leads and the label
+ *    annotates it — three labels over one number is a contact block, not three
+ *    services.
+ * 4. **The navigation is a row of links under a rule, not a strip of boxes.**
+ *    Three equal bordered cells centred in a white band read as a generated
+ *    table; a left-aligned row on a hairline reads as a masthead, and it is the
+ *    same row at 320 px as at 1440 px. Only the destinations the landing really
+ *    has are links: this product ships a catalogue, a car page and the three
+ *    blocks of this landing, so the row is home, the arrivals and the catalogue —
+ *    a navigation that offers a visitor a dead end is worse than a short one.
+ * 5. **The one container owns the gutters.** The masthead reads `Container`
+ *    instead of writing the measure a third time.
  */
 
 /** The three labels the one published phone number answers for. */
 const PHONE_UNITS = [
   {
     label: "Ventas",
-    glyph: <Phone aria-hidden="true" className="size-[17px]" />,
+    glyph: <Phone aria-hidden="true" className="size-4" />,
   },
   {
     label: "Service",
-    glyph: <Wrench aria-hidden="true" className="size-[17px]" />,
+    glyph: <Wrench aria-hidden="true" className="size-4" />,
   },
   {
     label: "Repuestos",
-    glyph: <Package aria-hidden="true" className="size-[17px]" />,
+    glyph: <Package aria-hidden="true" className="size-4" />,
   },
 ] as const;
 
@@ -82,16 +87,15 @@ function ContactUnit({
   children: ReactNode;
 }) {
   return (
-    <li className="grid grid-cols-[34px_minmax(0,1fr)] items-start gap-x-2.5">
-      <span
-        aria-hidden="true"
-        className="bg-primary text-primary-foreground mt-px grid size-[34px] place-items-center rounded-full"
-      >
+    <li className="grid grid-cols-[16px_minmax(0,1fr)] items-start gap-x-2.5">
+      <span aria-hidden="true" className="text-muted-foreground mt-0.5">
         {glyph}
       </span>
       <div className="min-w-0">
-        <p className="text-xs leading-tight font-bold">{label}</p>
-        <div className="text-muted-foreground text-xs leading-tight">
+        <p className="text-muted-foreground text-[11px] leading-tight">
+          {label}
+        </p>
+        <div className="text-foreground mt-0.5 text-[13px] leading-snug">
           {children}
         </div>
       </div>
@@ -122,12 +126,12 @@ export function ShowroomHeader({ site }: { site: SiteDefinition }) {
 
   return (
     <header className="bg-background">
-      <div className="mx-auto w-full max-w-[1320px] px-4 pt-5 pb-4 sm:px-7">
-        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+      <Container className="pt-4 pb-4">
+        <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-4">
           <Link
             href={sitePath()}
             aria-label={identity.name}
-            className="block leading-none"
+            className="inline-flex min-h-9 items-center leading-none"
           >
             {hasOwnLogo ? (
               <Image
@@ -156,7 +160,10 @@ export function ShowroomHeader({ site }: { site: SiteDefinition }) {
             )}
           </Link>
 
-          <ul className="grid w-full grid-cols-2 gap-x-5 gap-y-3.5 sm:grid-cols-4 lg:w-auto lg:max-w-[640px] lg:gap-x-8">
+          {/* One column at 320 px, where a 12-character number and a label do not
+              fit two abreast without breaking mid-number; two from `xs`, four
+              from `lg`, where they sit on the wordmark's row. */}
+          <ul className="xs:grid-cols-2 grid w-full grid-cols-1 gap-x-5 gap-y-3 lg:w-auto lg:max-w-[640px] lg:grid-cols-4 lg:gap-x-8">
             {/* Ventas, Service and Repuestos are the same unit: one published
                 phone number, three labels. The rows are built from one list so
                 the three never drift, and the number is a 36px target (S10). */}
@@ -177,7 +184,7 @@ export function ShowroomHeader({ site }: { site: SiteDefinition }) {
 
             <ContactUnit
               label="Cómo llegar"
-              glyph={<MapPin aria-hidden="true" className="size-[17px]" />}
+              glyph={<MapPin aria-hidden="true" className="size-4" />}
             >
               {address ? (
                 mapsUrl ? (
@@ -194,7 +201,7 @@ export function ShowroomHeader({ site }: { site: SiteDefinition }) {
                 )
               ) : null}
               {identity.hoursDisplay.length > 0 ? (
-                <ul className="mt-1">
+                <ul className="text-muted-foreground mt-1 text-[11px]">
                   {identity.hoursDisplay.map((line) => (
                     <li key={line} className="tabular-nums">
                       {line}
@@ -206,19 +213,18 @@ export function ShowroomHeader({ site }: { site: SiteDefinition }) {
           </ul>
         </div>
 
-        <nav aria-label="Principal" className="bg-card mt-5">
-          <ul className="flex flex-wrap text-xs">
-            {navigation.map((item, index) => (
-              <li
-                key={item.label}
-                className={cn(
-                  "flex flex-1 items-center justify-center px-2.5 py-3",
-                  index > 0 && "border-border border-l",
-                )}
-              >
+        {/* A row of links on a hairline, left-aligned and the same at every
+            width — not three bordered cells centred in a white band. */}
+        <nav aria-label="Principal" className="border-border mt-3 border-t">
+          {/* `-ml-2` cancels the first link's padding so the row's text starts on
+              the same line as the wordmark, while every link keeps a 36px-wide
+              target of its own. */}
+          <ul className="-ml-2 flex flex-wrap gap-x-4 sm:gap-x-6">
+            {navigation.map((item) => (
+              <li key={item.label} className="flex">
                 <Link
                   href={item.href}
-                  className="text-foreground flex min-h-9 w-full items-center justify-center text-center underline-offset-4 hover:underline"
+                  className="text-foreground inline-flex min-h-9 items-center px-2 text-sm underline-offset-4 hover:underline"
                 >
                   {item.label}
                 </Link>
@@ -226,7 +232,7 @@ export function ShowroomHeader({ site }: { site: SiteDefinition }) {
             ))}
           </ul>
         </nav>
-      </div>
+      </Container>
     </header>
   );
 }

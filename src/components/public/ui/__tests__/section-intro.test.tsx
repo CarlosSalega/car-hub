@@ -7,34 +7,35 @@ import { SectionIntro } from "../SectionIntro";
 /**
  * The one intro block the landing's sections share.
  *
- * The hero and the latest arrivals each used to build their own eyebrow, title
- * and action. That is the shape this component owns now, and the contract worth
- * pinning is the wiring: the id lands on the title so the owning `<section>` can
- * name itself with `aria-labelledby` (S9), the level is the section's choice, and
- * a section that has no description or no action renders neither.
+ * Both design skills that shaped this page forbid a kicker above a heading, so
+ * the eyebrow, its rule and its tracked capitals are gone: the heading carries
+ * its own weight and the description is the only thing under it. What this file
+ * pins is the contract the two call sites depend on — the id lands on the title
+ * so the owning `<section>` can name itself with `aria-labelledby` (S9), the
+ * level is the section's choice, and the layout is the section's choice too.
  */
 describe("the shared section intro", () => {
-  it("prints the eyebrow, the title and the description", () => {
-    render(
+  it("opens with the title, and prints no label above it", () => {
+    const { container } = render(
       <SectionIntro
         id="intro-title"
-        eyebrow="Últimos ingresos"
         title="Recién llegados al salón"
         description="Las seis unidades más recientes."
       />,
     );
 
-    expect(screen.getByText("Últimos ingresos")).toBeTruthy();
-    expect(
+    // The intro's first element is the text block, and its first child is the
+    // heading itself: no eyebrow, no rule, no numbering above the title.
+    const intro = container.querySelector('[data-slot="section-intro"]');
+    expect(intro?.firstElementChild?.firstElementChild).toBe(
       screen.getByRole("heading", { name: "Recién llegados al salón" }),
-    ).toBeTruthy();
+    );
+
     expect(screen.getByText("Las seis unidades más recientes.")).toBeTruthy();
   });
 
   it("puts the id on the title so its section can point at it", () => {
-    render(
-      <SectionIntro id="ingresos-title" eyebrow="Ingresos" title="Al salón" />,
-    );
+    render(<SectionIntro id="ingresos-title" title="Al salón" />);
 
     expect(
       screen.getByRole("heading", { name: "Al salón" }).getAttribute("id"),
@@ -43,12 +44,7 @@ describe("the shared section intro", () => {
 
   it("renders the title at the level the section asks for", () => {
     const { unmount } = render(
-      <SectionIntro
-        id="hero-title"
-        titleAs="h1"
-        eyebrow="Stock"
-        title="Buscá tu auto"
-      />,
+      <SectionIntro id="hero-title" titleAs="h1" title="Buscá tu auto" />,
     );
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
       "Buscá tu auto",
@@ -56,9 +52,7 @@ describe("the shared section intro", () => {
     unmount();
 
     // The default is the section title, not a second `h1`.
-    render(
-      <SectionIntro id="otros-title" eyebrow="Ingresos" title="Al salón" />,
-    );
+    render(<SectionIntro id="otros-title" title="Al salón" />);
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(
       "Al salón",
     );
@@ -67,12 +61,11 @@ describe("the shared section intro", () => {
 
   it("renders neither a description nor an action when it has none", () => {
     const { container } = render(
-      <SectionIntro id="simple-title" eyebrow="Stock" title="Buscá tu auto" />,
+      <SectionIntro id="simple-title" title="Buscá tu auto" />,
     );
 
-    const paragraphs = container.querySelectorAll("p");
-    // The eyebrow is the only paragraph: no empty description slot is printed.
-    expect([...paragraphs].map((p) => p.textContent)).toEqual(["Stock"]);
+    // The heading is the whole block: no empty description slot is printed.
+    expect(container.querySelectorAll("p")).toHaveLength(0);
     expect(screen.queryByRole("link")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
   });
@@ -81,7 +74,6 @@ describe("the shared section intro", () => {
     render(
       <SectionIntro
         id="action-title"
-        eyebrow="Ingresos"
         title="Al salón"
         action={<a href="/catalogo">Ver el catálogo</a>}
       />,
@@ -94,13 +86,44 @@ describe("the shared section intro", () => {
     ).toBe("/catalogo");
   });
 
-  it("keeps the eyebrow's rule decorative", () => {
-    const { container } = render(
-      <SectionIntro id="rule-title" eyebrow="Stock" title="Buscá tu auto" />,
+  it("keeps the layout the section asked for on the record", () => {
+    const { container, unmount } = render(
+      <SectionIntro
+        id="split-title"
+        title="Al salón"
+        action={<a href="/catalogo">Ver el catálogo</a>}
+      />,
     );
 
-    const decorative = container.querySelectorAll('[aria-hidden="true"]');
-    expect(decorative).toHaveLength(1);
-    expect(decorative[0].textContent).toBe("");
+    // Stacked by default: the action follows the text.
+    expect(
+      container
+        .querySelector('[data-slot="section-intro"]')
+        ?.getAttribute("data-layout"),
+    ).toBe("stack");
+    unmount();
+
+    const { container: split } = render(
+      <SectionIntro
+        id="split-title"
+        title="Al salón"
+        layout="split"
+        action={<a href="/catalogo">Ver el catálogo</a>}
+      />,
+    );
+
+    // `split` moves the action beside the text from `sm` up. The difference is a
+    // CSS one, so the attribute is what makes it assertable — and what keeps a
+    // call site from asking for a layout the component does not render.
+    expect(
+      split
+        .querySelector('[data-slot="section-intro"]')
+        ?.getAttribute("data-layout"),
+    ).toBe("split");
+    // DOM order does not change with the layout: the text is still read first.
+    expect(
+      split.querySelector('[data-slot="section-intro"]')?.firstElementChild
+        ?.tagName,
+    ).toBe("DIV");
   });
 });
