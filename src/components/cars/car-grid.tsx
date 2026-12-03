@@ -7,6 +7,13 @@ import { WithPagination } from "@/components/pagination/with-pagination";
 
 import { CarCard } from "@/components/cars";
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 interface CarGridProps {
   cars: (Car & {
@@ -26,8 +33,6 @@ export function CarGrid({
   totalPages,
   emptyAction,
 }: CarGridProps) {
-  // La superficie pública no tiene radio y los botones del paginado son el
-
   const finalPagination = pagination
     ? {
         ...pagination,
@@ -38,30 +43,31 @@ export function CarGrid({
 
   if (cars.length === 0) {
     return (
-      <div
-        role="status"
-        className="border-border bg-popover flex min-h-[320px] flex-1 flex-col items-center justify-center gap-4 rounded-none border border-dashed px-6 py-16 text-center sm:py-20"
-      >
-        <div className="border-input bg-accent flex size-12 items-center justify-center rounded-none border">
-          <SearchX
-            className="text-muted-foreground size-6"
-            aria-hidden="true"
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <p className="text-foreground text-lg font-medium">
-            Sin resultados con esos filtros
-          </p>
-          <p className="text-muted-foreground text-sm">
-            Probá ampliando el precio o quitando algún filtro.
-          </p>
-        </div>
-        {emptyAction ? (
-          <Button
-            className="rounded-none font-mono text-xs"
-            render={<Link href={emptyAction.href}>{emptyAction.label}</Link>}
-          />
-        ) : null}
+      <div className="flex min-h-[320px] items-center justify-center">
+        <Card
+          role="status"
+          className="w-full max-w-md items-center gap-5 py-10 text-center"
+        >
+          <div className="bg-muted text-muted-foreground flex size-12 items-center justify-center rounded-lg">
+            <SearchX className="size-6" aria-hidden="true" />
+          </div>
+          <CardHeader className="w-full items-center gap-2">
+            <CardTitle>Sin resultados con esos filtros</CardTitle>
+            <CardDescription>
+              Probá ampliando el precio o quitando algún filtro.
+            </CardDescription>
+          </CardHeader>
+          {emptyAction ? (
+            <CardFooter className="w-full justify-center">
+              <Button
+                className="rounded-lg"
+                render={
+                  <Link href={emptyAction.href}>{emptyAction.label}</Link>
+                }
+              />
+            </CardFooter>
+          ) : null}
+        </Card>
       </div>
     );
   }
