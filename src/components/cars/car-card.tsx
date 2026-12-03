@@ -41,7 +41,7 @@ export function CarCard({ car }: CarCardProps) {
             be this tall and this strong where the title starts: on a 264px card
             the title's top sits 110px above the bottom edge, and lighter type on
             a bright photograph drops under 4.5:1 there. */}
-        <div className="from-foreground via-foreground/90 pointer-events-none absolute inset-x-0 bottom-0 h-5/6 bg-linear-to-t via-60% to-transparent" />
+        <div className="from-foreground via-foreground/95 pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t via-45% to-transparent" />
 
         {/* CONTENT OVERLAY */}
         <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2.5 p-3.5">
