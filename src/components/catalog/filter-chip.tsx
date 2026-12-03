@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { Button } from "@/components/ui/button";
 import { toggleFacet } from "@/lib/catalog/filter-url";
 import { sitePath } from "@/site/paths";
 
@@ -8,12 +9,12 @@ import { sitePath } from "@/site/paths";
  *
  * It is a `<Link>`, not a button: the URL is the state, so the same markup works
  * without JavaScript, can be opened in a new tab and survives the back button.
- * The active state is `aria-current`, which is what a screen reader needs and also
- * what the styles hook into.
+ * `aria-current` names the applied option for assistive technology, and
+ * `aria-pressed` carries the same state to the control's own semantics.
  *
- * Square, 1px border, and the active chip is filled with the brand colour — the
- * only filled element in the bar, which is what makes "what is applied" legible at
- * a glance.
+ * It is drawn by the shared `Button`: filled when the facet is applied, `outline`
+ * when it is not, and `aria-pressed` says which. `rounded-lg` is the radius the
+ * rest of the site uses inside a card.
  */
 
 interface FilterChipProps {
@@ -34,17 +35,16 @@ export function FilterChip({
   params,
 }: FilterChipProps) {
   return (
-    <Link
-      href={sitePath(toggleFacet(params, facet, value))}
+    <Button
+      variant={active ? "default" : "outline"}
+      size="sm"
+      aria-pressed={active}
       aria-current={active ? "true" : undefined}
-      className={`border px-2.5 py-1.5 font-mono text-[11px] tracking-[0.04em] whitespace-nowrap transition-colors ${
-        active
-          ? "border-primary bg-primary text-foreground font-bold"
-          : "border-line-strong text-subtle-foreground hover:border-foreground hover:text-foreground"
-      }`}
+      render={<Link href={sitePath(toggleFacet(params, facet, value))} />}
+      className="rounded-lg px-2.5 font-mono text-[11px] tracking-[0.04em]"
     >
       {label}
-    </Link>
+    </Button>
   );
 }
 

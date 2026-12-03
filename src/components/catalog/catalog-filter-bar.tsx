@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { Button } from "@/components/ui/button";
 import {
   CAR_TYPE_OPTIONS,
   FUEL_TYPE_OPTIONS,
@@ -150,7 +151,7 @@ export function CatalogFilterBar({
                   </span>
                 </>
               }
-              panelClassName="border-line-strong bg-card absolute inset-x-0 top-[calc(100%+6px)] z-30 max-h-72 overflow-y-auto border md:inset-x-auto md:right-0 md:w-56"
+              panelClassName="border-line-strong bg-card absolute inset-x-0 top-[calc(100%+6px)] z-30 max-h-72 overflow-y-auto rounded-lg border md:inset-x-auto md:right-0 md:w-56"
             >
               <Link
                 href={sitePath(toggleFacet(params, "brand", ""))}
@@ -184,8 +185,8 @@ export function CatalogFilterBar({
                   </span>
                 </>
               }
-              summaryClassName="border-line-strong text-subtle-foreground hover:border-foreground hover:text-foreground flex cursor-pointer list-none items-center gap-2 border border-dashed px-2.5 py-1.5 font-mono text-[11px] tracking-[0.04em] transition-colors [&::-webkit-details-marker]:hidden"
-              panelClassName="border-line-strong bg-card absolute inset-x-0 top-[calc(100%+6px)] z-30 border p-4 md:inset-x-auto md:right-0 md:w-80"
+              summaryClassName="border-line-strong text-subtle-foreground hover:border-foreground hover:text-foreground flex cursor-pointer list-none items-center gap-2 rounded-lg border border-dashed px-2.5 py-1.5 font-mono text-[11px] tracking-[0.04em] transition-colors [&::-webkit-details-marker]:hidden"
+              panelClassName="border-line-strong bg-card absolute inset-x-0 top-[calc(100%+6px)] z-30 rounded-lg border p-4 md:inset-x-auto md:right-0 md:w-80"
             >
               <form
                 action={sitePath("/catalogo")}
@@ -214,7 +215,7 @@ export function CatalogFilterBar({
                     inputMode="numeric"
                     defaultValue={params.get("minYear") ?? ""}
                     placeholder="2019"
-                    className="border-line-strong bg-background text-foreground focus:border-primary h-10 w-full border px-2.5 font-mono text-[13px] focus:outline-none"
+                    className="border-line-strong bg-background text-foreground focus:border-primary h-10 w-full rounded-lg border px-2.5 font-mono text-[13px] focus:outline-none"
                   />
                 </label>
                 <label className="grid gap-1.5">
@@ -226,7 +227,7 @@ export function CatalogFilterBar({
                     inputMode="numeric"
                     defaultValue={params.get("maxYear") ?? ""}
                     placeholder="2025"
-                    className="border-line-strong bg-background text-foreground focus:border-primary h-10 w-full border px-2.5 font-mono text-[13px] focus:outline-none"
+                    className="border-line-strong bg-background text-foreground focus:border-primary h-10 w-full rounded-lg border px-2.5 font-mono text-[13px] focus:outline-none"
                   />
                 </label>
                 <label className="grid gap-1.5">
@@ -238,7 +239,7 @@ export function CatalogFilterBar({
                     inputMode="numeric"
                     defaultValue={params.get("minPrice") ?? ""}
                     placeholder="15000000"
-                    className="border-line-strong bg-background text-foreground focus:border-primary h-10 w-full border px-2.5 font-mono text-[13px] focus:outline-none"
+                    className="border-line-strong bg-background text-foreground focus:border-primary h-10 w-full rounded-lg border px-2.5 font-mono text-[13px] focus:outline-none"
                   />
                 </label>
                 <label className="grid gap-1.5">
@@ -250,7 +251,7 @@ export function CatalogFilterBar({
                     inputMode="numeric"
                     defaultValue={params.get("maxPrice") ?? ""}
                     placeholder="60000000"
-                    className="border-line-strong bg-background text-foreground focus:border-primary h-10 w-full border px-2.5 font-mono text-[13px] focus:outline-none"
+                    className="border-line-strong bg-background text-foreground focus:border-primary h-10 w-full rounded-lg border px-2.5 font-mono text-[13px] focus:outline-none"
                   />
                 </label>
 
@@ -261,12 +262,12 @@ export function CatalogFilterBar({
                   >
                     Limpiar
                   </Link>
-                  <button
+                  <Button
                     type="submit"
-                    className="bg-primary text-primary-foreground hover:bg-primary/90 h-10 shrink-0 cursor-pointer px-4 font-mono text-[10px] font-bold tracking-[0.16em] uppercase"
+                    className="rounded-lg font-mono text-[10px] font-bold tracking-[0.16em] uppercase"
                   >
                     Aplicar
-                  </button>
+                  </Button>
                 </div>
               </form>
             </FilterMenu>
@@ -318,16 +319,18 @@ export function CatalogFilterBar({
               Filtros
             </span>
             {applied.map((filter) => (
-              <Link
+              <Button
                 key={`${filter.key}-${filter.value}`}
-                href={sitePath(filter.href)}
-                className="border-line-strong bg-card text-subtle-foreground hover:text-foreground flex items-center gap-2 border px-2.5 py-1 font-mono text-[10px] tracking-[0.08em] uppercase transition-colors"
+                variant="outline"
+                size="sm"
+                render={<Link href={sitePath(filter.href)} />}
+                className="rounded-lg px-2.5 font-mono text-[10px] tracking-[0.08em] uppercase"
               >
                 {filter.label}
                 <span aria-hidden="true" className="text-primary">
                   ×
                 </span>
-              </Link>
+              </Button>
             ))}
           </div>
         </div>
@@ -359,7 +362,7 @@ export function CatalogFilterBar({
                 </span>
               </>
             }
-            panelClassName="border-line-strong bg-card absolute inset-x-0 top-[calc(100%+6px)] z-30 border md:inset-x-auto md:right-0 md:w-48"
+            panelClassName="border-line-strong bg-card absolute inset-x-0 top-[calc(100%+6px)] z-30 rounded-lg border md:inset-x-auto md:right-0 md:w-48"
           >
             {SORT_OPTIONS.map((option) => (
               <Link
