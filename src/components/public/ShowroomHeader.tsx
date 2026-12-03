@@ -39,12 +39,30 @@ import { WORDMARK_CLASS } from "./wordmark";
  *    colour and the circle carries a glyph instead of a label, which is exactly
  *    the role the token has (a filled surface that states who this is). Nothing
  *    inside it does anything: the units' links are the number and the address.
- * 4. **Only the destinations the product has are links.** The artboard's eight
- *    items name a marketing site's pages (Financiación, Service, Repuestos,
- *    Nosotros). This product ships a catalogue, a car page and the anchors of
- *    this home, so the rest render as plain text in the secondary ink: a
- *    navigation that offers a visitor a dead end is worse than a short one.
+ * 4. **Only the destinations the landing really has are links.** The artboard's
+ *    eight items named a marketing site's pages (Financiación, Service,
+ *    Repuestos, Nosotros) and three anchors into showroom blocks that are no
+ *    longer on the page. This product ships a catalogue, a car page and the
+ *    three blocks of this landing, so the row is home, the arrivals and the
+ *    catalogue: a navigation that offers a visitor a dead end is worse than a
+ *    short one.
  */
+
+/** The three labels the one published phone number answers for. */
+const PHONE_UNITS = [
+  {
+    label: "Ventas",
+    glyph: <Phone aria-hidden="true" className="size-[17px]" />,
+  },
+  {
+    label: "Service",
+    glyph: <Wrench aria-hidden="true" className="size-[17px]" />,
+  },
+  {
+    label: "Repuestos",
+    glyph: <Package aria-hidden="true" className="size-[17px]" />,
+  },
+] as const;
 
 /** The first word on one line, the rest on the next; one word stays one line. */
 function splitWordmark(name: string): [string, string | null] {
@@ -93,18 +111,13 @@ export function ShowroomHeader({ site }: { site: SiteDefinition }) {
   const address = identity.address.display;
   const mapsUrl = identity.mapsUrl.trim();
 
-  // The anchors are the sections that this page really renders below the fold
-  // (`ShowroomCards`, `ShowroomStock`, `PaymentRoutes`); the routes are the two
-  // pages that exist. `sitePath` builds the ones that leave this document.
-  const navigation: ReadonlyArray<{ label: string; href?: string }> = [
+  // The anchors are the blocks this page really renders (`LatestArrivals`); the
+  // routes are the two pages that exist. `sitePath` builds the ones that leave
+  // this document.
+  const navigation: ReadonlyArray<{ label: string; href: string }> = [
     { label: "Inicio", href: sitePath() },
-    { label: "0 km", href: "#ofertas" },
-    { label: "Usados", href: "#playon" },
+    { label: "Últimos ingresos", href: "#ingresos" },
     { label: "Catálogo", href: sitePath("/catalogo") },
-    { label: "Financiación", href: "#pago" },
-    { label: "Service" },
-    { label: "Repuestos" },
-    { label: "Nosotros" },
   ];
 
   return (
@@ -144,41 +157,23 @@ export function ShowroomHeader({ site }: { site: SiteDefinition }) {
           </Link>
 
           <ul className="grid w-full grid-cols-2 gap-x-5 gap-y-3.5 sm:grid-cols-4 lg:w-auto lg:max-w-[640px] lg:gap-x-8">
-            <ContactUnit
-              label="Ventas"
-              glyph={<Phone aria-hidden="true" className="size-[17px]" />}
-            >
-              <a
-                href={whatsapp.telHref}
-                className="text-foreground tabular-nums hover:underline"
+            {/* Ventas, Service and Repuestos are the same unit: one published
+                phone number, three labels. The rows are built from one list so
+                the three never drift, and the number is a 36px target (S10). */}
+            {PHONE_UNITS.map((unit) => (
+              <ContactUnit
+                key={unit.label}
+                label={unit.label}
+                glyph={unit.glyph}
               >
-                {phone}
-              </a>
-            </ContactUnit>
-
-            <ContactUnit
-              label="Service"
-              glyph={<Wrench aria-hidden="true" className="size-[17px]" />}
-            >
-              <a
-                href={whatsapp.telHref}
-                className="text-foreground tabular-nums hover:underline"
-              >
-                {phone}
-              </a>
-            </ContactUnit>
-
-            <ContactUnit
-              label="Repuestos"
-              glyph={<Package aria-hidden="true" className="size-[17px]" />}
-            >
-              <a
-                href={whatsapp.telHref}
-                className="text-foreground tabular-nums hover:underline"
-              >
-                {phone}
-              </a>
-            </ContactUnit>
+                <a
+                  href={whatsapp.telHref}
+                  className="text-foreground -my-2 inline-flex min-h-9 items-center py-2 tabular-nums hover:underline"
+                >
+                  {phone}
+                </a>
+              </ContactUnit>
+            ))}
 
             <ContactUnit
               label="Cómo llegar"
@@ -190,7 +185,7 @@ export function ShowroomHeader({ site }: { site: SiteDefinition }) {
                     href={mapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-foreground hover:underline"
+                    className="text-foreground -my-2 inline-flex min-h-9 items-center py-2 hover:underline"
                   >
                     {address}
                   </a>
@@ -221,16 +216,12 @@ export function ShowroomHeader({ site }: { site: SiteDefinition }) {
                   index > 0 && "border-border border-l",
                 )}
               >
-                {item.href ? (
-                  <Link
-                    href={item.href}
-                    className="text-foreground underline-offset-4 hover:underline"
-                  >
-                    {item.label}
-                  </Link>
-                ) : (
-                  <span className="text-muted-foreground">{item.label}</span>
-                )}
+                <Link
+                  href={item.href}
+                  className="text-foreground flex min-h-9 w-full items-center justify-center text-center underline-offset-4 hover:underline"
+                >
+                  {item.label}
+                </Link>
               </li>
             ))}
           </ul>
