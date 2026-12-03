@@ -41,7 +41,7 @@ export function ShowroomHero({ cars, totalCars }: ShowroomHeroProps) {
       className="bg-card border-border border-b"
     >
       <Container>
-        <div className="grid gap-8 pt-8 pb-10 sm:gap-10 sm:pt-12 sm:pb-14 lg:grid-cols-12 lg:items-center lg:gap-16 lg:pt-16 lg:pb-20">
+        <div className="grid gap-[32px] pt-8 pb-10 sm:gap-[40px] sm:pt-12 sm:pb-14 lg:grid-cols-12 lg:items-center lg:gap-[64px] lg:pt-16 lg:pb-20">
           {/* `min-w-0` keeps both tracks inside the viewport when the reader's
               text is scaled: a grid item's minimum is its min-content size. */}
           <div className="min-w-0 lg:col-span-5">

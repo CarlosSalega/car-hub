@@ -112,7 +112,7 @@ export function ShowroomHeader({ site }: { site: SiteDefinition }) {
             )}
           </Link>
 
-          <ul className="xs:grid-cols-2 grid w-full grid-cols-1 gap-x-5 gap-y-3 lg:w-auto lg:max-w-[640px] lg:grid-cols-4 lg:gap-x-8">
+          <ul className="xs:grid-cols-2 grid w-full grid-cols-1 gap-x-5 gap-y-3 lg:w-auto lg:max-w-[640px] lg:grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] lg:gap-x-8">
             {PHONE_UNITS.map((unit) => (
               <ContactUnit
                 key={unit.label}
