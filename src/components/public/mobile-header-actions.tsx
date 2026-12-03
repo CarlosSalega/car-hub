@@ -8,18 +8,8 @@ import { sitePath } from "@/site/paths";
 import { useSectionNavigation } from "./site-nav";
 
 /**
- * The mobile header actions: the search and the menu.
- *
- * Both are the same disclosure: a button in the row, a panel under it, and the
- * same ways out — a click anywhere else, or Escape, which also returns focus to
- * the button that opened it. They share one piece of state on purpose: with two
- * independent toggles, opening the menu while the search is open leaves two panels
- * stacked, and that is not a state anyone can want.
- *
- * The press feedback is deliberately small (this control is used occasionally, not
- * hundreds of times a day): the button sinks under the finger, its border takes the
- * brand colour while open, and the icon rotates into an X. `motion-reduce:` turns it
- * all off.
+ * The mobile header actions. Both toggles share one `open` state, so two panels
+ * can never stack and one Escape closes whichever is open.
  */
 
 type Panel = "search" | "menu";
@@ -136,9 +126,6 @@ export function MobileHeaderActions({
         <div
           ref={panelRef}
           id="mobile-panel"
-          /* Anclado a la derecha (donde está el botón que lo abre) y con techo: en
-             mobile ocupa el ancho de la pantalla, pero al crecer la resolución no
-             se estira hasta el otro extremo del header. */
           className="border-border bg-background absolute top-full right-0 z-50 w-full max-w-[22rem] border-b border-l xl:hidden"
         >
           {open === "search" ? (
@@ -183,7 +170,6 @@ export function SearchForm({
 }: {
   id: string;
   inputRef?: React.RefObject<HTMLInputElement | null>;
-  /** The catalog URL, built with `sitePath`: the form is a plain `GET`. */
   catalogHref: string;
 }) {
   return (

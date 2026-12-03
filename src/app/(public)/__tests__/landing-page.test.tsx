@@ -4,22 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * The landing at `/`, as the owner asked for it: header, a hero that invites the
- * visitor into the catalogue, and the latest arrivals — three blocks, in that
- * order, and nothing else.
- *
- * Everything else the showroom used to print (offer cards, the six-car column,
- * why-us, payment routes, appraisal, reviews, the salon, the footer and the
- * floating WhatsApp button) is composed out of this page for now. The components
- * stay in `src/components/public/` for the tasks that bring them back, so what is
- * pinned here is the composition: the three blocks and their order, the one `h1`
- * the hero owns (S9), and the data rules the page already documented — the
- * featured 0 km window, the latest window, and the cached-read ISO-string caveat.
+ * The landing at `/`: three blocks in order, one `h1` (S9), and the data rules the
+ * page documents (featured `0 km` window, latest window, cached ISO-string dates).
  */
 
 const state = vi.hoisted(() => ({
-  // The implementations ignore their arguments on purpose: the assertions
-  // capture them from `mock.calls`, which is why the params are not declared.
   getPublicLatestCars: vi.fn(async (): Promise<unknown[]> => []),
   getPublicCarsList: vi.fn(async (): Promise<unknown[]> => []),
   getPublicCarsCount: vi.fn(async (): Promise<number> => 0),
@@ -55,14 +44,7 @@ import type { SiteDefinition } from "@/site/contract";
 import { demo } from "@/site/demo";
 import type { Site } from "@generated/prisma/client";
 
-/**
- * A site that is not the demo pack, so a fallback is visible.
- *
- * The row is kept as a plain object because the showroom header has two branches
- * (with and without an uploaded logo) and the maps unit has two sources (the
- * row's own URL and the address-derived one); a single frozen `site` could only
- * ever pin one side of each.
- */
+/** A site that is not the demo pack, so a fallback is visible. */
 const SITE_ROW = {
   id: "site-1",
   name: "Autos del Sur",
@@ -75,8 +57,6 @@ const SITE_ROW = {
   logoPath: null,
   brand: null,
   brandForeground: null,
-  // Real structured hours, so the header's fourth unit is asserted against the
-  // data the row holds instead of against a hardcoded line.
   hours: [
     {
       days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
@@ -95,7 +75,6 @@ const SITE_ROW = {
 
 const site = toSiteDefinition(SITE_ROW as unknown as Site);
 
-/** The same row once the panel has stored a logo for the site. */
 const siteWithLogo = toSiteDefinition({
   ...SITE_ROW,
   logoPath: "/logos/autos-del-sur.svg",
@@ -106,7 +85,7 @@ async function renderLanding() {
   return render(ui);
 }
 
-/** The hero's section, found through the one `h1` it owns. */
+/** The hero's section, through the one `h1` it owns. */
 function heroSection(): HTMLElement {
   const heading = screen.getByRole("heading", { level: 1 });
   const section = heading.closest("section");
@@ -116,7 +95,7 @@ function heroSection(): HTMLElement {
   return section;
 }
 
-/** The latest arrivals' section, found by the name the header links to. */
+/** The latest arrivals' section. */
 function arrivalsSection(): HTMLElement {
   return screen.getByRole("region", { name: "Recién llegados al salón" });
 }
@@ -150,11 +129,9 @@ function car(
 }
 
 /**
- * The order `getPublicLatestCars` guarantees: `createdAt` descending.
- *
- * The page takes the column straight from that order — it is the read's contract,
- * not the page's sort — so a mock that handed back an unsorted pool would be
- * testing an input production never produces.
+ * The order `getPublicLatestCars` guarantees (`createdAt` descending): the page takes
+ * the column from that order, so a mock handing back an unsorted pool would test an
+ * input production never produces.
  */
 function newestFirst(cars: CarFixture[]): CarFixture[] {
   return [...cars].sort(
@@ -240,8 +217,7 @@ const STOCK_POOL = [
     images: ["ford_focus_1"],
     createdAt: new Date("2026-01-12T00:00:00.000Z"),
   }),
-  // Newer than three of the six above, and still not part of the arrivals list:
-  // the landing prints what can be bought, not everything the row holds.
+  // Newer than three of the rows above, and still not an arrival: it is not for sale.
   car({
     id: "car-reserved",
     slug: "fiat-cronos-2022",
@@ -285,7 +261,6 @@ describe("the landing at /", () => {
       "MAIN",
     ]);
 
-    // Two sections and no more: the hero first, the arrivals second.
     const sections = within(screen.getByRole("main")).getAllByRole("region");
     expect(sections).toHaveLength(2);
     expect(sections[0]).toBe(heroSection());
@@ -314,8 +289,6 @@ describe("the landing at /", () => {
   it("reads its inventory inside the site the URL names", async () => {
     await renderLanding();
 
-    // The featured window asks for the `0 km` units first (km ascending) and the
-    // latest window feeds both the fallback and the arrivals; both carry the slug.
     expect(state.getPublicCarsList).toHaveBeenCalledWith(
       { sort: "km-asc" },
       0,
@@ -345,8 +318,6 @@ describe("the landing at /", () => {
     expect(jsonLd["@type"]).toBe("AutoDealer");
     expect(jsonLd.name).toBe("Autos del Sur");
     expect(jsonLd.url).toBe(`${site.url}/`);
-    // The demo client is what `activeSite` would have supplied, and it is the
-    // one thing this page must never read since T2.
     expect(JSON.stringify(jsonLd)).not.toContain(demo.identity.name);
   });
 
@@ -402,8 +373,8 @@ describe("the landing at /", () => {
   });
 
   it("fails loudly when the site row is missing, never with somebody's page", async () => {
-    // There is no unknown slug to answer 404 for any more; the one failure left
-    // is an empty table, and it must stop the page before it reads inventory.
+    // The one failure left is an empty table: it must stop the page before it reads
+    // inventory.
     state.getSiteDefinition.mockRejectedValue(
       new Error("No hay ningún sitio configurado"),
     );
@@ -423,12 +394,7 @@ describe("the landing at /", () => {
 });
 
 /**
- * The header slice: the site's own masthead, with only the destinations this
- * landing really has.
- *
- * The artboard's eight-item navigation named a marketing site's pages. This page
- * now renders three blocks, so the row links home, to the arrivals and to the
- * catalogue — and nothing that would scroll nowhere or open a dead end.
+ * The header: the site's own masthead, with only the destinations this landing has.
  */
 describe("the showroom header", () => {
   beforeEach(() => {
@@ -454,8 +420,6 @@ describe("the showroom header", () => {
 
     const header = within(screen.getByRole("banner"));
 
-    // Ventas, Service and Repuestos: the one published number, three times, each
-    // dialling the row's `tel:` href — never a second number the schema lacks.
     const dialable = header.getAllByRole("link", {
       name: "+54 9 112 345 6789",
     });
@@ -464,8 +428,6 @@ describe("the showroom header", () => {
       expect(link.getAttribute("href")).toBe("tel:+5491123456789");
     }
 
-    // Cómo llegar: the street line from the row, with the hours
-    // `readHours`/`formatHours` derived from the structured column.
     const address = header.getByRole("link", {
       name: "San Martín 100, Santa Fe",
     });
@@ -488,7 +450,6 @@ describe("the showroom header", () => {
         .map((link) => link.getAttribute("href")),
     ).toEqual(["/", "#ingresos", "/catalogo"]);
 
-    // Every item in the row is a destination: no dead text, no dead anchor.
     expect(within(nav).getAllByRole("listitem")).toHaveLength(3);
   });
 
@@ -503,15 +464,13 @@ describe("the showroom header", () => {
     const mark = header.getByRole("link", { name: "Autos del Sur" });
     expect(mark.getAttribute("href")).toBe("/");
 
-    // `next/image` sends a local path through the optimiser, so it is the path
-    // inside `src` that is compared, not the whole attribute.
+    // `next/image` routes a local path through the optimiser: `src` holds the path.
     const logo = mark.querySelector("img");
     expect(logo).not.toBeNull();
     expect(decodeURIComponent(logo?.getAttribute("src") ?? "")).toContain(
       "/logos/autos-del-sur.svg",
     );
 
-    // The two-line text is the fallback, never a caption under the logo.
     expect(mark.querySelectorAll("span")).toHaveLength(0);
   });
 
@@ -538,11 +497,6 @@ describe("the showroom header", () => {
 /**
  * The hero slice: one invitation, one `h1` (S9), and the cheapest `0 km` unit's
  * photograph beside it.
- *
- * The hero no longer states a claim about the lot; it invites the visitor into
- * the catalogue and names the count it read. The dots stay because they are the
- * featured units the page already selects — pressing one swaps the photograph
- * and its caption, and the pressed state is announced.
  */
 describe("the hero", () => {
   beforeEach(() => {
@@ -561,12 +515,9 @@ describe("the hero", () => {
     expect(headings[0].textContent).toBe("Encontrá tu próximo auto");
     expect(headings[0].id).toBeTruthy();
 
-    // S9: the section is a landmark named by its own title, not an unlabelled
-    // `<section>` a screen reader skips over.
+    // S9: the section is named by its own title, not by an unlabelled landmark.
     expect(heroSection().getAttribute("aria-labelledby")).toBe(headings[0].id);
 
-    // The proposition is the first thing the hero says: the `h1` is the intro's
-    // first child, with no kicker above it.
     const intro = heroSection().querySelector('[data-slot="section-intro"]');
     expect(intro?.firstElementChild?.firstElementChild).toBe(headings[0]);
   });
@@ -620,7 +571,6 @@ describe("the hero", () => {
       within(hero).getByRole("img", { name: "Chevrolet Tracker 2025" }),
     ).toBeTruthy();
 
-    // Reachable without a mouse: a focused dot activates with Enter.
     dots[2].focus();
     await user.keyboard("{Enter}");
 
@@ -639,7 +589,6 @@ describe("the hero", () => {
 
     const hero = heroSection();
 
-    // The `h1` and the way into the catalogue do not depend on a photo.
     expect(
       within(hero).getByRole("link", { name: "Ver los autos" }),
     ).toBeTruthy();
@@ -649,16 +598,12 @@ describe("the hero", () => {
       ),
     ).toBeTruthy();
 
-    // No unit, no carousel and no invented photograph.
     expect(within(hero).queryAllByRole("button")).toHaveLength(0);
     expect(within(hero).queryByRole("img")).toBeNull();
   });
 });
 
-/**
- * The arrivals slice (S7): the latest units, read from the same catalogue the
- * `/catalogo` page reads, with the way into it.
- */
+/** The arrivals slice (S7): the latest units, from the catalogue `/catalogo` reads. */
 describe("the latest arrivals", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -706,9 +651,6 @@ describe("the latest arrivals", () => {
 
     expect(arrivals.getAttribute("aria-labelledby")).toBe(heading.id);
 
-    // The heading is the first thing the section says: the eyebrow that used to
-    // sit above it is gone, and with it the tracked capitals that made the
-    // arrivals look like a second hero.
     expect(
       arrivals.querySelector('[data-slot="section-intro"]')?.firstElementChild
         ?.firstElementChild,
@@ -743,7 +685,6 @@ describe("the latest arrivals", () => {
 
     const [amarok] = within(arrivalsSection()).getAllByRole("listitem");
 
-    // Year and kilometres are two facts, not one middle-dot-joined string.
     expect(within(amarok).getByText("2025")).toBeTruthy();
     expect(within(amarok).getByText("0 km")).toBeTruthy();
     expect(within(amarok).getByText("SUV")).toBeTruthy();
@@ -769,11 +710,9 @@ describe("the latest arrivals", () => {
 });
 
 /**
- * The correction round's blocker: these reads are cached, and a cached value is
- * what `unstable_cache` stored, `JSON.parse`d back — so every `Date` column
- * arrives as an ISO string. The mocks elsewhere hand back real `Date`s, which is
- * exactly why this shape has to be built by hand: it is what the data cache
- * delivers, and the day it changed the page threw instead of rendering.
+ * A cached read is what `unstable_cache` stored, `JSON.parse`d back, so every `Date`
+ * column arrives as an ISO string. The mocks elsewhere hand back real `Date`s, which
+ * is why this shape is built by hand: the day it changed, the page threw.
  */
 describe("the landing when the data cache answers JSON", () => {
   beforeEach(() => {
@@ -806,8 +745,6 @@ describe("the landing when the data cache answers JSON", () => {
 
     await renderLanding();
 
-    // The cheapest `0 km` unit is the fallback's first, not whatever row the
-    // read happened to return first.
     expect(
       within(heroSection()).getByRole("img", { name: "Volkswagen Taos 2025" }),
     ).toBeTruthy();

@@ -5,14 +5,8 @@ import { describe, expect, it } from "vitest";
 import { SectionIntro } from "../SectionIntro";
 
 /**
- * The one intro block the landing's sections share.
- *
- * Both design skills that shaped this page forbid a kicker above a heading, so
- * the eyebrow, its rule and its tracked capitals are gone: the heading carries
- * its own weight and the description is the only thing under it. What this file
- * pins is the contract the two call sites depend on — the id lands on the title
- * so the owning `<section>` can name itself with `aria-labelledby` (S9), the
- * level is the section's choice, and the layout is the section's choice too.
+ * The shared intro: the id lands on the title so its section can name itself (S9), and
+ * both the heading level and the layout are the section's choice.
  */
 describe("the shared section intro", () => {
   it("opens with the title, and prints no label above it", () => {
@@ -24,8 +18,7 @@ describe("the shared section intro", () => {
       />,
     );
 
-    // The intro's first element is the text block, and its first child is the
-    // heading itself: no eyebrow, no rule, no numbering above the title.
+    // The intro's first element is the text block, and its first child is the heading.
     const intro = container.querySelector('[data-slot="section-intro"]');
     expect(intro?.firstElementChild?.firstElementChild).toBe(
       screen.getByRole("heading", { name: "Recién llegados al salón" }),
@@ -112,9 +105,7 @@ describe("the shared section intro", () => {
       />,
     );
 
-    // `split` moves the action beside the text from `sm` up. The difference is a
-    // CSS one, so the attribute is what makes it assertable — and what keeps a
-    // call site from asking for a layout the component does not render.
+    // `split` is a CSS difference, so the attribute is what makes it assertable.
     expect(
       split
         .querySelector('[data-slot="section-intro"]')

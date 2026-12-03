@@ -3,13 +3,8 @@ import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * The catalog at `/catalogo` (S1/S5).
- *
- * Every read on this page used to describe one dealership: the cars, the count
- * that feeds the pagination and the brands in the filter bar, all scoped by the
- * slug of the URL. With one site and one catalogue there is nothing to scope,
- * so what is pinned here is that the reads happen once, carry the visitor's
- * filters, and are not handed a site argument they would ignore.
+ * The catalog at `/catalogo` (S1/S5): one site, one catalogue, so the reads take the
+ * visitor's filters and no site argument.
  */
 
 const state = vi.hoisted(() => ({

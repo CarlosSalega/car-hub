@@ -10,46 +10,7 @@ import { sitePath } from "@/site/paths";
 import { Container } from "./ui/Container";
 import { SectionIntro } from "./ui/SectionIntro";
 
-/**
- * The latest arrivals: the second block of the landing (T2, S7).
- *
- * **One idea: the ledger.** This block is the evidence under the hero's
- * proposition, so it is composed as a stock list and not as a second hero: a
- * heading one clear step below the page's, one sentence saying how many units
- * there are, one quiet action, and then the units themselves as ruled rows with
- * the price as the right-aligned numeral. Nothing here competes with the hero —
- * the heading is smaller, the action is outlined rather than filled, and the
- * photography is a 128 px thumbnail rather than a plate.
- *
- * A card grid would ask the eye to compare four things at once; a row puts the
- * model on the left and the price on the right, which is how a person reads a
- * stock list. It also survives a photo that fails: the row is still a row.
- *
- * Five decisions worth keeping:
- *
- * 1. **One catalogue source.** The rows are the `AVAILABLE` units the page
- *    already read for `/catalogo`, newest first — not a second listing this
- *    section queries on its own. The one action leaves for the filtered
- *    catalogue, so the two cannot drift (S7).
- * 2. **The whole row is the link.** The price is text, not a button: there is one
- *    action on this screen — open the unit — and duplicating it per row adds tab
- *    stops without adding choice. The row's affordance is the title's underline
- *    on hover and on focus, not a caption repeated six times under six prices.
- * 3. **No middle dots and no tracked capitals.** The row used to print
- *    `2025 · 0 km` and a `VER LA UNIDAD` caption in letterspaced uppercase. Those
- *    are the two habits both design skills single out (a middle-dot-joined meta
- *    string, and a label in tracked capitals), so year and kilometres are two
- *    facts with space between them, and the caption is gone.
- * 4. **The numerals are tabular and the price is the only mono.** Fira Code earns
- *    its place here as measurement — a column of prices that lines up — and
- *    nowhere else in the row.
- * 5. **The count is read.** The sentence names how many units the catalogue holds
- *    beyond these six, and when there are none it says these are all of them.
- *
- * The way into the catalogue is a `link` that wears `buttonVariants`, not a
- * `Button render={<Link/>}`: Base UI's non-native button stamps `role="button"` on
- * the anchor, and this one navigates.
- */
+/** The latest arrivals: the units the catalogue already reads, newest first (S7). */
 
 type Arrival = {
   id: string;
@@ -66,11 +27,9 @@ type Arrival = {
 
 interface LatestArrivalsProps {
   cars: Arrival[];
-  /** The public stock count, for the sentence under the title. */
   totalCars: number;
 }
 
-/** One row of the ledger: thumbnail, the unit's own facts, the price. */
 function ArrivalRow({ car }: { car: Arrival }) {
   const kilometres =
     car.kilometers === 0 ? "0 km" : `${formatKm(car.kilometers)} km`;
@@ -79,12 +38,9 @@ function ArrivalRow({ car }: { car: Arrival }) {
     <li className="border-border border-b">
       <Link
         href={sitePath(`/autos/${car.slug}`)}
-        // 92px of thumbnail and one text column at 320 px; the price gets its
-        // own right-aligned column from `sm` up, which is what makes six prices
-        // read as a column instead of six full stops.
         className="group hover:bg-accent/40 focus-visible:bg-accent/40 grid grid-cols-[92px_minmax(0,1fr)] items-center gap-x-4 gap-y-2 py-4 transition-colors sm:grid-cols-[128px_minmax(0,1fr)_auto] sm:gap-x-6 sm:py-5"
       >
-        <span className="bg-muted block aspect-4/3 overflow-hidden">
+        <span className="bg-muted block aspect-4/3 overflow-hidden rounded-lg">
           <CarImage
             imageKey={car.images[0] ?? null}
             alt=""
@@ -133,13 +89,6 @@ export function LatestArrivals({ cars, totalCars }: LatestArrivalsProps) {
     <section
       id="ingresos"
       aria-labelledby="ingresos-title"
-      // No `scroll-mt`: the landing's header is static, so an anchor jump has no
-      // fixed bar to clear — the 88px the old value reserved was for one that
-      // is no longer on this page.
-      //
-      // The padding is deliberately not the hero's: the section starts closer to
-      // the block above it than the hero does, and ends further from it, so the
-      // page leaves through the list.
       className="bg-background pt-12 pb-14 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-24"
     >
       <Container>

@@ -1,23 +1,12 @@
 import type { SiteDefinition } from "@/site/contract";
 
 /**
- * The salon: where it is, when it is open, and how to get there.
- *
- * The map is the **key-less Google embed** (`output=embed`, no API key, no billing),
- * built from the coordinates in the site identity rather than from a hardcoded URL,
- * so a second dealership gets its own map from its own data.
- *
- * It is a third-party iframe: it loads Google's scripts and can set their cookies.
- * `loading="lazy"` keeps that from happening until the section is close to the
- * viewport, and the address and the "cómo llegar" link live in the left column, so
- * the section is complete even if the map never loads. The privacy text that should
- * mention it is still pending (roadmap T0.5).
+ * The salon: where it is, when it is open, and how to get there. The map is a
+ * key-less Google iframe, so it loads Google's scripts and cookies lazily.
  */
 export function Salon({ site }: { site: SiteDefinition }) {
   const { identity, whatsapp } = site;
   const { latitude, longitude } = identity.geo;
-  // `output=embed` es el mapa clásico sin API key. El zoom 16 deja el salón y la
-  // manzana; `hl=es` mantiene la interfaz en castellano.
   const mapSrc = `https://maps.google.com/maps?q=${latitude},${longitude}&z=16&hl=es&output=embed`;
 
   return (

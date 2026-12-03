@@ -18,17 +18,7 @@ import { sitePath } from "@/site/paths";
 
 export const revalidate = 300;
 
-/**
- * The catalog, at `/catalogo` (S1).
- *
- * The site is resolved once per request and handed down as the composed site;
- * the filter bar, the range form and the cards build their links through
- * `sitePath`, so a filtered view stays inside the catalog they were rendered on.
- *
- * Una vista filtrada no se indexa: hay tantas combinaciones como URLs, y Google no
- * debería elegir "SUV + Nafta + 2023" como la puerta de entrada al catálogo. La
- * canónica siempre apunta al catálogo limpio.
- */
+/** The catalog at `/catalogo` (S1); a filtered view stays out of the index. */
 export async function generateMetadata({
   searchParams,
 }: {
@@ -63,7 +53,7 @@ function buildFilters(params: {
   if (params.maxPrice) filters.maxPrice = Number(params.maxPrice);
   if (params.sort) filters.sort = params.sort as string;
 
-  // El buscador del header manda `q`; los filtros del panel mandan `search`.
+  // The header search sends `q`; the panel filters send `search`.
   const search = params.q ?? params.search;
   if (typeof search === "string" && search.trim()) {
     filters.search = search.trim();
@@ -107,8 +97,6 @@ export default async function CatalogoPage({
 
   return (
     <div className="bg-background min-h-screen">
-      {/* El header es el mismo de la home y es `sticky`, no `fixed`: no necesita
-          el `pt-24` que compensaba al navbar anterior. */}
       <SiteHeader site={site} />
 
       <CatalogFilterBar

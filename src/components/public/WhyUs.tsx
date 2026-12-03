@@ -1,14 +1,4 @@
-/**
- * Why us, as three claims with a proof each.
- *
- * The previous landing had a card grid of icon + adjective ("calidad",
- * "confianza"). Adjectives are not checkable, so this section states the three
- * things a buyer can verify at the counter: the paperwork is current, the balance
- * can be financed, and the trade-in is valued the same day.
- *
- * No icons. The number is the marker, the same way it works on the spec sheet.
- */
-
+/** Three claims, each with something a buyer can check at the counter. */
 const CLAIMS = [
   {
     n: "01",
