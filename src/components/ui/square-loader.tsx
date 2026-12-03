@@ -32,7 +32,7 @@ export function SquareLoader({
     >
       <div
         aria-hidden="true"
-        className={`border-line-strong relative overflow-hidden border ${box}`}
+        className={`border-border relative overflow-hidden border ${box}`}
       >
         <span className="square-loader__fill bg-foreground absolute inset-x-0 bottom-0 block" />
       </div>
