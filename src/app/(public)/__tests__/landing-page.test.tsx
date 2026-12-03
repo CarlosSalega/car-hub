@@ -415,28 +415,27 @@ describe("the showroom header", () => {
     expect(lines).toEqual(["Autos", "del Sur"]);
   });
 
-  it("fills the four contact units with the row's own phone, address and hours", async () => {
+  it("keeps the masthead to the wordmark and the nav", async () => {
     await renderLanding();
 
-    const header = within(screen.getByRole("banner"));
+    const banner = screen.getByRole("banner");
+    const header = within(banner);
 
-    const dialable = header.getAllByRole("link", {
-      name: "+54 9 112 345 6789",
-    });
-    expect(dialable).toHaveLength(3);
-    for (const link of dialable) {
-      expect(link.getAttribute("href")).toBe("tel:+5491123456789");
-    }
+    // The owner's call: no contact units. The wordmark and the three
+    // destinations are the only links, and the phone, the address and the
+    // hours are gone rather than emptied.
+    expect(
+      header.getAllByRole("link").map((link) => link.getAttribute("href")),
+    ).toEqual(["/", "/", "#ingresos", "/catalogo"]);
+    expect(header.queryByText("Ventas")).toBeNull();
+    expect(header.queryByText("Service")).toBeNull();
+    expect(header.queryByText("Repuestos")).toBeNull();
+    expect(header.queryByText("Cómo llegar")).toBeNull();
+    expect(header.queryByText("San Martín 100, Santa Fe")).toBeNull();
+    expect(header.queryByText("Lun a Vie 9–18 hs")).toBeNull();
 
-    const address = header.getByRole("link", {
-      name: "San Martín 100, Santa Fe",
-    });
-    expect(address.getAttribute("href")).toBe(
-      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-        "San Martín 100, Santa Fe",
-      )}`,
-    );
-    expect(header.getByText("Lun a Vie 9–18 hs")).toBeTruthy();
+    // One list left: the nav's row, with no contact wrapper beside it.
+    expect(banner.querySelectorAll("ul")).toHaveLength(1);
   });
 
   it("links only the destinations the landing has", async () => {
@@ -472,25 +471,6 @@ describe("the showroom header", () => {
     );
 
     expect(mark.querySelectorAll("span")).toHaveLength(0);
-  });
-
-  it("opens the maps URL the row carries when it has one", async () => {
-    const rowMapsUrl = "https://maps.app.goo.gl/autosDelSur";
-    state.getSiteDefinition.mockResolvedValue(
-      toSiteDefinition({
-        ...SITE_ROW,
-        mapsUrl: rowMapsUrl,
-      } as unknown as Site) satisfies SiteDefinition,
-    );
-
-    await renderLanding();
-
-    const header = within(screen.getByRole("banner"));
-    const address = header.getByRole("link", {
-      name: "San Martín 100, Santa Fe",
-    });
-
-    expect(address.getAttribute("href")).toBe(rowMapsUrl);
   });
 });
 
