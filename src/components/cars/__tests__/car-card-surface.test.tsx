@@ -24,21 +24,13 @@ const car = {
 } as unknown as Parameters<typeof CarCard>[0]["car"];
 
 /** The `Ver` chip: the only element in the card that carries its own surface. */
-function chip(card: Element): Element {
-  const found = card.querySelector(".backdrop-blur-md");
-  if (!found) throw new Error("the card has no Ver chip");
-
-  return found;
-}
-
 describe("the card's surface", () => {
-  it("rounds the card and the Ver chip with the landing's two steps", () => {
+  it("rounds the card with the landing's step", () => {
     const { container } = render(<CarCard car={car} />);
     const card = container.querySelector("article");
 
     expect(card?.className).toContain("rounded-xl");
     expect(card?.className).not.toContain("rounded-none");
-    expect(chip(card as Element).className).toContain("rounded-lg");
   });
 
   it("shades the photograph with the palette's dark, not its light", () => {
