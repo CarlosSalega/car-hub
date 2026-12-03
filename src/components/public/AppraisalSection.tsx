@@ -6,20 +6,8 @@ import type { SiteDefinition } from "@/site/contract";
 import { whatsappHref } from "@/site/whatsapp";
 
 /**
- * Free appraisal, as the entry point of the deal.
- *
- * The owner asked for the appraisal block and, explicitly, for "sin cargo" instead
- * of "sin compromiso": the phrase promises there is no cost, without the defensive
- * tone the other one carries in this market.
- *
- * Why it is a form that opens WhatsApp instead of a form that posts somewhere: the
- * number that matters cannot be produced by a form. A real appraisal needs the
- * vehicle in the salon. What the form does is remove the first step — the visitor
- * does not have to write a message from scratch, and the seller receives the three
- * facts the counter will ask for anyway.
- *
- * The sentence at the bottom says that out loud: the range gets confirmed with the
- * car in front of us.
+ * Free appraisal: three facts about the car, and a WhatsApp message with them.
+ * The number itself needs the vehicle at the counter, as the sentence below says.
  */
 export function AppraisalSection({ site }: { site: SiteDefinition }) {
   const { whatsapp } = site;
@@ -29,9 +17,7 @@ export function AppraisalSection({ site }: { site: SiteDefinition }) {
 
   const ready = vehicle.trim().length > 1 && year.trim().length > 0;
 
-  // The digits travel as data and the link is built here, on the client: the
-  // message depends on what the visitor typed, and a site definition cannot
-  // carry a function across the server/client boundary.
+  // The message depends on what the visitor typed, so the link is built on the client.
   const href = whatsappHref(
     whatsapp.digits,
     [

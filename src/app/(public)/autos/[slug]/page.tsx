@@ -29,13 +29,7 @@ function extractWhatsAppPhone(href: string): string {
   return "";
 }
 
-/**
- * One car of the catalogue (`/autos/{slug}`, S1).
- *
- * The slug is the whole address: with one site and one catalogue, `Car.slug` is
- * unique on its own, so there is no second segment to resolve and no composite
- * lookup to get wrong.
- */
+/** The slug is the whole address: `Car.slug` is unique on its own (S1). */
 export async function generateStaticParams() {
   const slugs = await getPublicCarSlugs();
   return slugs.map((entry) => ({ slug: entry.slug }));
@@ -141,9 +135,7 @@ export default async function CarDetailPage({
   let sellerPhone = sellerPhoneRaw ? sellerPhoneRaw.replace(/\D/g, "") : "";
 
   if (!sellerPhone) {
-    // The fallback link is the site's own contact entry: with one site there is
-    // no tenant column to scope it by, and the alternative — the first WhatsApp
-    // link in the table — is the same row here.
+    // The fallback is the site's own contact link, then its composed number.
     const whatsappLink = await prisma.linkTreeLink.findFirst({
       where: {
         isActive: true,
@@ -153,7 +145,6 @@ export default async function CarDetailPage({
       orderBy: { sortOrder: "asc" },
       select: { href: true },
     });
-    // The site's own composed number is the last fallback.
     sellerPhone =
       extractWhatsAppPhone(whatsappLink?.href ?? "") || site.whatsapp.digits;
   }
@@ -173,8 +164,7 @@ export default async function CarDetailPage({
     })
     .catch(() => {});
 
-  // What Google's vehicle surfaces read: price, availability and mileage
-  // attached to the item, not to the business. See `lib/cars/json-ld`.
+  // What Google's vehicle surfaces read: price, availability and mileage on the item.
   const carJsonLd = buildCarJsonLd(
     {
       id: car.id,
@@ -211,9 +201,7 @@ export default async function CarDetailPage({
       />
       <SiteHeader site={site} />
 
-      {/* Los inputs del formulario y el botón de WhatsApp son primitivas
-          compartidas con el panel, así que acá se apagan por selector descendiente
-          y no editando el componente: la superficie pública es de esquinas rectas. */}
+      {/* Shared panel primitives, squared off here: the public surface has no radius. */}
       <div className="container mx-auto px-4 pt-8 pb-16 [&_a]:rounded-none [&_button]:rounded-none [&_input]:rounded-none [&_select]:rounded-none [&_textarea]:rounded-none">
         <div className="mb-12 grid gap-8 lg:grid-cols-2">
           <CarDetailGallery id={car.id} images={images} title={car.title} />

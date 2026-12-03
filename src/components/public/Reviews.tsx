@@ -7,29 +7,7 @@ import type { SiteDefinition } from "@/site/contract";
 
 import { ReviewsQuote } from "./reviews/reviews-quote";
 
-/**
- * The testimonials section, read from the database.
- *
- * Three decisions survive from the previous version because they were right:
- *
- * 1. **Only published rows, and nothing at all when there are none.** A heading
- *    that promises proof and then renders an empty box is worse than no section.
- * 2. **The aggregate is plain text, never structured data.** The
- *    `aggregateRating` Google reads comes from the published rows in the landing
- *    JSON-LD; turning this badge into markup is exactly what got it removed
- *    before.
- * 3. **The numbers describe something.** They come from
- *    `getPublishedReviewSummary` — the same read the JSON-LD uses, for the same
- *    dealership — so the badge and the markup cannot disagree. They used to be
- *    literals: the previous client's real 5.0 from six reviews, which any
- *    deployment that published one testimonial would have claimed as its own.
- * 4. **The site's own testimonials.** Both reads used to take the slug of the
- *    dealership being served; with one site there is nothing to scope, and the
- *    reads still return only published rows.
- *
- * What changed is the shape: one large quote instead of six cards, and the names
- * on the side as a list you can click.
- */
+/** The testimonials, read from the published rows; nothing at all when there are none. */
 export default async function Reviews({ site }: { site: SiteDefinition }) {
   const [reviews, summary] = await Promise.all([
     getPublishedReviews(),

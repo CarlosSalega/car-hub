@@ -4,30 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * The site's home, at `/` (S1/S5/S7).
- *
- * The landing is composed per request from the one `Site` row, so the contract
- * worth pinning is the wiring: every public read happens once for the site, the
- * structured data describes that site, and the page never reads the build-time
- * demo pack or whatever a second site might have held — there is no second site.
- *
- * The sections themselves are rendered here (ShowroomHeader, ShowroomHero,
- * ShowroomCards, ShowroomStock, WhyUs, Salon, Footer…), but the reviews section
- * is not: it is an async server component, and this suite renders in jsdom. Its
- * own read is asserted separately in
- * `src/components/public/__tests__/reviews.test.tsx`.
- *
- * The top of the page is the showroom: a home-only header with the four contact
- * units and the eight-item navigation, the hero with the claim printed over the
- * photo and its three dots, the row of three offer cards and the six-vehicle
- * column. Those blocks read the site row and its own inventory, which is what
- * their describe blocks below pin: no literal, no invented car when the read
- * comes back empty, and no slug in any link.
+ * The landing at `/`: three blocks in order, one `h1` (S9), and the data rules the
+ * page documents (featured `0 km` window, latest window, cached ISO-string dates).
  */
 
 const state = vi.hoisted(() => ({
-  // The implementations ignore their arguments on purpose: the assertions
-  // capture them from `mock.calls`, which is why the params are not declared.
   getPublicLatestCars: vi.fn(async (): Promise<unknown[]> => []),
   getPublicCarsList: vi.fn(async (): Promise<unknown[]> => []),
   getPublicCarsCount: vi.fn(async (): Promise<number> => 0),
@@ -35,7 +16,6 @@ const state = vi.hoisted(() => ({
   getPublishedReviewSummary: vi.fn(
     async (): Promise<PublishedReviewSummary | null> => null,
   ),
-  getSession: vi.fn(async () => null),
   getSiteDefinition: vi.fn(),
 }));
 
@@ -48,20 +28,9 @@ vi.mock("@/lib/queries/reviews", () => ({
   getPublishedReviews: state.getPublishedReviews,
   getPublishedReviewSummary: state.getPublishedReviewSummary,
 }));
-vi.mock("@/lib/auth", () => ({ getSession: state.getSession }));
 vi.mock("@/lib/site/current", () => ({
   getSiteDefinition: state.getSiteDefinition,
   SITE_MISSING_MESSAGE: "No hay ningún sitio configurado",
-}));
-vi.mock("@/components/public/Reviews", () => ({
-  default: () => <div data-testid="reviews-section" />,
-}));
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-  usePathname: () => "/",
-  notFound: () => {
-    throw new Error("notFound");
-  },
 }));
 
 import SiteHomePage from "../page";
@@ -75,14 +44,7 @@ import type { SiteDefinition } from "@/site/contract";
 import { demo } from "@/site/demo";
 import type { Site } from "@generated/prisma/client";
 
-/**
- * A site that is not the demo pack, so a fallback is visible.
- *
- * The row is kept as a plain object because the showroom header has two branches
- * (with and without an uploaded logo) and the maps unit has two sources (the
- * row's own URL and the address-derived one); a single frozen `site` could only
- * ever pin one side of each.
- */
+/** A site that is not the demo pack, so a fallback is visible. */
 const SITE_ROW = {
   id: "site-1",
   name: "Autos del Sur",
@@ -95,8 +57,6 @@ const SITE_ROW = {
   logoPath: null,
   brand: null,
   brandForeground: null,
-  // Real structured hours, so the header's fourth unit is asserted against the
-  // data the row holds instead of against a hardcoded line.
   hours: [
     {
       days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
@@ -115,7 +75,6 @@ const SITE_ROW = {
 
 const site = toSiteDefinition(SITE_ROW as unknown as Site);
 
-/** The same row once the panel has stored a logo for the site. */
 const siteWithLogo = toSiteDefinition({
   ...SITE_ROW,
   logoPath: "/logos/autos-del-sur.svg",
@@ -126,17 +85,210 @@ async function renderLanding() {
   return render(ui);
 }
 
-describe("the site home at /", () => {
+/** The hero's section, through the one `h1` it owns. */
+function heroSection(): HTMLElement {
+  const heading = screen.getByRole("heading", { level: 1 });
+  const section = heading.closest("section");
+
+  if (!section) throw new Error("the h1 is not inside a section");
+
+  return section;
+}
+
+/** The latest arrivals' section. */
+function arrivalsSection(): HTMLElement {
+  return screen.getByRole("region", { name: "Recién llegados al salón" });
+}
+
+const CAR_DEFAULTS = {
+  version: null as string | null,
+  year: 2025,
+  kilometers: 0,
+  type: "SUV",
+  fuelType: "GASOLINE",
+  transmission: "AUTOMATIC",
+  currency: "ARS",
+  status: "AVAILABLE",
+  paymentMethods: [] as string[],
+  images: [] as string[],
+  createdAt: new Date("2026-03-01T00:00:00.000Z"),
+};
+
+type CarFixture = typeof CAR_DEFAULTS & {
+  id: string;
+  title: string;
+  slug: string;
+  price: number;
+};
+
+function car(
+  overrides: Partial<CarFixture> &
+    Pick<CarFixture, "id" | "title" | "slug" | "price">,
+): CarFixture {
+  return { ...CAR_DEFAULTS, ...overrides };
+}
+
+/**
+ * The order `getPublicLatestCars` guarantees (`createdAt` descending): the page takes
+ * the column from that order, so a mock handing back an unsorted pool would test an
+ * input production never produces.
+ */
+function newestFirst(cars: CarFixture[]): CarFixture[] {
+  return [...cars].sort(
+    (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+  );
+}
+
+/** Three 0 km units, deliberately not in price order in the read. */
+const ZERO_KM = [
+  car({
+    id: "car-amarok",
+    slug: "volkswagen-amarok-2025",
+    title: "Volkswagen Amarok 2025",
+    version: "V6 Highline",
+    price: 62000000,
+    images: ["volkswagen_amarok_2025_2"],
+    paymentMethods: ["CONTADO", "CREDITO_PRENDARIO", "PERMUTA"],
+    createdAt: new Date("2026-02-10T00:00:00.000Z"),
+  }),
+  car({
+    id: "car-taos",
+    slug: "volkswagen-taos-2025",
+    title: "Volkswagen Taos 2025",
+    version: "Highline",
+    price: 39500000,
+    images: ["volkswagen_taos_2025_1"],
+    paymentMethods: ["CONTADO", "BNA_MAS"],
+    createdAt: new Date("2026-02-01T00:00:00.000Z"),
+  }),
+  car({
+    id: "car-tracker",
+    slug: "chevrolet-tracker-2025",
+    title: "Chevrolet Tracker 2025",
+    version: "LTZ",
+    price: 39900000,
+    images: ["chevrolet_tracker_2025_1"],
+    paymentMethods: ["CONTADO", "BNA_MAS", "TARJETA_CREDITO"],
+    createdAt: new Date("2026-02-05T00:00:00.000Z"),
+  }),
+];
+
+const STOCK_POOL = [
+  ...ZERO_KM,
+  car({
+    id: "car-hilux",
+    slug: "toyota-hilux-2022",
+    title: "Toyota Hilux 2022",
+    price: 45000000,
+    year: 2022,
+    kilometers: 60000,
+    type: "PICKUP",
+    images: ["toyota_hilux_3"],
+    createdAt: new Date("2026-01-20T00:00:00.000Z"),
+  }),
+  car({
+    id: "car-corolla-cross",
+    slug: "toyota-corolla-cross-2023",
+    title: "Toyota Corolla Cross 2023",
+    price: 41000000,
+    year: 2023,
+    kilometers: 32000,
+    images: ["toyota_corollacross_1"],
+    createdAt: new Date("2026-01-18T00:00:00.000Z"),
+  }),
+  car({
+    id: "car-ranger",
+    slug: "ford-ranger-2021",
+    title: "Ford Ranger 2021",
+    price: 38000000,
+    year: 2021,
+    kilometers: 78000,
+    type: "PICKUP",
+    images: ["ford_ranger_1"],
+    createdAt: new Date("2026-01-15T00:00:00.000Z"),
+  }),
+  car({
+    id: "car-focus",
+    slug: "ford-focus-2018",
+    title: "Ford Focus 2018",
+    price: 24000000,
+    year: 2018,
+    kilometers: 96000,
+    images: ["ford_focus_1"],
+    createdAt: new Date("2026-01-12T00:00:00.000Z"),
+  }),
+  // Newer than three of the rows above, and still not an arrival: it is not for sale.
+  car({
+    id: "car-reserved",
+    slug: "fiat-cronos-2022",
+    title: "Fiat Cronos 2022",
+    price: 26000000,
+    year: 2022,
+    kilometers: 45000,
+    status: "RESERVED",
+    images: ["fiat_cronos_1"],
+    createdAt: new Date("2026-01-25T00:00:00.000Z"),
+  }),
+  car({
+    id: "car-sold",
+    slug: "peugeot-208-2021",
+    title: "Peugeot 208 2021",
+    price: 22000000,
+    year: 2021,
+    kilometers: 91000,
+    status: "SOLD",
+    images: ["peugeot_208_1"],
+    createdAt: new Date("2026-01-22T00:00:00.000Z"),
+  }),
+];
+
+describe("the landing at /", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
+    state.getPublicCarsList.mockResolvedValue(ZERO_KM);
+    state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
+    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
+  });
+
+  it("renders the header, the hero and the latest arrivals, in that order", async () => {
+    const { container } = await renderLanding();
+
+    const root = container.firstElementChild as HTMLElement;
+    expect([...root.children].map((element) => element.tagName)).toEqual([
+      "SCRIPT",
+      "HEADER",
+      "MAIN",
+    ]);
+
+    const sections = within(screen.getByRole("main")).getAllByRole("region");
+    expect(sections).toHaveLength(2);
+    expect(sections[0]).toBe(heroSection());
+    expect(sections[1]).toBe(arrivalsSection());
+  });
+
+  it("leaves the showroom and the later sections off the page for now", async () => {
+    await renderLanding();
+
+    expect(
+      screen.queryByRole("region", { name: "Ofertas de 0 km" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("complementary", {
+        name: "Los seis autos del playón",
+      }),
+    ).toBeNull();
+    expect(screen.queryByText("Por qué te conviene hacerlo acá")).toBeNull();
+    expect(screen.queryByText("Te esperamos con el salón abierto.")).toBeNull();
+    expect(screen.queryByRole("contentinfo")).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: "Escribinos por WhatsApp" }),
+    ).toBeNull();
   });
 
   it("reads its inventory inside the site the URL names", async () => {
     await renderLanding();
 
-    // The featured window asks for the `0 km` units first (km ascending) and the
-    // latest window feeds both the fallback and the column; both carry the slug.
     expect(state.getPublicCarsList).toHaveBeenCalledWith(
       { sort: "km-asc" },
       0,
@@ -166,8 +318,6 @@ describe("the site home at /", () => {
     expect(jsonLd["@type"]).toBe("AutoDealer");
     expect(jsonLd.name).toBe("Autos del Sur");
     expect(jsonLd.url).toBe(`${site.url}/`);
-    // The demo client is what `activeSite` would have supplied, and it is the
-    // one thing this page must never read since T2.
     expect(JSON.stringify(jsonLd)).not.toContain(demo.identity.name);
   });
 
@@ -223,8 +373,8 @@ describe("the site home at /", () => {
   });
 
   it("fails loudly when the site row is missing, never with somebody's page", async () => {
-    // There is no unknown slug to answer 404 for any more; the one failure left
-    // is an empty table, and it must stop the page before it reads inventory.
+    // The one failure left is an empty table: it must stop the page before it reads
+    // inventory.
     state.getSiteDefinition.mockRejectedValue(
       new Error("No hay ningún sitio configurado"),
     );
@@ -244,13 +394,7 @@ describe("the site home at /", () => {
 });
 
 /**
- * Slice 1 of T8: the home's own header block.
- *
- * The artboard puts an oversized two-line wordmark beside four quick-contact
- * units and over an eight-item navigation row. What is worth pinning is that all
- * three read the site row: the two lines are that name, the units are that
- * phone, that address and those hours, and the navigation links only the
- * destinations this product actually has.
+ * The header: the site's own masthead, with only the destinations this landing has.
  */
 describe("the showroom header", () => {
   beforeEach(() => {
@@ -274,12 +418,8 @@ describe("the showroom header", () => {
   it("fills the four contact units with the row's own phone, address and hours", async () => {
     await renderLanding();
 
-    // Scoped to the header: the salon below prints the same number and the same
-    // hours, and it must keep doing so — this slice only owns the top block.
     const header = within(screen.getByRole("banner"));
 
-    // Ventas, Service and Repuestos: the one published number, three times, each
-    // dialling the row's `tel:` href — never a second number the schema lacks.
     const dialable = header.getAllByRole("link", {
       name: "+54 9 112 345 6789",
     });
@@ -288,11 +428,6 @@ describe("the showroom header", () => {
       expect(link.getAttribute("href")).toBe("tel:+5491123456789");
     }
 
-    // Cómo llegar: the street line from the row, with the hours
-    // `readHours`/`formatHours` derived from the structured column. This row has
-    // no `mapsUrl`, and `toSiteDefinition` is what turns the address into a maps
-    // search URL — so the fallback asserted below is the one a real site with an
-    // address and no URL gets, not a fixture the product cannot produce.
     const address = header.getByRole("link", {
       name: "San Martín 100, Santa Fe",
     });
@@ -304,28 +439,18 @@ describe("the showroom header", () => {
     expect(header.getByText("Lun a Vie 9–18 hs")).toBeTruthy();
   });
 
-  it("links the destinations it has and stays text where there is no page", async () => {
+  it("links only the destinations the landing has", async () => {
     await renderLanding();
 
     const nav = screen.getByRole("navigation", { name: "Principal" });
-    const items = within(nav).getAllByRole("listitem");
-    expect(items).toHaveLength(8);
 
-    // The two routes leave the document through `sitePath`, so both are
-    // root-relative and carry no slug; the three anchors are sections of this
-    // page.
     expect(
       within(nav)
         .getAllByRole("link")
         .map((link) => link.getAttribute("href")),
-    ).toEqual(["/", "#ofertas", "#playon", "/catalogo", "#pago"]);
+    ).toEqual(["/", "#ingresos", "/catalogo"]);
 
-    // Service, Repuestos and Nosotros have no page in this product: they read as
-    // secondary text, so nobody can click a dead end.
-    for (const label of ["Service", "Repuestos", "Nosotros"]) {
-      expect(within(nav).queryByRole("link", { name: label })).toBeNull();
-      expect(within(nav).getByText(label)).toBeTruthy();
-    }
+    expect(within(nav).getAllByRole("listitem")).toHaveLength(3);
   });
 
   it("draws the logo the site uploaded instead of the text wordmark", async () => {
@@ -339,15 +464,13 @@ describe("the showroom header", () => {
     const mark = header.getByRole("link", { name: "Autos del Sur" });
     expect(mark.getAttribute("href")).toBe("/");
 
-    // `next/image` sends a local path through the optimiser, so it is the path
-    // inside `src` that is compared, not the whole attribute.
+    // `next/image` routes a local path through the optimiser: `src` holds the path.
     const logo = mark.querySelector("img");
     expect(logo).not.toBeNull();
     expect(decodeURIComponent(logo?.getAttribute("src") ?? "")).toContain(
       "/logos/autos-del-sur.svg",
     );
 
-    // The two-line text is the fallback, never a caption under the logo.
     expect(mark.querySelectorAll("span")).toHaveLength(0);
   });
 
@@ -372,100 +495,10 @@ describe("the showroom header", () => {
 });
 
 /**
- * Slice 2 of T8: the showroom hero.
- *
- * The artboard prints the claim over the photograph of a featured unit and puts
- * three carousel dots in its lower right. Here the photograph is a real car, the
- * dots are the three `0 km` units the site actually has (cheapest first),
- * and they are controls rather than decoration: pressing one swaps the photo and
- * its caption, and the pressed state is announced.
+ * The hero slice: one invitation, one `h1` (S9), and the cheapest `0 km` unit's
+ * photograph beside it.
  */
-const CAR_DEFAULTS = {
-  version: null as string | null,
-  year: 2025,
-  kilometers: 0,
-  type: "SUV",
-  fuelType: "GASOLINE",
-  transmission: "AUTOMATIC",
-  currency: "ARS",
-  status: "AVAILABLE",
-  paymentMethods: [] as string[],
-  images: [] as string[],
-  createdAt: new Date("2026-03-01T00:00:00.000Z"),
-};
-
-type CarFixture = typeof CAR_DEFAULTS & {
-  id: string;
-  title: string;
-  slug: string;
-  price: number;
-};
-
-function car(
-  overrides: Partial<CarFixture> &
-    Pick<CarFixture, "id" | "title" | "slug" | "price">,
-): CarFixture {
-  return { ...CAR_DEFAULTS, ...overrides };
-}
-
-/**
- * The order `getPublicLatestCars` guarantees: `createdAt` descending.
- *
- * The page takes the column straight from that order — it is the read's contract,
- * not the page's sort — so a mock that handed back an unsorted pool would be
- * testing an input production never produces.
- */
-function newestFirst(cars: CarFixture[]): CarFixture[] {
-  return [...cars].sort(
-    (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
-  );
-}
-
-/** Three 0 km units, deliberately not in price order in the read. */
-const ZERO_KM = [
-  car({
-    id: "car-amarok",
-    slug: "volkswagen-amarok-2025",
-    title: "Volkswagen Amarok 2025",
-    version: "V6 Highline",
-    price: 62000000,
-    images: ["volkswagen_amarok_2025_2"],
-    paymentMethods: ["CONTADO", "CREDITO_PRENDARIO", "PERMUTA"],
-    createdAt: new Date("2026-02-10T00:00:00.000Z"),
-  }),
-  car({
-    id: "car-taos",
-    slug: "volkswagen-taos-2025",
-    title: "Volkswagen Taos 2025",
-    version: "Highline",
-    price: 39500000,
-    images: ["volkswagen_taos_2025_1"],
-    paymentMethods: ["CONTADO", "BNA_MAS"],
-    createdAt: new Date("2026-02-01T00:00:00.000Z"),
-  }),
-  car({
-    id: "car-tracker",
-    slug: "chevrolet-tracker-2025",
-    title: "Chevrolet Tracker 2025",
-    version: "LTZ",
-    price: 39900000,
-    images: ["chevrolet_tracker_2025_1"],
-    paymentMethods: ["CONTADO", "BNA_MAS", "TARJETA_CREDITO"],
-    createdAt: new Date("2026-02-05T00:00:00.000Z"),
-  }),
-];
-
-/** The section the claim heading opens, so hero assertions stay inside it. */
-function heroSection(): HTMLElement {
-  const heading = screen.getByRole("heading", { level: 1 });
-  const section = heading.closest("section");
-
-  if (!section) throw new Error("the claim is not inside a section");
-
-  return section;
-}
-
-describe("the showroom hero", () => {
+describe("the hero", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
@@ -474,25 +507,46 @@ describe("the showroom hero", () => {
     state.getPublicCarsCount.mockResolvedValue(18);
   });
 
-  it("prints the claim over the photo of the cheapest 0 km unit", async () => {
+  it("owns the page's only h1, and its section is named by it", async () => {
+    await renderLanding();
+
+    const headings = screen.getAllByRole("heading", { level: 1 });
+    expect(headings).toHaveLength(1);
+    expect(headings[0].textContent).toBe("Encontrá tu próximo auto");
+    expect(headings[0].id).toBeTruthy();
+
+    // S9: the section is named by its own title, not by an unlabelled landmark.
+    expect(heroSection().getAttribute("aria-labelledby")).toBe(headings[0].id);
+
+    const intro = heroSection().querySelector('[data-slot="section-intro"]');
+    expect(intro?.firstElementChild?.firstElementChild).toBe(headings[0]);
+  });
+
+  it("invites the visitor into the catalogue and counts the stock it read", async () => {
+    await renderLanding();
+
+    const hero = heroSection();
+    const action = within(hero).getByRole("link", { name: "Ver los autos" });
+    expect(action.getAttribute("href")).toBe("/catalogo");
+
+    expect(
+      within(hero).getByText(
+        "18 unidades publicadas: precio final y forma de pago a la vista.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("prints the photograph and the caption of the cheapest 0 km unit", async () => {
     await renderLanding();
 
     const hero = heroSection();
 
-    // The claim is the stock count the page read, split in two lines: the number
-    // is the lot's, never a fill-in.
-    expect(screen.getByText("18 autos")).toBeTruthy();
-    expect(screen.getByText("en el playón")).toBeTruthy();
-
-    // The car the hero names is the cheapest `0 km`, not the first row the read
-    // happened to return.
-    expect(within(hero).getByText("Volkswagen Taos 2025")).toBeTruthy();
     expect(
       within(hero).getByRole("img", { name: "Volkswagen Taos 2025" }),
     ).toBeTruthy();
   });
 
-  it("turns the three dots into controls that swap the hero and its caption", async () => {
+  it("turns the three dots into controls that swap the photo and its caption", async () => {
     const user = userEvent.setup();
     await renderLanding();
 
@@ -513,117 +567,44 @@ describe("the showroom hero", () => {
       "true",
       "false",
     ]);
-    expect(within(hero).getByText("Chevrolet Tracker 2025")).toBeTruthy();
     expect(
       within(hero).getByRole("img", { name: "Chevrolet Tracker 2025" }),
     ).toBeTruthy();
 
-    // Reachable without a mouse: a focused dot activates with Enter.
     dots[2].focus();
     await user.keyboard("{Enter}");
 
     expect(dots[2].getAttribute("aria-pressed")).toBe("true");
-    expect(within(hero).getByText("Volkswagen Amarok 2025")).toBeTruthy();
+    expect(
+      within(hero).getByRole("img", { name: "Volkswagen Amarok 2025" }),
+    ).toBeTruthy();
   });
 
-  it("renders no hero when the site has published no car", async () => {
+  it("keeps its invitation when the site has published no car", async () => {
     state.getPublicCarsList.mockResolvedValue([]);
     state.getPublicLatestCars.mockResolvedValue([]);
     state.getPublicCarsCount.mockResolvedValue(0);
 
     await renderLanding();
 
-    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    const hero = heroSection();
+
+    expect(
+      within(hero).getByRole("link", { name: "Ver los autos" }),
+    ).toBeTruthy();
+    expect(
+      within(hero).getByText(
+        "Estamos cargando el stock. Escribinos y te avisamos cuando entre el próximo auto.",
+      ),
+    ).toBeTruthy();
+
+    expect(within(hero).queryAllByRole("button")).toHaveLength(0);
+    expect(within(hero).queryByRole("img")).toBeNull();
   });
 });
 
-/**
- * Slice 3 of T8: the row of three offer cards and the six-vehicle column.
- *
- * The artboard prints three identical cards — photo, name, a small label, the
- * figure, one line of payment methods and one filled action — beside a column of
- * six vehicles, each a photo with its name centred underneath. Here every field
- * is the row's: the figure is `formatPrice`, the payment line names the methods
- * the car actually accepts, the action opens that car's page, and the column is
- * the six most recent `AVAILABLE` units.
- */
-const STOCK_POOL = [
-  ...ZERO_KM,
-  car({
-    id: "car-hilux",
-    slug: "toyota-hilux-2022",
-    title: "Toyota Hilux 2022",
-    price: 45000000,
-    year: 2022,
-    kilometers: 60000,
-    type: "PICKUP",
-    images: ["toyota_hilux_3"],
-    createdAt: new Date("2026-01-20T00:00:00.000Z"),
-  }),
-  car({
-    id: "car-corolla-cross",
-    slug: "toyota-corolla-cross-2023",
-    title: "Toyota Corolla Cross 2023",
-    price: 41000000,
-    year: 2023,
-    kilometers: 32000,
-    images: ["toyota_corollacross_1"],
-    createdAt: new Date("2026-01-18T00:00:00.000Z"),
-  }),
-  car({
-    id: "car-ranger",
-    slug: "ford-ranger-2021",
-    title: "Ford Ranger 2021",
-    price: 38000000,
-    year: 2021,
-    kilometers: 78000,
-    type: "PICKUP",
-    images: ["ford_ranger_1"],
-    createdAt: new Date("2026-01-15T00:00:00.000Z"),
-  }),
-  car({
-    id: "car-focus",
-    slug: "ford-focus-2018",
-    title: "Ford Focus 2018",
-    price: 24000000,
-    year: 2018,
-    kilometers: 96000,
-    images: ["ford_focus_1"],
-    createdAt: new Date("2026-01-12T00:00:00.000Z"),
-  }),
-  // Newer than three of the six above, and still not part of the column: the
-  // showroom prints what can be bought, not everything the row holds.
-  car({
-    id: "car-reserved",
-    slug: "fiat-cronos-2022",
-    title: "Fiat Cronos 2022",
-    price: 26000000,
-    year: 2022,
-    kilometers: 45000,
-    status: "RESERVED",
-    images: ["fiat_cronos_1"],
-    createdAt: new Date("2026-01-25T00:00:00.000Z"),
-  }),
-  car({
-    id: "car-sold",
-    slug: "peugeot-208-2021",
-    title: "Peugeot 208 2021",
-    price: 22000000,
-    year: 2021,
-    kilometers: 91000,
-    status: "SOLD",
-    images: ["peugeot_208_1"],
-    createdAt: new Date("2026-01-22T00:00:00.000Z"),
-  }),
-];
-
-/** The three cards, as a reader of the page would find them. */
-function offerCards(): HTMLElement[] {
-  const offers = screen.getByRole("region", { name: "Ofertas de 0 km" });
-  return within(offers).getAllByRole("listitem");
-}
-
-describe("the showroom offer cards and stock column", () => {
+/** The arrivals slice (S7): the latest units, from the catalogue `/catalogo` reads. */
+describe("the latest arrivals", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
@@ -632,195 +613,115 @@ describe("the showroom offer cards and stock column", () => {
     state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
   });
 
-  it("prints exactly three cards with the cheapest 0 km units, price and payment methods", async () => {
+  it("prints the six most recent available units, in the read's order", async () => {
     await renderLanding();
 
-    const cards = offerCards();
-    expect(cards).toHaveLength(3);
+    const rows = within(arrivalsSection()).getAllByRole("listitem");
 
-    // Cheapest `0 km` first, so the row and the hero dots agree.
+    expect(rows).toHaveLength(6);
     expect(
-      cards.map((card) => card.querySelector("h3")?.textContent ?? ""),
+      rows.map((row) => row.querySelector("a")?.getAttribute("href")),
     ).toEqual([
-      "Volkswagen Taos 2025",
-      "Chevrolet Tracker 2025",
-      "Volkswagen Amarok 2025",
+      "/autos/volkswagen-amarok-2025",
+      "/autos/chevrolet-tracker-2025",
+      "/autos/volkswagen-taos-2025",
+      "/autos/toyota-hilux-2022",
+      "/autos/toyota-corolla-cross-2023",
+      "/autos/ford-ranger-2021",
     ]);
+  });
 
-    const [taos, tracker] = cards;
+  it("leaves out a reserved or a sold unit", async () => {
+    await renderLanding();
 
-    // The figure is `formatPrice`'s, not a hand-built string. `es-AR` separates
-    // the sign from the amount with a no-break space; the DOM text the query
-    // sees is normalised to a plain one, so the expectation is too.
+    const arrivals = within(arrivalsSection());
+
+    expect(arrivals.queryByText("Fiat Cronos 2022")).toBeNull();
+    expect(arrivals.queryByText("Peugeot 208 2021")).toBeNull();
+  });
+
+  it("names the catalogue action and how many units are left", async () => {
+    await renderLanding();
+
+    const arrivals = arrivalsSection();
+    const heading = within(arrivals).getByRole("heading", {
+      level: 2,
+      name: "Recién llegados al salón",
+    });
+
+    expect(arrivals.getAttribute("aria-labelledby")).toBe(heading.id);
+
     expect(
-      within(taos).getByText(formatPrice(39500000, "ARS").replace(/\s+/g, " ")),
-    ).toBeTruthy();
-    // `0 km` units say so, in the small label under the name: the distance from
-    // the row, the fuel and the gearbox from the project's own label maps.
-    expect(within(taos).getByText(/0 km · Nafta · Automático/)).toBeTruthy();
+      arrivals.querySelector('[data-slot="section-intro"]')?.firstElementChild
+        ?.firstElementChild,
+    ).toBe(heading);
 
-    // The payment line names the methods this car accepts — the honest version
-    // of the artboard's monthly quota, which the schema has no field for.
-    expect(within(taos).getByText("Aceptamos contado y BNA+.")).toBeTruthy();
     expect(
-      within(tracker).getByText(
-        "Aceptamos contado, BNA+ y tarjeta de crédito.",
+      within(arrivals).getByText(
+        "Estas son las 6 más recientes. Quedan 3 unidades más en el catálogo.",
       ),
     ).toBeTruthy();
 
-    // One filled action per card, and it opens that car under the site.
-    const action = within(taos).getByRole("link", { name: "Ver la unidad" });
-    expect(action.getAttribute("href")).toBe("/autos/volkswagen-taos-2025");
-    expect(action.className).toContain("bg-primary");
+    const action = within(arrivals).getByRole("link", {
+      name: "Ver el catálogo",
+    });
+    expect(action.getAttribute("href")).toBe("/catalogo");
   });
 
-  // The read hands the pool back newest first, and the column keeps that order.
-  it("prints the six most recent available vehicles in the column", async () => {
-    await renderLanding();
+  it("says so when the catalogue holds nothing else", async () => {
+    state.getPublicCarsCount.mockResolvedValue(6);
 
-    const column = within(
-      screen.getByRole("complementary", {
-        name: "Los seis autos del playón",
-      }),
-    );
-    const vehicles = column.getAllByRole("listitem");
-    expect(vehicles).toHaveLength(6);
+    await renderLanding();
 
     expect(
-      vehicles.map((vehicle) => vehicle.textContent?.trim() ?? ""),
-    ).toEqual([
-      "Volkswagen Amarok 2025",
-      "Chevrolet Tracker 2025",
-      "Volkswagen Taos 2025",
-      "Toyota Hilux 2022",
-      "Toyota Corolla Cross 2023",
-      "Ford Ranger 2021",
-    ]);
-
-    // A reserved or sold unit is newer than three of those six and stays out.
-    expect(column.queryByText("Fiat Cronos 2022")).toBeNull();
-    expect(column.queryByText("Peugeot 208 2021")).toBeNull();
+      within(arrivalsSection()).getByText(
+        "Estas son todas las unidades publicadas.",
+      ),
+    ).toBeTruthy();
   });
 
-  it("tops the three cards up with the newest by year when 0 km stock is short", async () => {
-    state.getPublicCarsList.mockResolvedValue([ZERO_KM[1]]);
-
+  it("prints each row's own year, kilometres, type and published price", async () => {
     await renderLanding();
 
-    const names = offerCards().map(
-      (card) => card.querySelector("h3")?.textContent ?? "",
-    );
+    const [amarok] = within(arrivalsSection()).getAllByRole("listitem");
 
-    expect(names).toHaveLength(3);
-    expect(names[0]).toBe("Volkswagen Taos 2025");
-    // The fallback is the newest by year (two 2025 units), never an older unit
-    // and never a car the row does not hold.
-    expect(names.slice(1).sort()).toEqual([
-      "Chevrolet Tracker 2025",
-      "Volkswagen Amarok 2025",
-    ]);
-    expect(names).not.toContain("Toyota Hilux 2022");
+    expect(within(amarok).getByText("2025")).toBeTruthy();
+    expect(within(amarok).getByText("0 km")).toBeTruthy();
+    expect(within(amarok).getByText("SUV")).toBeTruthy();
+    expect(
+      within(amarok).getByText(
+        formatPrice(62000000, "ARS").replace(/\s+/g, " "),
+      ),
+    ).toBeTruthy();
   });
 
-  it("renders nothing in either block when the inventory is empty", async () => {
+  it("renders nothing, and no dead anchor, when the inventory is empty", async () => {
     state.getPublicCarsList.mockResolvedValue([]);
     state.getPublicLatestCars.mockResolvedValue([]);
     state.getPublicCarsCount.mockResolvedValue(0);
 
-    await renderLanding();
+    const { container } = await renderLanding();
 
     expect(
-      screen.queryByRole("region", { name: "Ofertas de 0 km" }),
+      screen.queryByRole("region", { name: "Recién llegados al salón" }),
     ).toBeNull();
-    expect(
-      screen.queryByRole("complementary", {
-        name: "Los seis autos del playón",
-      }),
-    ).toBeNull();
-  });
-
-  it("keeps the sections below the showroom exactly where they were", async () => {
-    await renderLanding();
-
-    expect(
-      screen.getByRole("heading", { name: "Por qué te conviene hacerlo acá" }),
-    ).toBeTruthy();
-    expect(screen.getByTestId("reviews-section")).toBeTruthy();
-    expect(
-      screen.getByRole("heading", {
-        name: "Te esperamos con el salón abierto.",
-      }),
-    ).toBeTruthy();
-    expect(screen.getByRole("contentinfo")).toBeTruthy();
-  });
-
-  it("paints the cards' photographs without waiting for the browser", async () => {
-    await renderLanding();
-
-    for (const card of offerCards()) {
-      const photo = within(card).getByRole("img");
-
-      // `CarImage` holds a photo at `opacity-0` until its `load` event runs, and
-      // with script off that event is the only thing that would ever reveal it:
-      // the hero and the column opt out, and the cards have to as well.
-      expect(photo.className).not.toContain("opacity-0");
-      expect(within(card).queryByRole("status")).toBeNull();
-    }
-  });
-
-  it("names only the payment methods it has a label for", async () => {
-    state.getPublicCarsList.mockResolvedValue([
-      car({
-        id: "car-unknown",
-        slug: "auto-desconocido",
-        title: "Auto desconocido",
-        price: 1000000,
-        paymentMethods: ["FOO_BAR"],
-      }),
-      car({
-        id: "car-known",
-        slug: "auto-conocido",
-        title: "Auto conocido",
-        price: 2000000,
-        paymentMethods: ["CONTADO", "FOO_BAR"],
-      }),
-      car({
-        id: "car-none",
-        slug: "auto-sin-forma-de-pago",
-        title: "Auto sin forma de pago",
-        price: 3000000,
-        paymentMethods: [],
-      }),
-    ]);
-
-    await renderLanding();
-
-    const [unknown, known, none] = offerCards();
-
-    // A value the product has no label for is not a payment method a visitor can
-    // read: it contributes nothing instead of printing its enum name.
-    expect(within(unknown).queryByText(/Aceptamos/)).toBeNull();
-    expect(within(known).getByText("Aceptamos contado.")).toBeTruthy();
-    // No known method, no line — and no empty sentence either.
-    expect(within(none).queryByText(/Aceptamos/)).toBeNull();
+    expect(container.querySelector("#ingresos")).toBeNull();
   });
 });
 
 /**
- * The correction round's blocker: these reads are cached, and a cached value is
- * what `unstable_cache` stored, `JSON.parse`d back — so every `Date` column
- * arrives as an ISO string. The mocks elsewhere hand back real `Date`s, which is
- * exactly why this shape has to be built by hand: it is what the data cache
- * delivers, and the day it changed the page threw instead of rendering.
+ * A cached read is what `unstable_cache` stored, `JSON.parse`d back, so every `Date`
+ * column arrives as an ISO string. The mocks elsewhere hand back real `Date`s, which
+ * is why this shape is built by hand: the day it changed, the page threw.
  */
-describe("the showroom home from the data cache", () => {
+describe("the landing when the data cache answers JSON", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
     state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
   });
 
-  it("renders the whole showroom when both reads arrive JSON-serialised", async () => {
+  it("renders the hero and the arrivals when both reads arrive serialised", async () => {
     state.getPublicCarsList.mockResolvedValue(
       JSON.parse(JSON.stringify(ZERO_KM)),
     );
@@ -831,20 +732,10 @@ describe("the showroom home from the data cache", () => {
     await renderLanding();
 
     expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
-    expect(
-      screen.getByRole("region", { name: "Ofertas de 0 km" }),
-    ).toBeTruthy();
-
-    const column = within(
-      screen.getByRole("complementary", { name: "Los seis autos del playón" }),
-    );
-
-    // The three cars and the six are the same ones, read from serialised rows.
-    expect(offerCards()).toHaveLength(3);
-    expect(column.getAllByRole("listitem")).toHaveLength(6);
+    expect(within(arrivalsSection()).getAllByRole("listitem")).toHaveLength(6);
   });
 
-  it("keeps the year fallback total when the cached rows carry string dates", async () => {
+  it("keeps the featured window deterministic when the cached rows carry string dates", async () => {
     state.getPublicCarsList.mockResolvedValue(
       JSON.parse(JSON.stringify([ZERO_KM[1]])),
     );
@@ -854,14 +745,8 @@ describe("the showroom home from the data cache", () => {
 
     await renderLanding();
 
-    const names = offerCards().map(
-      (card) => card.querySelector("h3")?.textContent ?? "",
-    );
-
-    expect(names[0]).toBe("Volkswagen Taos 2025");
-    expect(names.slice(1).sort()).toEqual([
-      "Chevrolet Tracker 2025",
-      "Volkswagen Amarok 2025",
-    ]);
+    expect(
+      within(heroSection()).getByRole("img", { name: "Volkswagen Taos 2025" }),
+    ).toBeTruthy();
   });
 });

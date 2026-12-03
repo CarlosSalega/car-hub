@@ -8,20 +8,8 @@ import { demo } from "@/site/demo";
 import Reviews from "../Reviews";
 
 /**
- * Pins the four things the public section promises:
- *
- * 1. It renders what is published, with the customer's own words.
- * 2. With nothing published it renders **nothing at all** — not an empty box
- *    under a heading that claims a thousand happy customers.
- * 3. Choosing a name changes the quote. That is the only interaction the section
- *    has, and it is what replaced the six-card grid.
- * 4. The aggregate it prints is the one the published rows support, read through
- *    `getPublishedReviewSummary`. It used to be a literal — the previous client's
- *    real 5.0 from six reviews — which any deployment would have published no
- *    matter what its own rows said.
- *
- * One site, so both reads take no scope: the section shows the published rows of
- * the site this deployment serves, which is the only set there is.
+ * The public section's contract: what is published is what renders, nothing renders
+ * when nothing is published, and the aggregate is the one the rows support.
  */
 
 const { getPublishedReviews, getPublishedReviewSummary } = vi.hoisted(() => ({
@@ -99,17 +87,13 @@ describe("the public reviews section", () => {
 
   it("prints the aggregate the published rows support, not a typed-in number", async () => {
     getPublishedReviews.mockResolvedValue(published);
-    // Two rows rated 5 and 4. The mean is 4.5, not the previous client's 5.0,
-    // and the count is 2, not the previous client's 6.
+    // Two rows rated 5 and 4: the mean is 4.5 and the count is 2, not literals.
     getPublishedReviewSummary.mockResolvedValue({ count: 2, average: 4.5 });
 
     render(await Reviews({ site: demo }));
 
     expect(screen.getByText(/4\.5 \/ 5 · 2 reseñas/)).toBeTruthy();
     expect(screen.queryByText(/6 reseñas/)).toBeNull();
-    // The header is a label, not a claim: "Reseñas · 5 en Google" is gone with the
-    // constant it was quoting. (The "Dejar reseña en Google" call to action is
-    // separate copy and is not what this test pins.)
     expect(screen.getByText("Reseñas")).toBeTruthy();
   });
 

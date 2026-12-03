@@ -4,21 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * The public error surfaces (S1/S5/S7).
- *
- * An error boundary receives `error` and `reset` and nothing else: no route
- * params, and the site is not a param either — it is a row read on the server,
- * which a client boundary cannot await. What it must therefore never do is fall
- * back to the build-time demo pack, because that renders one business's phone and
- * address on a page that belongs to another deployment.
- *
- * The contract these tests pin:
- *
- * 1. Without a site, the surface renders **no chrome at all**: the message, the
- *    retry and a link home. A header naming nobody beats one naming the wrong
- *    business.
- * 2. With a site, it renders that site's own header and links back into
- *    `/catalogo`, so a caller that does hold the row never loses it.
+ * The public error surfaces: a boundary can render no chrome it cannot vouch for, and
+ * never the build-time demo pack's identity.
  */
 
 vi.mock("next/image", () => ({
@@ -79,8 +66,6 @@ function bodyText(): string {
 }
 
 beforeEach(() => {
-  // The boundaries log the failure they caught; that is the point of them, and
-  // it is not what this file asserts.
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -102,8 +87,8 @@ describe("a public error boundary, which cannot know the site", () => {
   it("offers the way out it can address: the site's own home", () => {
     render(<AutosError error={new Error("query failed")} reset={vi.fn()} />);
 
-    // `Button` renders the anchor it is given and keeps `role="button"` on it,
-    // so the href is the assertion that matters.
+    // `Button` renders the anchor and keeps `role="button"` on it: the href is the
+    // assertion that matters.
     expect(
       screen
         .getByRole("button", { name: /volver al inicio/i })
@@ -139,9 +124,7 @@ describe("a public error surface whose caller knows the site", () => {
     render(<PublicQueryError reset={vi.fn()} site={site} />);
 
     expect(bodyText()).toContain("Concesionaria del Sur");
-    // `Button` renders the anchor it is given (base-ui keeps `role="button"` on
-    // it), so the href is the assertion that matters: it points at the root
-    // catalogue, with no slug in front of it.
+    // `Button` keeps `role="button"` on the anchor it renders: the href is the assertion.
     expect(
       screen
         .getByRole("button", { name: /volver al catálogo/i })

@@ -4,21 +4,7 @@ import { AdminDropdown } from "@/components/admin";
 import type { SiteDefinition } from "@/site/contract";
 import { sitePath } from "@/site/paths";
 
-/**
- * The footer.
- *
- * It carries the last few things a visitor might still want — the other pages, the
- * address, the phone — and nothing else. The previous version animated a three
- * column grid with icons; this one is a hairline and four small columns, which is
- * the same system as the rest of the page: no radius, no shadow, one border.
- *
- * The "Acceso" link is deliberate and stays: it is the only way into `/admin`
- * from the public site, and the header dropped its user menu on purpose.
- *
- * Every link goes through `sitePath`, and none carries a prefix: the site is
- * served at the root (S1), so the catalogue is `/catalogo` and the home anchors
- * are the same document's `#…` sections.
- */
+/** The footer: the other pages, the address, the phone, and the way into the panel. */
 function siteLinks() {
   return [
     { label: "Catálogo", href: sitePath("/catalogo") },
@@ -28,23 +14,17 @@ function siteLinks() {
   ] as const;
 }
 
-/** Lo mínimo que el dropdown necesita; se resuelve en la página, en el servidor. */
 export interface FooterSession {
   name: string | null;
   email: string;
   role: "ADMIN" | "COLLABORATOR";
 }
 
-/**
- * La sesión llega como prop y no se lee acá: este componente también se renderiza
- * desde `PublicQueryError`, que es cliente, y un `getSession()` acá adentro lo
- * volvería un componente de servidor y rompería ese árbol.
- */
+/** The session arrives as a prop: this component also renders under `PublicQueryError`. */
 export default function Footer({
   site,
   session = null,
 }: {
-  /** The site being read, composed per request from its row. */
   site: SiteDefinition;
   session?: FooterSession | null;
 }) {
@@ -114,8 +94,7 @@ export default function Footer({
         </div>
 
         <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-3 pt-5 font-mono text-[10px] tracking-[0.14em] uppercase">
-          {/* Con sesión, el acceso se vuelve el menú de la cuenta; sin sesión
-              sigue siendo el link al login. */}
+          {/* The only way into `/admin` from the public site. */}
           {session ? (
             <AdminDropdown user={session} variant="text" />
           ) : (

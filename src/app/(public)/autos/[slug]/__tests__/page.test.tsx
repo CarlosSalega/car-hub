@@ -3,16 +3,8 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * One car of the catalogue, at `/autos/{slug}` (S1/S5/S7).
- *
- * Two things this page owes a visitor, both of which used to be phrased as
- * tenancy rules:
- *
- * 1. **An unknown slug is a 404**, not a fallback. There is no tenant to resolve
- *    first any more — the slug is the whole address — so a miss stops the page
- *    before it renders anything.
- * 2. **The page renders the site's own data**: the car the slug names and the
- *    `Site` row's identity, never the build-time demo pack.
+ * One car of the catalogue, at `/autos/{slug}` (S1/S5/S7): an unknown slug is a 404,
+ * and the page renders the site's own data, never the build-time demo pack.
  */
 
 const state = vi.hoisted(() => ({
@@ -51,8 +43,8 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-// The gallery and the inquiry form are their own subjects: this file is about
-// what the page resolves and hands down, not about how a photo carousel renders.
+// The gallery and the inquiry form are their own subjects: this file is about what
+// the page resolves and hands down.
 vi.mock("@/components/cars", () => ({
   CarDetailGallery: () => <div data-testid="gallery" />,
   CarDetailSpecs: () => <div data-testid="specs" />,
@@ -167,8 +159,7 @@ describe("the car page at /autos/{slug}", () => {
   it("renders the site's header next to the car it names", async () => {
     await renderPage();
 
-    // The header is the site's, read from the row: the same page cannot show one
-    // business's menu over another business's car.
+    // The header is the site's own: one business's menu over another's car cannot happen.
     expect(screen.getByAltText("Autos del Sur")).toBeTruthy();
     expect(screen.getByTestId("gallery")).toBeTruthy();
     expect(screen.getByTestId("lead-form")).toBeTruthy();

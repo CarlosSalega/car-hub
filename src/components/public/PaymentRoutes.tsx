@@ -1,18 +1,4 @@
-/**
- * How a car actually gets bought here.
- *
- * The brief for this section is the menu of ways to pay, so it is built as a
- * ledger: the route's name on the left, what it means on the right, one hairline
- * per row. The previous version was a four column grid — the same skeleton as the
- * "why us" cards, two sections apart, and that repetition is what made both feel
- * interchangeable.
- *
- * The facts about +Autos con BNA are the bank's, checked at bna.com.ar: a personal
- * loan (not a prendario), in pesos, requested at an adhered dealership, no need to
- * be a customer. The disclaimer is not decoration — every one of these is subject
- * to a credit decision the dealership does not make.
- */
-
+/** The ways to pay, as a ledger: the route on the left, what it means on the right. */
 const ROUTES = [
   {
     k: "Parte de pago",
@@ -43,7 +29,6 @@ export function PaymentRoutes() {
       className="bg-background border-border scroll-mt-[88px] border-b py-20"
     >
       <div className="mx-auto grid w-full max-w-[1320px] gap-10 px-7 lg:grid-cols-[minmax(0,300px)_1fr] lg:gap-16">
-        {/* El título vive en una columna propia y acompaña el scroll de la lista. */}
         <div className="self-start lg:sticky lg:top-24">
           <p className="text-muted-foreground mb-2 flex items-center gap-3 font-mono text-[11px] tracking-[0.16em] uppercase">
             <s aria-hidden="true" className="bg-primary block h-px w-7" />

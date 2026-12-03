@@ -1,21 +1,16 @@
 import Link from "next/link";
 
 import { CarImage } from "@/components/cars/car-image";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { carTypeLabels } from "@/lib/constants/constants";
 import { formatKm, formatPrice } from "@/lib/utils";
 import { sitePath } from "@/site/paths";
 
-/**
- * The latest arrivals, as rows.
- *
- * A card grid asks the eye to compare four things at once; a row puts the model
- * on the left and the price on the right, which is how a person reads a stock
- * list. It also survives a photo that fails: the row is still a row.
- *
- * The whole row is the link. The price is text, not a button, because there is
- * one action on this screen — open the unit — and duplicating it per row adds
- * tab stops without adding choice.
- */
+import { Container } from "./ui/Container";
+import { SectionIntro } from "./ui/SectionIntro";
+
+/** The latest arrivals: the units the catalogue already reads, newest first (S7). */
 
 type Arrival = {
   id: string;
@@ -35,85 +30,89 @@ interface LatestArrivalsProps {
   totalCars: number;
 }
 
+function ArrivalRow({ car }: { car: Arrival }) {
+  const kilometres =
+    car.kilometers === 0 ? "0 km" : `${formatKm(car.kilometers)} km`;
+
+  return (
+    <li className="border-border border-b">
+      <Link
+        href={sitePath(`/autos/${car.slug}`)}
+        className="group hover:bg-accent/40 focus-visible:bg-accent/40 grid grid-cols-[92px_minmax(0,1fr)] items-center gap-x-4 gap-y-2 py-4 transition-colors sm:grid-cols-[128px_minmax(0,1fr)_auto] sm:gap-x-6 sm:py-5"
+      >
+        <span className="bg-muted block aspect-4/3 overflow-hidden rounded-lg">
+          <CarImage
+            imageKey={car.images[0] ?? null}
+            alt=""
+            variant="thumbnail"
+            sizes="128px"
+            skipSkeleton
+            className="size-full"
+          />
+        </span>
+
+        <span className="min-w-0 self-center">
+          <span className="block truncate text-base font-semibold underline-offset-4 group-hover:underline group-focus-visible:underline sm:text-lg">
+            {car.title}
+            {car.version ? ` ${car.version}` : ""}
+          </span>
+
+          <span className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px]">
+            <span className="whitespace-nowrap tabular-nums">{car.year}</span>
+            <span className="whitespace-nowrap tabular-nums">{kilometres}</span>
+            <Badge variant="secondary">
+              {carTypeLabels[car.type] ?? car.type}
+            </Badge>
+          </span>
+        </span>
+
+        <span className="col-start-2 self-end sm:col-start-3 sm:self-center sm:text-right">
+          <span className="block font-mono text-sm font-medium whitespace-nowrap tabular-nums sm:text-base">
+            {formatPrice(Number(car.price), car.currency)}
+          </span>
+        </span>
+      </Link>
+    </li>
+  );
+}
+
 export function LatestArrivals({ cars, totalCars }: LatestArrivalsProps) {
   if (cars.length === 0) return null;
 
   const remaining = Math.max(totalCars - cars.length, 0);
+  const description =
+    remaining === 0
+      ? "Estas son todas las unidades publicadas."
+      : `Estas son las ${cars.length} más recientes. Quedan ${remaining} unidades más en el catálogo.`;
 
   return (
     <section
       id="ingresos"
-      className="bg-background border-border scroll-mt-[88px] border-b py-20"
+      aria-labelledby="ingresos-title"
+      className="bg-background pt-12 pb-14 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-24"
     >
-      <div className="mx-auto w-full max-w-[1320px] px-7">
-        <div className="mb-8">
-          <p className="text-muted-foreground mb-2 flex items-center gap-3 font-mono text-[11px] tracking-[0.16em] uppercase">
-            <s aria-hidden="true" className="bg-primary block h-px w-7" />
-            Últimos ingresos
-          </p>
-          <h2 className="text-[clamp(26px,3vw,38px)] leading-[1.05] font-bold tracking-[-0.02em]">
-            Lo que entró esta semana al salón
-          </h2>
-        </div>
-
-        <div className="border-border border-t">
-          {cars.map((car) => (
+      <Container>
+        <SectionIntro
+          layout="split"
+          id="ingresos-title"
+          title="Recién llegados al salón"
+          description={description}
+          action={
             <Link
-              key={car.id}
-              href={sitePath(`/autos/${car.slug}`)}
-              className="border-border hover:bg-accent/40 grid grid-cols-[92px_1fr] items-center gap-x-4 gap-y-2 border-b py-4 transition-colors sm:grid-cols-[112px_1fr_auto] sm:gap-6"
+              href={sitePath("/catalogo")}
+              className={buttonVariants({ variant: "outline" })}
             >
-              <span className="border-border bg-ground block border p-1.5">
-                <CarImage
-                  imageKey={car.images[0] ?? null}
-                  alt=""
-                  variant="thumbnail"
-                  sizes="112px"
-                  skipSkeleton
-                  className="aspect-[4/3] h-auto w-full"
-                />
-              </span>
-
-              <span className="min-w-0">
-                <span className="block truncate text-lg font-bold tracking-[-0.01em] sm:text-xl">
-                  {car.title}
-                  {car.version ? ` ${car.version}` : ""}
-                </span>
-                <span className="text-muted-foreground mt-1 block font-mono text-[11px] tracking-[0.08em]">
-                  {car.year} ·{" "}
-                  {car.kilometers === 0
-                    ? "0 km"
-                    : `${formatKm(car.kilometers)} km`}{" "}
-                  · {carTypeLabels[car.type] ?? car.type}
-                </span>
-              </span>
-
-              <span className="col-start-2 text-left sm:col-start-3 sm:text-right">
-                <span className="block font-mono text-base font-medium whitespace-nowrap">
-                  {formatPrice(Number(car.price), car.currency)}
-                </span>
-                <span className="text-muted-foreground font-mono text-[10px] tracking-[0.14em] uppercase">
-                  Ver la unidad
-                </span>
-              </span>
+              Ver el catálogo
             </Link>
-          ))}
-        </div>
+          }
+        />
 
-        <Link
-          href={sitePath("/catalogo")}
-          className="border-line-strong hover:bg-accent mt-6 flex items-center justify-between gap-4 border px-5 py-4 transition-colors"
-        >
-          <span className="font-mono text-[11px] tracking-[0.16em] uppercase">
-            {remaining === 0
-              ? "Estas son todas las unidades"
-              : `Quedan ${remaining} unidades más`}
-          </span>
-          <span className="text-primary font-mono text-[11px] tracking-[0.16em] uppercase">
-            Ir al catálogo →
-          </span>
-        </Link>
-      </div>
+        <ul className="border-border mt-8 border-t sm:mt-10">
+          {cars.map((car) => (
+            <ArrivalRow key={car.id} car={car} />
+          ))}
+        </ul>
+      </Container>
     </section>
   );
 }

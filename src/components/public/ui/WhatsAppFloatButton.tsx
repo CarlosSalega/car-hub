@@ -6,8 +6,7 @@ import type { SiteDefinition } from "@/site/contract";
 import { whatsappHref } from "@/site/whatsapp";
 
 export function WhatsAppFloatButton({ site }: { site: SiteDefinition }) {
-  // The digits were normalised once, in `src/site/compose.ts`: the version that
-  // normalised them in three different components is how `wa.me/+54…` shipped.
+  // The digits were normalised once, in `src/site/compose.ts`.
   const href = whatsappHref(
     site.whatsapp.digits,
     site.identity.contact.whatsappMessage,

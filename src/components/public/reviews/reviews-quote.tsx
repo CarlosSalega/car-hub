@@ -5,21 +5,7 @@ import { useState } from "react";
 import type { PublicReview } from "@/lib/queries/reviews";
 import { formatRelativeReviewDate } from "@/lib/reviews";
 
-/**
- * The testimonials, as one quote at a time.
- *
- * Six cards side by side ask to be skimmed; one large quote asks to be read. The
- * list on the right keeps the names visible, so the reader knows how much is
- * behind the quote, and every name is a button: choosing who to read is cheaper
- * than waiting for an autoplay the visitor did not ask for.
- *
- * The date comes from `reviewedAt` through the same formatter the panel uses, so
- * the label can never say something the row does not.
- *
- * `reviewUrl` arrives as a prop: it is a column of the tenant row, and this
- * component is client-side, so a global would either be the wrong dealership or
- * a build-time constant that no longer exists.
- */
+/** The testimonials, one quote at a time; every name is a button. */
 export function ReviewsQuote({
   reviews,
   reviewUrl,

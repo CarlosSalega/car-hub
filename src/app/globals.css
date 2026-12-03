@@ -231,6 +231,27 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /*
+   * Horizontal overflow is clipped by the document instead of scrolling it.
+   *
+   * A block that is one pixel too wide turns the whole page into a sideways
+   * scroller, and on a 320 px phone that is the difference between a page and a
+   * page with a stray strip of white beside it. `clip` is the value and `hidden`
+   * is not: `hidden` makes `html`/`body` scroll containers, which breaks
+   * `position: sticky` in any descendant and moves the scroll anchoring point.
+   * `clip` clips the paint and leaves both alone — and unlike `hidden` it is
+   * allowed to sit beside a `visible` overflow on the other axis, so vertical
+   * scrolling is untouched.
+   *
+   * Clipping does not fix an element that is genuinely too wide; it hides it.
+   * The blocks below still have to fit, which is what the `aspect-ratio` boxes,
+   * the `truncate`d rows and `overflow-wrap: anywhere` on the display heading
+   * are for.
+   */
+  html,
+  body {
+    overflow-x: clip;
+  }
   body {
     @apply bg-background text-foreground;
     letter-spacing: var(--tracking-normal);
