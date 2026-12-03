@@ -146,7 +146,7 @@ export function MobileHeaderActions({
                     setOpen(null);
                     onNavigate(event, section.href.slice(1));
                   }}
-                  className="border-border text-subtle-foreground hover:text-foreground flex items-center justify-between border-b py-3.5 font-mono text-[12px] tracking-[0.16em] uppercase transition-colors last:border-b-0"
+                  className="border-border text-muted-foreground hover:text-foreground flex items-center justify-between border-b py-3.5 font-mono text-[12px] tracking-[0.16em] uppercase transition-colors last:border-b-0"
                 >
                   {section.label}
                   <span aria-hidden="true" className="text-primary">
@@ -176,7 +176,7 @@ export function SearchForm({
     <form
       role="search"
       action={catalogHref}
-      className="border-line-strong bg-ground focus-within:border-primary flex w-full items-center border transition-colors duration-150 ease-out"
+      className="border-border bg-card focus-within:border-primary flex w-full items-center overflow-hidden rounded-lg border transition-colors duration-150 ease-out"
     >
       <label htmlFor={id} className="sr-only">
         Buscar en el catálogo
@@ -191,7 +191,7 @@ export function SearchForm({
       />
       <button
         type="submit"
-        className="border-line-strong bg-secondary text-foreground hover:text-primary h-[38px] shrink-0 cursor-pointer border-0 border-l px-3.5 font-mono text-[10px] tracking-[0.16em] uppercase transition-[color,background-color] duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none"
+        className="border-border bg-secondary text-foreground hover:text-primary h-[38px] shrink-0 cursor-pointer border-0 border-l px-3.5 font-mono text-[10px] tracking-[0.16em] uppercase transition-[color,background-color] duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none"
       >
         Buscar
       </button>

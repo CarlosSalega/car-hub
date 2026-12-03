@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { CarGrid } from "@/components/cars/car-grid";
 import { CatalogFilterBar } from "@/components/catalog/catalog-filter-bar";
 import Footer from "@/components/public/Footer";
-import { SiteHeader } from "@/components/public/SiteHeader";
+import { ShowroomHeader } from "@/components/public/ShowroomHeader";
 import { WhatsAppFloatButton } from "@/components/public/ui/WhatsAppFloatButton";
 import { getSession } from "@/lib/auth";
 import { getBrandsWithModels } from "@/lib/queries/brands";
@@ -97,7 +97,7 @@ export default async function CatalogoPage({
 
   return (
     <div className="bg-background min-h-screen">
-      <SiteHeader site={site} />
+      <ShowroomHeader site={site} />
 
       <CatalogFilterBar
         params={Object.fromEntries(
