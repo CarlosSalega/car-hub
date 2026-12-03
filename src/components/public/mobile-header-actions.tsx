@@ -65,7 +65,7 @@ export function MobileHeaderActions({
     `flex size-10 shrink-0 cursor-pointer items-center justify-center border transition-[transform,background-color,border-color] duration-150 ease-out active:scale-95 motion-reduce:transition-none ${
       active
         ? "border-primary bg-accent text-foreground"
-        : "border-line-strong text-foreground hover:bg-accent"
+        : "border-border text-foreground hover:bg-accent"
     }`;
 
   return (

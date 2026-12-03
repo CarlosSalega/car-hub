@@ -17,7 +17,7 @@ export function Hero({ site, totalCars }: HeroProps) {
 
   return (
     <section className="border-border grid border-b xl:grid-cols-2">
-      <div className="bg-ground border-border relative min-h-[56svh] overflow-hidden border-b xl:min-h-[calc(100svh-62px)] xl:border-r xl:border-b-0">
+      <div className="bg-muted border-border relative min-h-[56svh] overflow-hidden border-b xl:min-h-[calc(100svh-62px)] xl:border-r xl:border-b-0">
         <Image
           src={site.assets.hero.src}
           alt={`El equipo de ${identity.name} en ${identity.address.display}`}
@@ -57,7 +57,7 @@ export function Hero({ site, totalCars }: HeroProps) {
           </em>
         </h1>
 
-        <p className="text-subtle-foreground mt-6 max-w-[46ch] text-[17px] leading-relaxed">
+        <p className="text-muted-foreground mt-6 max-w-[46ch] text-[17px] leading-relaxed">
           Tasamos tu auto, moto o camioneta el mismo día y financiamos la
           diferencia con banco o prendario. El precio de cada unidad está
           publicado, y la verificación y la transferencia las hacemos nosotros.
@@ -77,7 +77,7 @@ export function Hero({ site, totalCars }: HeroProps) {
             )}
             target="_blank"
             rel="noopener noreferrer"
-            className="border-line-strong hover:bg-accent flex h-11 w-full items-center justify-center border px-5 font-mono text-[11px] tracking-[0.16em] uppercase transition-colors"
+            className="border-border hover:bg-accent flex h-11 w-full items-center justify-center border px-5 font-mono text-[11px] tracking-[0.16em] uppercase transition-colors"
           >
             Quiero tasar mi usado
           </a>

@@ -172,7 +172,7 @@ export default function NotFound() {
         </p>
 
         <p
-          className={`text-subtle-foreground mx-auto mb-10 max-w-md text-lg transition-[transform,opacity] delay-300 duration-700 motion-reduce:transition-none ${
+          className={`text-muted-foreground mx-auto mb-10 max-w-md text-lg transition-[transform,opacity] delay-300 duration-700 motion-reduce:transition-none ${
             mounted ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
           }`}
         >

@@ -49,7 +49,7 @@ export default function Footer({
             <h2 className="text-muted-foreground mb-3 font-mono text-[10px] tracking-[0.2em] uppercase">
               Sitio
             </h2>
-            <ul className="text-subtle-foreground grid gap-2 text-sm">
+            <ul className="text-muted-foreground grid gap-2 text-sm">
               {links.map((link) => (
                 <li key={link.href}>
                   <Link href={link.href} className="hover:text-foreground">
@@ -64,7 +64,7 @@ export default function Footer({
             <h2 className="text-muted-foreground mb-3 font-mono text-[10px] tracking-[0.2em] uppercase">
               Contacto
             </h2>
-            <ul className="text-subtle-foreground grid gap-2 text-sm">
+            <ul className="text-muted-foreground grid gap-2 text-sm">
               <li>{identity.address.display}</li>
               <li>
                 <a

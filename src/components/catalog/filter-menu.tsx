@@ -75,7 +75,7 @@ export function FilterMenu({
       <summary
         className={
           summaryClassName ??
-          "border-line-strong text-subtle-foreground hover:border-foreground hover:text-foreground flex cursor-pointer list-none items-center gap-2 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] tracking-[0.04em] transition-colors [&::-webkit-details-marker]:hidden"
+          "border-border text-muted-foreground hover:border-foreground hover:text-foreground flex cursor-pointer list-none items-center gap-2 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] tracking-[0.04em] transition-colors [&::-webkit-details-marker]:hidden"
         }
       >
         {summary}
@@ -83,7 +83,7 @@ export function FilterMenu({
       <div
         className={
           panelClassName ??
-          "border-line-strong bg-card absolute inset-x-0 top-[calc(100%+6px)] z-30 rounded-lg border md:inset-x-auto md:right-0"
+          "border-border bg-card absolute inset-x-0 top-[calc(100%+6px)] z-30 rounded-lg border md:inset-x-auto md:right-0"
         }
       >
         {children}

@@ -40,7 +40,7 @@ export function PaymentRoutes() {
         </div>
 
         <div>
-          <dl className="border-line-strong border-t">
+          <dl className="border-border border-t">
             {ROUTES.map((route) => (
               <div
                 key={route.k}
@@ -53,7 +53,7 @@ export function PaymentRoutes() {
                   <p className="text-[17px] font-bold tracking-[-0.01em]">
                     {route.title}
                   </p>
-                  <p className="text-subtle-foreground mt-1.5 max-w-[58ch] text-sm leading-relaxed">
+                  <p className="text-muted-foreground mt-1.5 max-w-[58ch] text-sm leading-relaxed">
                     {route.body}
                   </p>
                 </dd>

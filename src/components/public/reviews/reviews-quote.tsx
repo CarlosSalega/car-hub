@@ -45,7 +45,7 @@ export function ReviewsQuote({
         </div>
       </div>
 
-      <div className="bg-ground flex flex-col gap-3 p-6">
+      <div className="bg-muted flex flex-col gap-3 p-6">
         <p className="text-muted-foreground m-0 font-mono text-[11px] tracking-[0.16em] uppercase">
           {index + 1} / {reviews.length}
         </p>
@@ -79,7 +79,7 @@ export function ReviewsQuote({
             type="button"
             onClick={() => go(index - 1)}
             aria-label="Reseña anterior"
-            className="border-line-strong hover:bg-accent hover:border-primary h-[38px] w-12 cursor-pointer border font-mono transition-colors"
+            className="border-border hover:bg-accent hover:border-primary h-[38px] w-12 cursor-pointer border font-mono transition-colors"
           >
             ←
           </button>
@@ -87,7 +87,7 @@ export function ReviewsQuote({
             type="button"
             onClick={() => go(index + 1)}
             aria-label="Reseña siguiente"
-            className="border-line-strong hover:bg-accent hover:border-primary h-[38px] w-12 cursor-pointer border font-mono transition-colors"
+            className="border-border hover:bg-accent hover:border-primary h-[38px] w-12 cursor-pointer border font-mono transition-colors"
           >
             →
           </button>
@@ -96,7 +96,7 @@ export function ReviewsQuote({
               href={reviewUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="border-line-strong hover:bg-accent ml-auto flex h-[38px] items-center border px-3 font-mono text-[10px] tracking-[0.16em] uppercase transition-colors"
+              className="border-border hover:bg-accent ml-auto flex h-[38px] items-center border px-3 font-mono text-[10px] tracking-[0.16em] uppercase transition-colors"
             >
               Dejar reseña en Google
             </a>

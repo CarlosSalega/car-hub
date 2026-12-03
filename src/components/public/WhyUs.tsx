@@ -48,7 +48,7 @@ export function WhyUs() {
               <h3 className="mt-2.5 mb-2 text-lg font-bold tracking-[-0.01em]">
                 {claim.title}
               </h3>
-              <p className="text-subtle-foreground text-[15px] leading-relaxed">
+              <p className="text-muted-foreground text-[15px] leading-relaxed">
                 {claim.body}
               </p>
             </article>

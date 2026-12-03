@@ -72,7 +72,7 @@ export function CatalogFilterBar({
   const currentBrand = brands.find((item) => item.id === brand);
 
   return (
-    <div className="border-line-strong bg-ground border-y">
+    <div className="border-border bg-muted border-y">
       <div className="mx-auto w-full max-w-[1320px] px-7 py-5">
         <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:gap-x-7">
           {/* Los facets son lo único que se desliza: en mobile es un scroller con
@@ -151,11 +151,11 @@ export function CatalogFilterBar({
                   </span>
                 </>
               }
-              panelClassName="border-line-strong bg-card absolute inset-x-0 top-[calc(100%+6px)] z-30 max-h-72 overflow-y-auto rounded-lg border md:inset-x-auto md:right-0 md:w-56"
+              panelClassName="border-border bg-card absolute inset-x-0 top-[calc(100%+6px)] z-30 max-h-72 overflow-y-auto rounded-lg border md:inset-x-auto md:right-0 md:w-56"
             >
               <Link
                 href={sitePath(toggleFacet(params, "brand", ""))}
-                className="text-subtle-foreground hover:bg-accent hover:text-foreground border-border block border-b px-3 py-2 font-mono text-[11px] tracking-[0.04em] last:border-b-0"
+                className="text-muted-foreground hover:bg-accent hover:text-foreground border-border block border-b px-3 py-2 font-mono text-[11px] tracking-[0.04em] last:border-b-0"
               >
                 Todas las marcas
               </Link>
@@ -165,9 +165,7 @@ export function CatalogFilterBar({
                   href={sitePath(toggleFacet(params, "brand", item.id))}
                   aria-current={brand === item.id ? "true" : undefined}
                   className={`hover:bg-accent hover:text-foreground border-border block border-b px-3 py-2 font-mono text-[11px] tracking-[0.04em] last:border-b-0 ${
-                    brand === item.id
-                      ? "text-primary"
-                      : "text-subtle-foreground"
+                    brand === item.id ? "text-primary" : "text-muted-foreground"
                   }`}
                 >
                   {item.name}
@@ -185,8 +183,8 @@ export function CatalogFilterBar({
                   </span>
                 </>
               }
-              summaryClassName="border-line-strong text-subtle-foreground hover:border-foreground hover:text-foreground flex cursor-pointer list-none items-center gap-2 rounded-lg border border-dashed px-2.5 py-1.5 font-mono text-[11px] tracking-[0.04em] transition-colors [&::-webkit-details-marker]:hidden"
-              panelClassName="border-line-strong bg-card absolute inset-x-0 top-[calc(100%+6px)] z-30 rounded-lg border p-4 md:inset-x-auto md:right-0 md:w-80"
+              summaryClassName="border-border text-muted-foreground hover:border-foreground hover:text-foreground flex cursor-pointer list-none items-center gap-2 rounded-lg border border-dashed px-2.5 py-1.5 font-mono text-[11px] tracking-[0.04em] transition-colors [&::-webkit-details-marker]:hidden"
+              panelClassName="border-border bg-card absolute inset-x-0 top-[calc(100%+6px)] z-30 rounded-lg border p-4 md:inset-x-auto md:right-0 md:w-80"
             >
               <form
                 action={sitePath("/catalogo")}
@@ -215,7 +213,7 @@ export function CatalogFilterBar({
                     inputMode="numeric"
                     defaultValue={params.get("minYear") ?? ""}
                     placeholder="2019"
-                    className="border-line-strong bg-background text-foreground focus:border-primary h-10 w-full rounded-lg border px-2.5 font-mono text-[13px] focus:outline-none"
+                    className="border-input bg-background text-foreground focus:border-primary h-10 w-full rounded-lg border px-2.5 font-mono text-[13px] focus:outline-none"
                   />
                 </label>
                 <label className="grid gap-1.5">
@@ -227,7 +225,7 @@ export function CatalogFilterBar({
                     inputMode="numeric"
                     defaultValue={params.get("maxYear") ?? ""}
                     placeholder="2025"
-                    className="border-line-strong bg-background text-foreground focus:border-primary h-10 w-full rounded-lg border px-2.5 font-mono text-[13px] focus:outline-none"
+                    className="border-input bg-background text-foreground focus:border-primary h-10 w-full rounded-lg border px-2.5 font-mono text-[13px] focus:outline-none"
                   />
                 </label>
                 <label className="grid gap-1.5">
@@ -239,7 +237,7 @@ export function CatalogFilterBar({
                     inputMode="numeric"
                     defaultValue={params.get("minPrice") ?? ""}
                     placeholder="15000000"
-                    className="border-line-strong bg-background text-foreground focus:border-primary h-10 w-full rounded-lg border px-2.5 font-mono text-[13px] focus:outline-none"
+                    className="border-input bg-background text-foreground focus:border-primary h-10 w-full rounded-lg border px-2.5 font-mono text-[13px] focus:outline-none"
                   />
                 </label>
                 <label className="grid gap-1.5">
@@ -251,7 +249,7 @@ export function CatalogFilterBar({
                     inputMode="numeric"
                     defaultValue={params.get("maxPrice") ?? ""}
                     placeholder="60000000"
-                    className="border-line-strong bg-background text-foreground focus:border-primary h-10 w-full rounded-lg border px-2.5 font-mono text-[13px] focus:outline-none"
+                    className="border-input bg-background text-foreground focus:border-primary h-10 w-full rounded-lg border px-2.5 font-mono text-[13px] focus:outline-none"
                   />
                 </label>
 
@@ -362,7 +360,7 @@ export function CatalogFilterBar({
                 </span>
               </>
             }
-            panelClassName="border-line-strong bg-card absolute inset-x-0 top-[calc(100%+6px)] z-30 rounded-lg border md:inset-x-auto md:right-0 md:w-48"
+            panelClassName="border-border bg-card absolute inset-x-0 top-[calc(100%+6px)] z-30 rounded-lg border md:inset-x-auto md:right-0 md:w-48"
           >
             {SORT_OPTIONS.map((option) => (
               <Link
@@ -374,7 +372,7 @@ export function CatalogFilterBar({
                 className={`hover:bg-accent hover:text-foreground border-border block border-b px-3 py-2 font-mono text-[11px] tracking-[0.04em] last:border-b-0 ${
                   (sort || "") === option.value
                     ? "text-primary"
-                    : "text-subtle-foreground"
+                    : "text-muted-foreground"
                 }`}
               >
                 {option.label}

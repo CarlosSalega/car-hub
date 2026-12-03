@@ -54,7 +54,7 @@ export function getReviewsColumns({
           aria-label={`${review.rating} de 5 estrellas`}
         >
           {"★".repeat(review.rating)}
-          <span className="text-subtle-foreground">
+          <span className="text-muted-foreground">
             {"★".repeat(5 - review.rating)}
           </span>
         </span>

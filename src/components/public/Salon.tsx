@@ -24,7 +24,7 @@ export function Salon({ site }: { site: SiteDefinition }) {
             Te esperamos con el salón abierto.
           </h2>
 
-          <address className="text-subtle-foreground text-base leading-relaxed not-italic">
+          <address className="text-muted-foreground text-base leading-relaxed not-italic">
             <b className="text-foreground text-lg">{identity.address.street}</b>
             <br />
             {identity.address.locality}
@@ -37,7 +37,7 @@ export function Salon({ site }: { site: SiteDefinition }) {
             </a>
           </address>
 
-          <ul className="border-border text-subtle-foreground mt-6 list-none border-t p-0 font-mono text-xs">
+          <ul className="border-border text-muted-foreground mt-6 list-none border-t p-0 font-mono text-xs">
             {identity.hoursDisplay.map((line) => (
               <li
                 key={line}
@@ -61,14 +61,14 @@ export function Salon({ site }: { site: SiteDefinition }) {
               href={identity.mapsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="border-line-strong hover:bg-accent flex h-11 w-full items-center justify-center border px-5 font-mono text-[11px] tracking-[0.16em] uppercase transition-colors"
+              className="border-border hover:bg-accent flex h-11 w-full items-center justify-center border px-5 font-mono text-[11px] tracking-[0.16em] uppercase transition-colors"
             >
               Cómo llegar
             </a>
           </div>
         </div>
 
-        <div className="border-line-strong bg-ground border">
+        <div className="border-border bg-muted border">
           <iframe
             src={mapSrc}
             title={`Ubicación de ${identity.name} en ${identity.address.locality}`}

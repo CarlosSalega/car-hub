@@ -44,13 +44,13 @@ export function AppraisalSection({ site }: { site: SiteDefinition }) {
             Decinos qué tenés. Te decimos cuánto vale.
           </h2>
 
-          <p className="text-subtle-foreground mt-5 max-w-[48ch] text-[15px] leading-relaxed">
+          <p className="text-muted-foreground mt-5 max-w-[48ch] text-[15px] leading-relaxed">
             Lo revisamos en el salón y te damos el valor de toma el mismo día.
             Ese número es el que se descuenta del precio de la unidad que te
             llevás, y podés usarlo acá o compararlo con otra agencia.
           </p>
 
-          <ul className="text-subtle-foreground mt-6 grid gap-2.5 text-sm">
+          <ul className="text-muted-foreground mt-6 grid gap-2.5 text-sm">
             <li className="flex items-start gap-2.5">
               <i
                 aria-hidden="true"
@@ -76,7 +76,7 @@ export function AppraisalSection({ site }: { site: SiteDefinition }) {
         </div>
 
         <form
-          className="border-line-strong bg-background grid gap-4 border p-6"
+          className="border-border bg-background grid gap-4 border p-6"
           onSubmit={(event) => {
             event.preventDefault();
             if (!ready) return;
@@ -88,36 +88,36 @@ export function AppraisalSection({ site }: { site: SiteDefinition }) {
           </p>
 
           <label className="grid gap-1.5">
-            <span className="text-subtle-foreground text-xs">
+            <span className="text-muted-foreground text-xs">
               Vehículo (marca, modelo y versión)
             </span>
             <input
               value={vehicle}
               onChange={(event) => setVehicle(event.target.value)}
               placeholder="Volkswagen Taos Highline"
-              className="border-line-strong bg-ground text-foreground placeholder:text-muted-foreground focus:border-primary h-11 w-full border px-3 font-sans text-sm focus:outline-none"
+              className="border-input bg-muted text-foreground placeholder:text-muted-foreground focus:border-primary h-11 w-full border px-3 font-sans text-sm focus:outline-none"
             />
           </label>
 
           <div className="grid grid-cols-2 gap-4">
             <label className="grid gap-1.5">
-              <span className="text-subtle-foreground text-xs">Año</span>
+              <span className="text-muted-foreground text-xs">Año</span>
               <input
                 value={year}
                 onChange={(event) => setYear(event.target.value)}
                 inputMode="numeric"
                 placeholder="2021"
-                className="border-line-strong bg-ground text-foreground placeholder:text-muted-foreground focus:border-primary h-11 w-full border px-3 font-mono text-sm focus:outline-none"
+                className="border-input bg-muted text-foreground placeholder:text-muted-foreground focus:border-primary h-11 w-full border px-3 font-mono text-sm focus:outline-none"
               />
             </label>
             <label className="grid gap-1.5">
-              <span className="text-subtle-foreground text-xs">Kilómetros</span>
+              <span className="text-muted-foreground text-xs">Kilómetros</span>
               <input
                 value={kilometers}
                 onChange={(event) => setKilometers(event.target.value)}
                 inputMode="numeric"
                 placeholder="45000"
-                className="border-line-strong bg-ground text-foreground placeholder:text-muted-foreground focus:border-primary h-11 w-full border px-3 font-mono text-sm focus:outline-none"
+                className="border-input bg-muted text-foreground placeholder:text-muted-foreground focus:border-primary h-11 w-full border px-3 font-mono text-sm focus:outline-none"
               />
             </label>
           </div>
