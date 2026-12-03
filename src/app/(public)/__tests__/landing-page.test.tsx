@@ -415,15 +415,15 @@ describe("the showroom header", () => {
     expect(lines).toEqual(["Autos", "del Sur"]);
   });
 
-  it("keeps the masthead to the wordmark and the nav", async () => {
+  it("keeps the masthead to the wordmark, the search and the nav", async () => {
     await renderLanding();
 
     const banner = screen.getByRole("banner");
     const header = within(banner);
 
     // The owner's call: no contact units. The wordmark and the three
-    // destinations are the only links, and the phone, the address and the
-    // hours are gone rather than emptied.
+    // destinations are the only links, the search is the only field, and the
+    // phone, the address and the hours are gone rather than emptied.
     expect(
       header.getAllByRole("link").map((link) => link.getAttribute("href")),
     ).toEqual(["/", "/", "#ingresos", "/catalogo"]);
@@ -449,6 +449,33 @@ describe("the showroom header", () => {
         .map((link) => link.getAttribute("href")),
     ).toEqual(["/", "#ingresos", "/catalogo"]);
 
+    expect(within(nav).getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("searches from the masthead with the catalogue's own field", async () => {
+    await renderLanding();
+
+    const form = within(screen.getByRole("banner")).getByRole("search");
+
+    // `/catalogo` reads `q` for the header search. Another parameter name would
+    // land the visitor on the full stock with nothing filtered.
+    expect(form.getAttribute("action")).toBe("/catalogo");
+
+    const field = within(form).getByRole("searchbox", {
+      name: "Buscar en el catálogo",
+    });
+    expect(field.getAttribute("name")).toBe("q");
+    expect(field.getAttribute("placeholder")).toBe("Marca, modelo o versión");
+
+    expect(within(form).getByRole("button", { name: "Buscar" })).toBeTruthy();
+  });
+
+  it("leaves the nav's row to the nav", async () => {
+    await renderLanding();
+
+    const nav = screen.getByRole("navigation", { name: "Principal" });
+
+    expect(within(nav).queryByRole("search")).toBeNull();
     expect(within(nav).getAllByRole("listitem")).toHaveLength(3);
   });
 
