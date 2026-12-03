@@ -1,11 +1,10 @@
-import type { Car } from "@generated/prisma/client";
 import Link from "next/link";
 import { SearchX } from "lucide-react";
 
 import { PaginationProps } from "@/components/pagination/pagination";
 import { WithPagination } from "@/components/pagination/with-pagination";
 
-import { CarCard } from "@/components/cars";
+import { CarCard, type CarCardCar } from "@/components/cars";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -16,10 +15,7 @@ import {
 } from "@/components/ui/card";
 
 interface CarGridProps {
-  cars: (Car & {
-    brand: { name: string };
-    model: { name: string };
-  })[];
+  cars: CarCardCar[];
   pagination?: PaginationProps;
   currentPage?: number;
   totalPages?: number;

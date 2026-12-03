@@ -8,11 +8,21 @@ import { fuelLabels } from "@/lib/constants";
 import { safeJsonParse, formatPrice, formatKm } from "@/lib/utils";
 import { sitePath } from "@/site/paths";
 
+export type CarCardCar = Pick<
+  Car,
+  | "id"
+  | "title"
+  | "slug"
+  | "year"
+  | "kilometers"
+  | "fuelType"
+  | "price"
+  | "currency"
+  | "images"
+>;
+
 interface CarCardProps {
-  car: Car & {
-    brand: { name: string };
-    model: { name: string };
-  };
+  car: CarCardCar;
 }
 
 export function CarCard({ car }: CarCardProps) {

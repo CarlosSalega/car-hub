@@ -1,89 +1,65 @@
-import Link from "next/link";
+"use client";
 
-import { CarImage } from "@/components/cars/car-image";
-import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
-import { carTypeLabels } from "@/lib/constants/constants";
-import { formatKm, formatPrice } from "@/lib/utils";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { CarCard } from "@/components/cars/car-card";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { sitePath } from "@/site/paths";
 
 import { Container } from "./ui/Container";
 import { SectionIntro } from "./ui/SectionIntro";
 
-/** The latest arrivals: the units the catalogue already reads, newest first (S7). */
-
-type Arrival = {
-  id: string;
-  title: string;
-  version: string | null;
-  slug: string;
-  year: number;
-  kilometers: number;
-  price: number | string;
-  currency: string;
-  type: string;
-  images: string[];
-};
+type Arrival = Parameters<typeof CarCard>[0]["car"];
 
 interface LatestArrivalsProps {
   cars: Arrival[];
   totalCars: number;
 }
 
-function ArrivalRow({ car }: { car: Arrival }) {
-  const kilometres =
-    car.kilometers === 0 ? "0 km" : `${formatKm(car.kilometers)} km`;
-
-  return (
-    <li className="border-border border-b">
-      <Link
-        href={sitePath(`/autos/${car.slug}`)}
-        className="group hover:bg-accent/40 focus-visible:bg-accent/40 grid grid-cols-[92px_minmax(0,1fr)] items-center gap-x-4 gap-y-2 py-4 transition-colors sm:grid-cols-[128px_minmax(0,1fr)_auto] sm:gap-x-6 sm:py-5"
-      >
-        <span className="bg-muted block aspect-4/3 overflow-hidden rounded-lg">
-          <CarImage
-            imageKey={car.images[0] ?? null}
-            alt=""
-            variant="thumbnail"
-            sizes="128px"
-            skipSkeleton
-            className="size-full"
-          />
-        </span>
-
-        <span className="min-w-0 self-center">
-          <span className="block truncate text-base font-semibold underline-offset-4 group-hover:underline group-focus-visible:underline sm:text-lg">
-            {car.title}
-            {car.version ? ` ${car.version}` : ""}
-          </span>
-
-          <span className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px]">
-            <span className="whitespace-nowrap tabular-nums">{car.year}</span>
-            <span className="whitespace-nowrap tabular-nums">{kilometres}</span>
-            <Badge variant="secondary">
-              {carTypeLabels[car.type] ?? car.type}
-            </Badge>
-          </span>
-        </span>
-
-        <span className="col-start-2 self-end sm:col-start-3 sm:self-center sm:text-right">
-          <span className="block font-mono text-sm font-medium whitespace-nowrap tabular-nums sm:text-base">
-            {formatPrice(Number(car.price), car.currency)}
-          </span>
-        </span>
-      </Link>
-    </li>
-  );
-}
+const PAGE_FRACTION = 0.9;
 
 export function LatestArrivals({ cars, totalCars }: LatestArrivalsProps) {
+  const track = useRef<HTMLUListElement>(null);
+  const [atStart, setAtStart] = useState(true);
+  const [atEnd, setAtEnd] = useState(true);
+
+  const measure = useCallback(() => {
+    const element = track.current;
+    if (!element) return;
+
+    const last = element.scrollWidth - element.clientWidth;
+    setAtStart(element.scrollLeft <= 1);
+    setAtEnd(element.scrollLeft >= last - 1);
+  }, []);
+
+  useEffect(() => {
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [measure]);
+
+  function page(direction: -1 | 1) {
+    const element = track.current;
+    if (!element) return;
+
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    element.scrollBy({
+      left: direction * element.clientWidth * PAGE_FRACTION,
+      behavior: reduced ? "auto" : "smooth",
+    });
+  }
+
   if (cars.length === 0) return null;
 
   const remaining = Math.max(totalCars - cars.length, 0);
-  const description =
+  const stock =
     remaining === 0
       ? "Estas son todas las unidades publicadas."
-      : `Estas son las ${cars.length} más recientes. Quedan ${remaining} unidades más en el catálogo.`;
+      : `Estas son las ${cars.length} más recientes. En el catálogo está el stock completo, con filtros por marca, año y precio.`;
 
   return (
     <section
@@ -96,22 +72,61 @@ export function LatestArrivals({ cars, totalCars }: LatestArrivalsProps) {
           layout="split"
           id="ingresos-title"
           title="Recién llegados al salón"
-          description={description}
           action={
-            <Link
-              href={sitePath("/catalogo")}
-              className={buttonVariants({ variant: "outline" })}
-            >
-              Ver el catálogo
-            </Link>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="rounded-lg"
+                aria-label="Ingresos anteriores"
+                disabled={atStart}
+                onClick={() => page(-1)}
+              >
+                <ChevronLeft aria-hidden />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="rounded-lg"
+                aria-label="Ver más ingresos"
+                disabled={atEnd}
+                onClick={() => page(1)}
+              >
+                <ChevronRight aria-hidden />
+              </Button>
+            </div>
           }
         />
 
-        <ul className="border-border mt-8 border-t sm:mt-10">
+        <ul
+          ref={track}
+          onScroll={measure}
+          aria-label="Últimos ingresos"
+          className="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] sm:mt-10 [&::-webkit-scrollbar]:hidden"
+        >
           {cars.map((car) => (
-            <ArrivalRow key={car.id} car={car} />
+            <li
+              key={car.id}
+              className="w-[78%] shrink-0 snap-start sm:w-[46%] lg:w-[30%]"
+            >
+              <CarCard car={car} />
+            </li>
           ))}
         </ul>
+
+        <div className="mt-8 flex flex-col gap-4 sm:mt-10 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+          <p className="text-muted-foreground max-w-[52ch] text-[0.9375rem] leading-[1.65] text-pretty">
+            {stock}
+          </p>
+          <Link
+            href={sitePath("/catalogo")}
+            className={buttonVariants({ className: "shrink-0" })}
+          >
+            Ver todo el stock
+          </Link>
+        </div>
       </Container>
     </section>
   );

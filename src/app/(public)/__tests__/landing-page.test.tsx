@@ -3,11 +3,6 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-/**
- * The landing at `/`: three blocks in order, one `h1` (S9), and the data rules the
- * page documents (featured `0 km` window, latest window, cached ISO-string dates).
- */
-
 const state = vi.hoisted(() => ({
   getPublicLatestCars: vi.fn(async (): Promise<unknown[]> => []),
   getPublicCarsList: vi.fn(async (): Promise<unknown[]> => []),
@@ -665,14 +660,19 @@ describe("the latest arrivals", () => {
 
     expect(
       within(arrivals).getByText(
-        "Estas son las 6 más recientes. Quedan 3 unidades más en el catálogo.",
+        "Estas son las 6 más recientes. En el catálogo está el stock completo, con filtros por marca, año y precio.",
       ),
     ).toBeTruthy();
 
     const action = within(arrivals).getByRole("link", {
-      name: "Ver el catálogo",
+      name: "Ver todo el stock",
     });
     expect(action.getAttribute("href")).toBe("/catalogo");
+
+    const track = arrivals.querySelector("ul");
+    expect(track?.compareDocumentPosition(action)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
   });
 
   it("says so when the catalogue holds nothing else", async () => {
@@ -687,14 +687,12 @@ describe("the latest arrivals", () => {
     ).toBeTruthy();
   });
 
-  it("prints each row's own year, kilometres, type and published price", async () => {
+  it("prints each card's own year, fuel, kilometres and published price", async () => {
     await renderLanding();
 
     const [amarok] = within(arrivalsSection()).getAllByRole("listitem");
 
-    expect(within(amarok).getByText("2025")).toBeTruthy();
-    expect(within(amarok).getByText("0 km")).toBeTruthy();
-    expect(within(amarok).getByText("SUV")).toBeTruthy();
+    expect(within(amarok).getByText("2025 · Nafta · 0 km")).toBeTruthy();
     expect(
       within(amarok).getByText(
         formatPrice(62000000, "ARS").replace(/\s+/g, " "),

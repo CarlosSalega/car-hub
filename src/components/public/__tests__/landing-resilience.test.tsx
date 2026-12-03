@@ -28,8 +28,8 @@ const car = {
   year: 2025,
   kilometers: 0,
   price: 62000000,
-  currency: "ARS",
-  type: "SUV",
+  currency: "ARS" as const,
+  fuelType: "GASOLINE" as const,
   images: ["car-hub/dd4f70bd413b4b428c56"],
 };
 
@@ -117,15 +117,13 @@ describe("the arrivals reserve their thumbnails' boxes", () => {
     }
   });
 
-  it("gives every row a box of its own before the image arrives", () => {
+  it("gives every slide a card of its own before the image arrives", () => {
     const { container } = renderArrivals();
-    const plates = [
-      ...container.querySelectorAll("#ingresos li span.bg-muted"),
-    ];
+    const cards = [...container.querySelectorAll("#ingresos li article")];
 
-    expect(plates).toHaveLength(2);
-    for (const plate of plates) {
-      expect(plate.className).toContain("aspect-4/3");
+    expect(cards).toHaveLength(2);
+    for (const card of cards) {
+      expect(card.className).toContain("aspect-4/3");
     }
   });
 });
