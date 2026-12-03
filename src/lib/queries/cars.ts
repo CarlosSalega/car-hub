@@ -19,6 +19,7 @@ export type CarListFilters = {
   maxYear?: number;
   minPrice?: number;
   maxPrice?: number;
+  maxKm?: number;
   search?: string;
   /** Display order. Absent means newest first, which is the catalog's default. */
   sort?: string;
@@ -74,6 +75,9 @@ export function buildWhere(filters: CarListFilters): Prisma.CarWhereInput {
     where.price = {};
     if (filters.minPrice != null) where.price.gte = filters.minPrice;
     if (filters.maxPrice != null) where.price.lte = filters.maxPrice;
+  }
+  if (filters.maxKm != null) {
+    where.kilometers = { lte: filters.maxKm };
   }
   if (filters.search) {
     where.OR = [

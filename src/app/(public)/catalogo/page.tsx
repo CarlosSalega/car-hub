@@ -33,6 +33,13 @@ export async function generateMetadata({
   };
 }
 
+function numberParam(value: string | string[] | undefined): number | undefined {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (raw === undefined || raw.trim() === "") return undefined;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
 function buildFilters(params: {
   [key: string]: string | string[] | undefined;
 }): CarListFilters {
@@ -51,6 +58,8 @@ function buildFilters(params: {
   if (params.maxYear) filters.maxYear = Number(params.maxYear);
   if (params.minPrice) filters.minPrice = Number(params.minPrice);
   if (params.maxPrice) filters.maxPrice = Number(params.maxPrice);
+  const maxKm = numberParam(params.maxKm);
+  if (maxKm !== undefined) filters.maxKm = maxKm;
   if (params.sort) filters.sort = params.sort as string;
 
   // The header search sends `q`; the panel filters send `search`.

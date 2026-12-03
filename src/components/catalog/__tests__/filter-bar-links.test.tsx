@@ -129,3 +129,52 @@ describe("the catalog filter bar", () => {
     expect(apply?.getAttribute("data-slot")).toBe("button");
   });
 });
+
+function zeroKmChip(container: HTMLElement): Element | null {
+  return (
+    [...container.querySelectorAll("a")].find(
+      (anchor) => anchor.textContent === "0 km",
+    ) ?? null
+  );
+}
+
+describe("the zero-kilometre option", () => {
+  it("sets maxKm=0 and leaves the other facets alone", () => {
+    const { container } = render(
+      <CatalogFilterBar params={{ type: "SUV" }} brands={brands} total={3} />,
+    );
+
+    const chip = zeroKmChip(container);
+
+    expect(chip?.getAttribute("href")).toBe("/catalogo?type=SUV&maxKm=0");
+    expect(chip?.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("marks itself current and clears itself when the URL carries it", () => {
+    const { container } = render(
+      <CatalogFilterBar params={{ maxKm: "0" }} brands={brands} total={3} />,
+    );
+
+    const chip = zeroKmChip(container);
+
+    expect(chip?.getAttribute("href")).toBe("/catalogo");
+    expect(chip?.getAttribute("aria-pressed")).toBe("true");
+    expect(chip?.getAttribute("aria-current")).toBe("true");
+  });
+
+  it("appears in the applied row under a readable label", () => {
+    const { container } = render(
+      <CatalogFilterBar
+        params={{ maxKm: "0", type: "SUV" }}
+        brands={brands}
+        total={3}
+      />,
+    );
+
+    const applied = [...container.querySelectorAll("a")].find((anchor) =>
+      anchor.textContent?.startsWith("0 km"),
+    );
+
+    expect(applied?.getAttribute("href")).toBe("/catalogo?type=SUV");
+  });
+});

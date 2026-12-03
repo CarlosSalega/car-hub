@@ -149,6 +149,17 @@ describe("buildWhere", () => {
       ],
     });
   });
+
+  it("bounds the kilometres when a maximum is asked for", () => {
+    expect(buildWhere({ maxKm: 0 })).toEqual({
+      ...publicWhere,
+      kilometers: { lte: 0 },
+    });
+  });
+
+  it("leaves the kilometres unbounded when no maximum is asked for", () => {
+    expect(buildWhere({ maxKm: undefined })).toEqual(publicWhere);
+  });
 });
 
 describe("public car queries", () => {

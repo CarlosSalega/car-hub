@@ -86,15 +86,18 @@ export function activeFilters(current: URLSearchParams): {
     maxYear: "Año hasta",
     minPrice: "Precio desde",
     maxPrice: "Precio hasta",
+    maxKm: "Km hasta",
     q: "Búsqueda",
   };
+
+  const valueLabels: Record<string, string> = { "maxKm=0": "0 km" };
 
   return [...current.entries()]
     .filter(([key]) => key in labels)
     .map(([key, value]) => ({
       key,
       value,
-      label: labels[key],
+      label: valueLabels[`${key}=${value}`] ?? labels[key],
       href: withParam(current, key, ""),
     }));
 }

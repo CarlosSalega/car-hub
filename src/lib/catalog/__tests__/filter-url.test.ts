@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { clearFilters, toggleFacet, withParam } from "@/lib/catalog/filter-url";
+import {
+  activeFilters,
+  clearFilters,
+  toggleFacet,
+  withParam,
+} from "@/lib/catalog/filter-url";
 
 /**
  * The filter bar is a set of links, so the URL is the only state the catalog has.
@@ -75,6 +80,39 @@ describe("withParam", () => {
     expect(withParam(params("page=4"), "minYear", "2020")).toBe(
       "/catalogo?minYear=2020",
     );
+  });
+});
+
+describe("maxKm", () => {
+  it("sets zero instead of dropping it as an empty value", () => {
+    expect(withParam(params("type=SUV"), "maxKm", "0")).toBe(
+      "/catalogo?type=SUV&maxKm=0",
+    );
+  });
+
+  it("clears itself when the same value is touched again", () => {
+    expect(toggleFacet(params(""), "maxKm", "0")).toBe("/catalogo?maxKm=0");
+    expect(toggleFacet(params("maxKm=0"), "maxKm", "0")).toBe("/catalogo");
+  });
+
+  it("resets the page", () => {
+    expect(toggleFacet(params("maxKm=0&page=3"), "maxKm", "0")).toBe(
+      "/catalogo",
+    );
+  });
+
+  it("combines with another facet without touching it", () => {
+    expect(toggleFacet(params("type=SUV&sort=precio-asc"), "maxKm", "0")).toBe(
+      "/catalogo?type=SUV&sort=precio-asc&maxKm=0",
+    );
+  });
+});
+
+describe("activeFilters", () => {
+  it("names the zero-kilometre filter in the applied row", () => {
+    expect(activeFilters(params("maxKm=0"))).toEqual([
+      { key: "maxKm", value: "0", label: "0 km", href: "/catalogo" },
+    ]);
   });
 });
 

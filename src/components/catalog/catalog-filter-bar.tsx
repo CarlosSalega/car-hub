@@ -64,6 +64,7 @@ export function CatalogFilterBar({
   const active = params.get("type") ?? "";
   const fuel = params.get("fuel") ?? "";
   const transmission = params.get("transmission") ?? "";
+  const maxKm = params.get("maxKm") ?? "";
   const brand = params.get("brand") ?? "";
   const model = params.get("model") ?? "";
   const sort = params.get("sort") ?? "";
@@ -137,6 +138,16 @@ export function CatalogFilterBar({
                   params={params}
                 />
               ))}
+            </FilterGroup>
+
+            <FilterGroup label="Km">
+              <FilterChip
+                label="0 km"
+                facet="maxKm"
+                value="0"
+                active={maxKm === "0"}
+                params={params}
+              />
             </FilterGroup>
           </div>
 
