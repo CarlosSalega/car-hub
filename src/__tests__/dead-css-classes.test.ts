@@ -2,17 +2,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-/**
- * Fails when a class that no `--color-*` token backs comes back.
- *
- * Such a class paints nothing, so the markup reads as styled while the page is
- * not: it is how "the text is subtle" became full-contrast text and "a strong
- * hairline" became whatever the browser default is.
- *
- * Test files are skipped because they name these classes on purpose, to assert
- * their absence.
- */
-
 const ROOT = path.resolve(__dirname, "../..");
 const SOURCE = path.join(ROOT, "src");
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".css"]);
