@@ -18,7 +18,8 @@ const LABELS = {
 } as const;
 
 /** The look an arrow has when it can be pressed. */
-const ARROW_CLASS = "hover:bg-foreground hover:text-background bg-card";
+const ARROW_CLASS =
+  "hover:bg-foreground hover:text-background bg-card rounded-lg";
 
 /**
  * One arrow, dead or alive, and never something in between.
@@ -53,7 +54,7 @@ function Arrow({
         aria-label={label}
         aria-disabled="true"
         disabled
-        className="bg-card"
+        className="bg-card rounded-lg"
       >
         {icon}
       </Button>
