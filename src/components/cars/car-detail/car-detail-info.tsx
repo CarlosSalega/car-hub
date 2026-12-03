@@ -28,16 +28,14 @@ export function CarDetailInfo({ car }: CarDetailInfoProps) {
       </div>
 
       <div className="flex items-center gap-2">
-        <Badge className={`${badge.className} rounded-none`}>
-          {badge.label}
-        </Badge>
+        <Badge className={`${badge.className} rounded-lg`}>{badge.label}</Badge>
 
         {car.kilometers === 0 ? (
-          <Badge variant="outline" className="rounded-none">
+          <Badge variant="outline" className="rounded-lg">
             0Km
           </Badge>
         ) : car.kilometers > 0 && car.kilometers < 50000 ? (
-          <Badge variant="secondary" className="rounded-none">
+          <Badge variant="secondary" className="rounded-lg">
             Pocos kilómetros
           </Badge>
         ) : null}

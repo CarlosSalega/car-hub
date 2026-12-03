@@ -6,6 +6,7 @@ import { useMemo, useRef, useState, useCallback, useEffect } from "react";
 import { CarImage } from "@/components/cars/car-image";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 interface CarDetailGalleryProps {
   id?: string | number;
@@ -323,7 +324,7 @@ export function CarDetailGallery({ images, title }: CarDetailGalleryProps) {
     <div className="space-y-4">
       {/* Main image trigger */}
       <div
-        className="group relative aspect-4/3 cursor-zoom-in overflow-hidden rounded-none"
+        className="group relative aspect-4/3 cursor-zoom-in overflow-hidden rounded-xl"
         onClick={() => setLightboxOpen(true)}
       >
         <CarImage
@@ -339,7 +340,7 @@ export function CarDetailGallery({ images, title }: CarDetailGalleryProps) {
           <>
             <Button
               size="icon"
-              className="absolute top-1/2 left-2 hidden -translate-y-1/2 rounded-none transition-opacity duration-200 ease-out focus-visible:opacity-100 md:flex md:opacity-0 md:group-hover:opacity-100 md:motion-reduce:transition-none"
+              className="absolute top-1/2 left-2 hidden -translate-y-1/2 rounded-lg transition-opacity duration-200 ease-out focus-visible:opacity-100 md:flex md:opacity-0 md:group-hover:opacity-100 md:motion-reduce:transition-none"
               onClick={(clickEvent) => {
                 clickEvent.stopPropagation();
                 prev();
@@ -349,7 +350,7 @@ export function CarDetailGallery({ images, title }: CarDetailGalleryProps) {
             </Button>
             <Button
               size="icon"
-              className="absolute top-1/2 right-2 hidden -translate-y-1/2 rounded-none transition-opacity duration-200 ease-out focus-visible:opacity-100 md:flex md:opacity-0 md:group-hover:opacity-100 md:motion-reduce:transition-none"
+              className="absolute top-1/2 right-2 hidden -translate-y-1/2 rounded-lg transition-opacity duration-200 ease-out focus-visible:opacity-100 md:flex md:opacity-0 md:group-hover:opacity-100 md:motion-reduce:transition-none"
               onClick={(clickEvent) => {
                 clickEvent.stopPropagation();
                 next();
@@ -368,14 +369,17 @@ export function CarDetailGallery({ images, title }: CarDetailGalleryProps) {
             const isLastWithOverlay =
               index === MAX_THUMBNAILS - 1 && remainingCount > 0;
             return (
-              <button
+              <Button
                 key={`${imageKey}-${index}`}
+                variant="ghost"
+                aria-pressed={index === currentIndex}
                 onClick={() => setCurrentIndex(index)}
-                className={`relative aspect-4/3 overflow-hidden rounded-none ring-1 transition ${
+                className={cn(
+                  "relative aspect-4/3 h-auto w-full overflow-hidden rounded-lg p-0 ring-1 transition hover:shadow-none",
                   index === currentIndex
                     ? "ring-primary"
-                    : "ring-muted hover:ring-muted-foreground/40"
-                }`}
+                    : "ring-muted hover:ring-muted-foreground/40",
+                )}
               >
                 <CarImage
                   imageKey={imageKey}
@@ -385,11 +389,11 @@ export function CarDetailGallery({ images, title }: CarDetailGalleryProps) {
                   className="size-full object-cover"
                 />
                 {isLastWithOverlay && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-lg font-semibold text-white">
+                  <div className="bg-foreground/60 text-background absolute inset-0 flex items-center justify-center text-lg font-semibold">
                     +{remainingCount}
                   </div>
                 )}
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -399,7 +403,8 @@ export function CarDetailGallery({ images, title }: CarDetailGalleryProps) {
       <Dialog open={lightboxOpen} onOpenChange={setLightboxOpen}>
         <DialogContent
           aria-describedby={undefined}
-          className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed! inset-0! top-0! left-0! z-50! m-0! h-full! w-full! max-w-none! translate-x-0! translate-y-0! rounded-none! border-none bg-black/90 p-0! [&>button:first-of-type]:hidden"
+          showCloseButton={false}
+          className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 bg-foreground/90 fixed! inset-0! top-0! left-0! z-50! m-0! h-full! w-full! max-w-none! translate-x-0! translate-y-0! rounded-none! border-none p-0!"
         >
           {/* Base UI has no VisuallyHidden primitive; `sr-only` is the
               documented replacement and keeps the dialog title announced. */}
@@ -416,17 +421,20 @@ export function CarDetailGallery({ images, title }: CarDetailGalleryProps) {
                 }`}
               >
                 {safeImages.map((imageKey, index) => (
-                  <button
+                  <Button
                     key={`lb-thumb-${index}`}
+                    variant="ghost"
+                    aria-pressed={index === currentIndex}
                     onClick={() => {
                       setCurrentIndex(index);
                       resetZoom();
                     }}
-                    className={`relative aspect-4/3 w-full shrink-0 overflow-hidden ring-2 transition ${
+                    className={cn(
+                      "relative aspect-4/3 h-auto w-full shrink-0 overflow-hidden rounded-lg p-0 ring-2 transition hover:shadow-none",
                       index === currentIndex
                         ? "ring-primary"
-                        : "opacity-50 ring-transparent hover:opacity-90"
-                    }`}
+                        : "opacity-50 ring-transparent hover:opacity-90",
+                    )}
                   >
                     <CarImage
                       imageKey={imageKey}
@@ -435,7 +443,7 @@ export function CarDetailGallery({ images, title }: CarDetailGalleryProps) {
                       variant="thumbnail"
                       className="size-full object-cover"
                     />
-                  </button>
+                  </Button>
                 ))}
               </aside>
             )}
@@ -444,25 +452,26 @@ export function CarDetailGallery({ images, title }: CarDetailGalleryProps) {
             <div className="relative flex flex-1 flex-col overflow-hidden">
               {/* Counter */}
               <span
-                className={`absolute top-4 left-4 z-10 text-sm font-medium text-white/80 transition-opacity duration-200 select-none ${
-                  isZoomed ? "opacity-0" : "opacity-100"
-                }`}
+                className={cn(
+                  "text-background/80 absolute top-4 left-4 z-10 text-sm font-medium transition-opacity duration-200 select-none",
+                  isZoomed ? "opacity-0" : "opacity-100",
+                )}
               >
                 {currentIndex + 1} / {safeImages.length}
               </span>
 
               {/* Zoom hint */}
               {isZoomed && (
-                <span className="absolute top-4 left-4 z-10 text-xs font-medium text-white/60 select-none">
+                <span className="text-background/60 absolute top-4 left-4 z-10 text-xs font-medium select-none">
                   Click para restablecer
                 </span>
               )}
 
               {/* Close */}
               <Button
-                size="icon"
+                size="icon-sm"
                 onClick={() => setLightboxOpen(false)}
-                className="absolute top-4 right-4 z-10 size-9 rounded-none"
+                className="absolute top-4 right-4 z-10 rounded-lg"
                 aria-label="Cerrar"
               >
                 <X className="size-5" />
@@ -490,7 +499,7 @@ export function CarDetailGallery({ images, title }: CarDetailGalleryProps) {
               >
                 <div
                   ref={imageWrapperRef}
-                  className="relative w-full"
+                  className="relative w-full overflow-hidden rounded-xl"
                   style={{
                     maxHeight: "calc(100dvh - 96px)",
                     aspectRatio: "4/3",
@@ -519,9 +528,12 @@ export function CarDetailGallery({ images, title }: CarDetailGalleryProps) {
                   <Button
                     size="icon"
                     onClick={prev}
-                    className={`absolute top-1/2 left-3 size-11 -translate-y-1/2 rounded-none transition-opacity ${
-                      isZoomed ? "pointer-events-none opacity-0" : "opacity-100"
-                    }`}
+                    className={cn(
+                      "absolute top-1/2 left-3 size-11 -translate-y-1/2 rounded-lg transition-opacity",
+                      isZoomed
+                        ? "pointer-events-none opacity-0"
+                        : "opacity-100",
+                    )}
                     aria-label="Anterior"
                   >
                     <ChevronLeft className="size-6" />
@@ -529,9 +541,12 @@ export function CarDetailGallery({ images, title }: CarDetailGalleryProps) {
                   <Button
                     size="icon"
                     onClick={next}
-                    className={`absolute top-1/2 right-3 size-11 -translate-y-1/2 rounded-none transition-opacity ${
-                      isZoomed ? "pointer-events-none opacity-0" : "opacity-100"
-                    }`}
+                    className={cn(
+                      "absolute top-1/2 right-3 size-11 -translate-y-1/2 rounded-lg transition-opacity",
+                      isZoomed
+                        ? "pointer-events-none opacity-0"
+                        : "opacity-100",
+                    )}
                     aria-label="Siguiente"
                   >
                     <ChevronRight className="size-6" />

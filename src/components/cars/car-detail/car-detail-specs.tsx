@@ -67,12 +67,12 @@ export function CarDetailSpecs({ car, site }: CarDetailSpecsProps) {
     method;
 
   return (
-    <Card className="bg-accent rounded-none py-6 shadow-none">
+    <Card className="bg-accent py-6 shadow-none">
       <CardHeader>
         <CardTitle>Ficha Técnica</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="space-y-6">
+        <div className="flex flex-col gap-6">
           <div>
             <h1 className="mb-2 text-4xl font-bold text-balance">
               {car.title}
@@ -82,7 +82,7 @@ export function CarDetailSpecs({ car, site }: CarDetailSpecsProps) {
           {/* Compartir vive acá: junto al estado y el título, que es lo que se
               manda, y lejos de la foto, que ya responde al click del lightbox. */}
           <div className="flex items-center justify-between gap-4">
-            <Badge className={`${badge.className} rounded-none`}>
+            <Badge className={`${badge.className} rounded-lg`}>
               {badge.label}
             </Badge>
 
@@ -102,7 +102,7 @@ export function CarDetailSpecs({ car, site }: CarDetailSpecsProps) {
         </div>
         <div className="grid grid-cols-2 gap-4 py-6 md:grid-cols-3">
           {specs.map((spec) => (
-            <div key={spec.label} className="space-y-1">
+            <div key={spec.label} className="flex flex-col gap-1">
               <p className="text-muted-foreground text-sm">{spec.label}</p>
               <p className="font-medium">{spec.value}</p>
             </div>
@@ -116,7 +116,7 @@ export function CarDetailSpecs({ car, site }: CarDetailSpecsProps) {
                 <Badge
                   key={method}
                   variant="outline"
-                  className="border-primary text-primary rounded-none"
+                  className="border-primary text-primary rounded-lg"
                 >
                   {getPaymentMethodLabel(method)}
                 </Badge>

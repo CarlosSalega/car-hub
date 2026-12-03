@@ -156,6 +156,29 @@ describe("the car page at /autos/{slug}", () => {
     expect(serialized).not.toContain(demo.identity.name);
   });
 
+  it("leaves its controls the corners the design system gives them", async () => {
+    const { container } = await renderPage();
+
+    const shell = container.querySelector(".container");
+
+    // The page used to square off every descendant; the catalogue pass is what
+    // each control now follows instead.
+    expect(shell?.className ?? "").not.toContain("rounded-none");
+  });
+
+  it("sends the WhatsApp inquiry through a design-system button", async () => {
+    await renderPage();
+
+    const whatsapp = screen.getByRole("button", {
+      name: /Consultar por WhatsApp/,
+    });
+
+    // The shared `Button` draws the anchor and keeps `role="button"` on it: the
+    // href is the assertion that matters.
+    expect(whatsapp.getAttribute("data-slot")).toBe("button");
+    expect(whatsapp.getAttribute("href")).toContain("https://wa.me/");
+  });
+
   it("renders the site's header next to the car it names", async () => {
     await renderPage();
 

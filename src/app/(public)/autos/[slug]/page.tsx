@@ -201,8 +201,8 @@ export default async function CarDetailPage({
       />
       <SiteHeader site={site} />
 
-      {/* Shared panel primitives, squared off here: the public surface has no radius. */}
-      <div className="container mx-auto px-4 pt-8 pb-16 [&_a]:rounded-none [&_button]:rounded-none [&_input]:rounded-none [&_select]:rounded-none [&_textarea]:rounded-none">
+      {/* The controls bring their own radius: they are the design system's. */}
+      <div className="container mx-auto px-4 pt-8 pb-16">
         <div className="mb-12 grid gap-8 lg:grid-cols-2">
           <CarDetailGallery id={car.id} images={images} title={car.title} />
           <CarDetailSpecs car={car} site={site} />
@@ -221,7 +221,7 @@ export default async function CarDetailPage({
               <WhatsAppButton
                 href={whatsappHref}
                 label="Consultar por WhatsApp"
-                className="hover:bg-primary/90 h-14 w-full px-8 transition-transform duration-300 hover:scale-105 sm:w-fit"
+                className="w-full rounded-lg transition-transform duration-300 hover:scale-105 sm:w-fit"
               />
             </div>
           ) : null}

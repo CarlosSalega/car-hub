@@ -4,6 +4,7 @@ import { Facebook, Link2, Share2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -73,13 +74,14 @@ export function ShareCar({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="icon-sm"
             aria-label="Compartir este auto"
-            className="border-line-strong text-muted-foreground hover:border-foreground hover:text-foreground flex size-9 cursor-pointer items-center justify-center border transition-colors"
+            className="rounded-lg"
           >
             <Share2 aria-hidden="true" className="size-4" />
-          </button>
+          </Button>
         }
       />
 
