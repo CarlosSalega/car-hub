@@ -99,6 +99,16 @@ function arrivalsSection(): HTMLElement {
   return screen.getByRole("region", { name: "Recién llegados al salón" });
 }
 
+/** The reserve block. */
+function reserveSection(): HTMLElement {
+  return screen.getByRole("region", { name: "Reservar vehículo" });
+}
+
+/** The zero-kilometre band. */
+function zeroKmSection(): HTMLElement {
+  return screen.getByRole("region", { name: "¿Buscás 0 km?" });
+}
+
 const CAR_DEFAULTS = {
   version: null as string | null,
   year: 2025,
@@ -250,7 +260,7 @@ describe("the landing at /", () => {
     state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
   });
 
-  it("renders the header, the hero and the latest arrivals, in that order", async () => {
+  it("renders the header, the hero and the page's blocks, in that order", async () => {
     const { container } = await renderLanding();
 
     const root = container.firstElementChild as HTMLElement;
@@ -261,9 +271,11 @@ describe("the landing at /", () => {
     ]);
 
     const sections = within(screen.getByRole("main")).getAllByRole("region");
-    expect(sections).toHaveLength(2);
+    expect(sections).toHaveLength(4);
     expect(sections[0]).toBe(heroSection());
     expect(sections[1]).toBe(arrivalsSection());
+    expect(sections[2]).toBe(reserveSection());
+    expect(sections[3]).toBe(zeroKmSection());
   });
 
   it("puts the brand divider between the hero and the arrivals", async () => {
@@ -782,5 +794,88 @@ describe("the landing when the data cache answers JSON", () => {
     expect(
       within(heroSection()).getByRole("img", { name: "Volkswagen Taos 2025" }),
     ).toBeTruthy();
+  });
+});
+
+describe("the blocks after the arrivals", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
+    state.getPublicCarsList.mockResolvedValue(ZERO_KM);
+    state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
+    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
+  });
+
+  it("gives each block a second-level heading that names its section", async () => {
+    await renderLanding();
+
+    const blocks: [HTMLElement, string][] = [
+      [reserveSection(), "Reservar vehículo"],
+      [zeroKmSection(), "¿Buscás 0 km?"],
+    ];
+
+    for (const [block, title] of blocks) {
+      const heading = within(block).getByRole("heading", { level: 2 });
+      expect(heading.textContent).toBe(title);
+      expect(heading.id).toBeTruthy();
+      expect(block.getAttribute("aria-labelledby")).toBe(heading.id);
+    }
+
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+
+  it("asks the reserve block which unit, with every latest unit and its price", async () => {
+    await renderLanding();
+
+    const reserve = reserveSection();
+    const select = within(reserve).getByLabelText(
+      /¿Qué unidad te interesa\?/,
+    ) as HTMLSelectElement;
+
+    expect(select.hasAttribute("required")).toBe(true);
+    expect([...select.options].map((option) => option.textContent)).toEqual([
+      "Elegí una unidad",
+      `Volkswagen Amarok 2025 · ${formatPrice(62000000, "ARS")}`,
+      `Chevrolet Tracker 2025 · ${formatPrice(39900000, "ARS")}`,
+      `Volkswagen Taos 2025 · ${formatPrice(39500000, "ARS")}`,
+      `Toyota Hilux 2022 · ${formatPrice(45000000, "ARS")}`,
+      `Toyota Corolla Cross 2023 · ${formatPrice(41000000, "ARS")}`,
+      `Ford Ranger 2021 · ${formatPrice(38000000, "ARS")}`,
+      "No la encontré: busco otra cosa",
+    ]);
+    expect(select.options[0].value).toBe("");
+    expect(select.options[1].value).toBe("volkswagen-amarok-2025");
+    expect(select.options[7].value).not.toBe("");
+
+    expect(
+      within(reserve)
+        .queryAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).not.toContain("#consulta");
+  });
+
+  it("carries one lead form, with no second block to choose between", async () => {
+    const { container } = await renderLanding();
+
+    expect(container.querySelectorAll("main form")).toHaveLength(1);
+    expect(
+      within(reserveSection()).getByLabelText(/¿Qué unidad te interesa\?/),
+    ).toBeTruthy();
+
+    expect(
+      screen.queryByRole("region", { name: "¿No ves el vehículo que buscás?" }),
+    ).toBeNull();
+    expect(container.querySelector("#consulta")).toBeNull();
+  });
+
+  it("points the zero-km band at the catalogue's own filter, with nothing else", async () => {
+    await renderLanding();
+
+    const band = zeroKmSection();
+    const action = within(band).getByRole("link", { name: "Ver los 0 km" });
+
+    expect(action.getAttribute("href")).toBe("/catalogo?maxKm=0");
+    expect(within(band).queryByRole("form")).toBeNull();
+    expect(within(band).queryAllByRole("listitem")).toHaveLength(0);
   });
 });

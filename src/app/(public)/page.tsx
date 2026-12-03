@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 
 import { BrandMarquee } from "@/components/public/BrandMarquee";
 import { LatestArrivals } from "@/components/public/LatestArrivals";
+import { ReserveSection } from "@/components/public/ReserveSection";
 import { ShowroomHeader } from "@/components/public/ShowroomHeader";
 import { ShowroomHero } from "@/components/public/ShowroomHero";
+import { ZeroKmBand } from "@/components/public/ZeroKmBand";
+import type { LeadContact } from "@/components/leads";
 import { getStockBrands } from "@/lib/queries/brands";
 import {
   getPublicCarsCount,
@@ -139,6 +142,22 @@ export default async function SiteHomePage() {
   const featured = selectFeatured(zeroKmCandidates, latestCars);
   const latest = selectLatest(latestCars);
 
+  const contact: LeadContact = {
+    dealerName: site.identity.name,
+    phoneDisplay: site.identity.contact.phoneDisplay,
+    telHref: site.whatsapp.telHref,
+    whatsappHref: site.whatsapp.href,
+  };
+
+  const leadUnits = latest.map((car) => ({
+    id: car.id,
+    slug: car.slug,
+    title: car.title,
+    year: car.year,
+    price: car.price,
+    currency: car.currency,
+  }));
+
   const landingJsonLd = withReviewStructuredData(dealerJsonLd(site), {
     summary: reviewSummary,
     reviews,
@@ -164,6 +183,8 @@ export default async function SiteHomePage() {
         />
         <BrandMarquee brands={brands} />
         <LatestArrivals cars={latest} totalCars={totalCars} />
+        <ReserveSection units={leadUnits} contact={contact} />
+        <ZeroKmBand />
       </main>
     </div>
   );
