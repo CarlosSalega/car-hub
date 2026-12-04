@@ -35,6 +35,9 @@ const SITE_ROW = {
   geoLng: -58.4,
   mapsUrl: "https://maps.example.com/sur",
   instagramUrl: "https://www.instagram.com/concesionariadelsur",
+  facebookUrl: "https://www.facebook.com/concesionariadelsur",
+  tiktokUrl: null,
+  youtubeUrl: "https://www.youtube.com/@concesionariadelsur",
   reviewUrl: null,
   hours: [
     {
@@ -73,7 +76,26 @@ describe("a site row, composed into a public site", () => {
     expect(site.identity.social.instagram).toBe(
       "https://www.instagram.com/concesionariadelsur",
     );
+    expect(site.identity.social.facebook).toBe(
+      "https://www.facebook.com/concesionariadelsur",
+    );
+    expect(site.identity.social.youtube).toBe(
+      "https://www.youtube.com/@concesionariadelsur",
+    );
     expect(site.identity.copyrightHolder).toBe("Concesionaria del Sur");
+  });
+
+  it("carries only the networks the row filled, so none renders as a dead link", () => {
+    const site = toSiteDefinition(SITE_ROW);
+
+    expect(site.identity.social.tiktok).toBeUndefined();
+
+    const blank = toSiteDefinition(
+      siteRow({ facebookUrl: "   ", youtubeUrl: null }),
+    );
+
+    expect(blank.identity.social.facebook).toBeUndefined();
+    expect(blank.identity.social.youtube).toBeUndefined();
   });
 
   it("derives the WhatsApp surface the components read", () => {

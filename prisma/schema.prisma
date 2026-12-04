@@ -176,6 +176,9 @@ model Site {
   geoLng          Float?
   mapsUrl         String?
   instagramUrl    String?
+  facebookUrl     String?
+  tiktokUrl       String?
+  youtubeUrl      String?
   reviewUrl       String?
   /// Opening hours as the identity contract models them today.
   hours           Json?

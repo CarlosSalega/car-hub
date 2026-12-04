@@ -114,7 +114,12 @@ function siteIdentity(site: Site): SiteIdentity {
     hoursDisplay: hours
       .map(formatHours)
       .filter((line): line is string => Boolean(line)),
-    social: { instagram: site.instagramUrl?.trim() || undefined },
+    social: {
+      instagram: site.instagramUrl?.trim() || undefined,
+      facebook: site.facebookUrl?.trim() || undefined,
+      tiktok: site.tiktokUrl?.trim() || undefined,
+      youtube: site.youtubeUrl?.trim() || undefined,
+    },
     reviewUrl: site.reviewUrl?.trim() || undefined,
     copyrightHolder: name,
   };

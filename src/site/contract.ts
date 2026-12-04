@@ -61,6 +61,9 @@ export interface SiteIdentity {
   hoursDisplay: string[];
   social: {
     instagram?: string;
+    facebook?: string;
+    tiktok?: string;
+    youtube?: string;
   };
   /**
    * Where "Dejá tu reseña" sends a visitor: the review page of the profile this

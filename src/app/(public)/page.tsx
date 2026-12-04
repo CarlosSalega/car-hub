@@ -8,6 +8,7 @@ import { LocationSection } from "@/components/public/LocationSection";
 import { ReserveSection } from "@/components/public/ReserveSection";
 import { ShowroomHeader } from "@/components/public/ShowroomHeader";
 import { ShowroomHero } from "@/components/public/ShowroomHero";
+import { SocialBand } from "@/components/public/SocialBand";
 import { TestimonialsReels } from "@/components/public/TestimonialsReels";
 import { ZeroKmBand } from "@/components/public/ZeroKmBand";
 import type { LeadContact } from "@/components/leads";
@@ -196,6 +197,7 @@ export default async function SiteHomePage() {
         />
         <TestimonialsReels instagramUrl={site.identity.social.instagram} />
         <LocationSection site={site} />
+        <SocialBand site={site} />
       </main>
     </div>
   );

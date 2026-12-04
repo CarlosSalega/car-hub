@@ -69,6 +69,9 @@ const SITE_ROW = {
   geoLng: null,
   mapsUrl: null,
   instagramUrl: null,
+  facebookUrl: null,
+  tiktokUrl: null,
+  youtubeUrl: null,
   reviewUrl: null,
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
   updatedAt: new Date("2026-01-01T00:00:00.000Z"),
@@ -92,6 +95,24 @@ const siteWithProfile = toSiteDefinition({
 
 const MAPS_URL =
   "https://www.google.com/maps/dir/?api=1&destination=San+Mart%C3%ADn+100";
+
+const FACEBOOK_URL = "https://www.facebook.com/autosdelsur";
+const TIKTOK_URL = "https://www.tiktok.com/@autosdelsur";
+const YOUTUBE_URL = "https://www.youtube.com/@autosdelsur";
+
+const siteWithAllNetworks = toSiteDefinition({
+  ...SITE_ROW,
+  instagramUrl: INSTAGRAM_URL,
+  facebookUrl: FACEBOOK_URL,
+  tiktokUrl: TIKTOK_URL,
+  youtubeUrl: YOUTUBE_URL,
+} as unknown as Site);
+
+const siteWithTwoNetworks = toSiteDefinition({
+  ...SITE_ROW,
+  instagramUrl: INSTAGRAM_URL,
+  youtubeUrl: YOUTUBE_URL,
+} as unknown as Site);
 
 const siteWithPlace = toSiteDefinition({
   ...SITE_ROW,
@@ -147,6 +168,10 @@ function zeroKmSection(): HTMLElement {
 /** The location block. */
 function locationSection(): HTMLElement {
   return screen.getByRole("region", { name: "Nuestra ubicación" });
+}
+
+function networksSection(): HTMLElement {
+  return screen.getByRole("region", { name: "Seguinos en nuestras redes" });
 }
 
 const CAR_DEFAULTS = {
@@ -300,7 +325,11 @@ describe("the landing at /", () => {
     state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
   });
 
-  it("renders the header, the hero and the page's blocks, in that order", async () => {
+  it("renders the header, the page's blocks and the footer, in that order", async () => {
+    state.getSiteDefinition.mockResolvedValue(
+      siteWithAllNetworks satisfies SiteDefinition,
+    );
+
     const { container } = await renderLanding();
 
     const root = container.firstElementChild as HTMLElement;
@@ -311,7 +340,7 @@ describe("the landing at /", () => {
     ]);
 
     const sections = within(screen.getByRole("main")).getAllByRole("region");
-    expect(sections).toHaveLength(8);
+    expect(sections).toHaveLength(9);
     expect(sections[0]).toBe(heroSection());
     expect(sections[1]).toBe(arrivalsSection());
     expect(sections[2]).toBe(reserveSection());
@@ -320,6 +349,7 @@ describe("the landing at /", () => {
     expect(sections[5]).toBe(reviewsSection());
     expect(sections[6]).toBe(reelsSection());
     expect(sections[7]).toBe(locationSection());
+    expect(sections[8]).toBe(networksSection());
   });
 
   it("puts the 0 km band right after the process block, then the reviews, the reels and the location", async () => {
@@ -1496,6 +1526,50 @@ describe("the location section", () => {
     expect(document.activeElement).toBe(frame);
   });
 
+  it("rounds the block and lets it take the row's height instead of a fixed one", async () => {
+    await renderLanding();
+
+    const block = locationSection().querySelector('[data-slot="map-block"]');
+    expect(block).not.toBeNull();
+
+    const classes = (block?.getAttribute("class") ?? "").split(/\s+/);
+
+    expect(classes).toContain("rounded-xl");
+    expect(classes).toContain("overflow-hidden");
+    expect(classes).toContain("h-full");
+    expect(classes).toContain("min-h-[320px]");
+
+    expect(classes).not.toContain("h-[320px]");
+    expect(classes).not.toContain("lg:h-[420px]");
+  });
+
+  it("keeps one box for the block and the embed, so the swap does not move the page", async () => {
+    const user = userEvent.setup();
+    await renderLanding();
+
+    const section = locationSection();
+    const before = section.querySelector('[data-slot="map-block"]');
+    const box = before?.getAttribute("class");
+
+    await user.click(
+      within(section).getByRole("button", { name: "Ver el mapa" }),
+    );
+
+    const after = section.querySelector('[data-slot="map-block"]');
+
+    expect(after).not.toBeNull();
+    expect(after?.getAttribute("class")).toBe(box);
+    expect(after?.querySelector('[data-slot="map-block"]')).toBeNull();
+
+    const frame = after?.querySelector("iframe");
+    expect(frame).not.toBeNull();
+
+    const frameClasses = (frame?.getAttribute("class") ?? "").split(/\s+/);
+    expect(frameClasses).toContain("w-full");
+    expect(frameClasses).toContain("flex-1");
+    expect(frameClasses).toContain("border-0");
+  });
+
   it("keeps to the tokens and the shared container", async () => {
     await renderLanding();
 
@@ -1510,5 +1584,113 @@ describe("the location section", () => {
       ),
     ).toHaveLength(0);
     expect(within(section).queryByRole("form")).toBeNull();
+  });
+});
+
+describe("the networks band", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.getSiteDefinition.mockResolvedValue(
+      siteWithAllNetworks satisfies SiteDefinition,
+    );
+    state.getPublicCarsList.mockResolvedValue(ZERO_KM);
+    state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
+    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
+  });
+
+  it("is a section named by its own h2, inside the shared container", async () => {
+    await renderLanding();
+
+    const section = networksSection();
+    const heading = within(section).getByRole("heading", {
+      level: 2,
+      name: "Seguinos en nuestras redes",
+    });
+
+    expect(section.id).toBe("redes");
+    expect(section.getAttribute("aria-labelledby")).toBe(heading.id);
+    expect(section.querySelector('[data-slot="container"]')).not.toBeNull();
+    expect(
+      within(section).queryAllByRole("heading", { level: 1 }),
+    ).toHaveLength(0);
+    expect(within(section).queryByRole("form")).toBeNull();
+    expect(section.outerHTML).not.toContain("text-black");
+  });
+
+  it("closes the page, right after the location", async () => {
+    await renderLanding();
+
+    const sections = within(screen.getByRole("main")).getAllByRole("region");
+
+    expect(sections.at(-1)).toBe(networksSection());
+    expect(locationSection().compareDocumentPosition(networksSection())).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it("links every network the site carries, and each one opens out", async () => {
+    await renderLanding();
+
+    const links = within(networksSection()).getAllByRole("link");
+
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Instagram",
+      "Facebook",
+      "TikTok",
+      "YouTube",
+    ]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      INSTAGRAM_URL,
+      FACEBOOK_URL,
+      TIKTOK_URL,
+      YOUTUBE_URL,
+    ]);
+    expect(links.map((link) => link.getAttribute("target"))).toEqual(
+      links.map(() => "_blank"),
+    );
+    expect(links.map((link) => link.getAttribute("rel"))).toEqual(
+      links.map(() => "noopener noreferrer"),
+    );
+  });
+
+  it("renders nothing at all for a network the site does not carry", async () => {
+    state.getSiteDefinition.mockResolvedValue(
+      siteWithTwoNetworks satisfies SiteDefinition,
+    );
+
+    await renderLanding();
+
+    const section = networksSection();
+    const links = within(section).getAllByRole("link");
+
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Instagram",
+      "YouTube",
+    ]);
+    expect(
+      links.map((link) => [
+        link.getAttribute("target"),
+        link.getAttribute("rel"),
+      ]),
+    ).toEqual([
+      ["_blank", "noopener noreferrer"],
+      ["_blank", "noopener noreferrer"],
+    ]);
+
+    expect(within(section).queryByText("Facebook")).toBeNull();
+    expect(within(section).queryByText("TikTok")).toBeNull();
+    expect(section.querySelectorAll('[href="#"], [href=""]')).toHaveLength(0);
+  });
+
+  it("renders no band, and no dead icon, when the site has no profile", async () => {
+    state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
+
+    const { container } = await renderLanding();
+
+    expect(
+      screen.queryByRole("region", { name: "Seguinos en nuestras redes" }),
+    ).toBeNull();
+    expect(container.querySelector("#redes")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Instagram" })).toBeNull();
   });
 });
