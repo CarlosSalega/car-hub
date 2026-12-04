@@ -23,6 +23,7 @@ import {
 } from "@/lib/queries/reviews";
 import { getSiteDefinition } from "@/lib/site/current";
 import { withReviewStructuredData } from "@/lib/reviews";
+import { safeJsonParse } from "@/lib/utils";
 import type { SiteDefinition } from "@/site/contract";
 import { buildPageMetadata } from "@/site/contract";
 import { sitePath } from "@/site/paths";
@@ -106,6 +107,20 @@ export default async function SiteHomePage() {
     whatsappHref: site.whatsapp.href,
   };
 
+  function firstImageKey(images: unknown): string | null {
+    const list = Array.isArray(images)
+      ? images
+      : safeJsonParse<string[]>((images as string | null) ?? "", []);
+    return (list[0] as string | undefined) ?? null;
+  }
+
+  const reelCars = latest.map((car) => ({
+    id: car.id,
+    slug: car.slug,
+    title: car.title,
+    imageKey: firstImageKey(car.images),
+  }));
+
   const leadUnits = latest.map((car) => ({
     id: car.id,
     slug: car.slug,
@@ -146,7 +161,7 @@ export default async function SiteHomePage() {
           summary={reviewSummary}
           reviewUrl={site.identity.reviewUrl}
         />
-        <TestimonialsReels instagramUrl={site.identity.social.instagram} />
+        <TestimonialsReels cars={reelCars} />
         <LocationSection site={site} />
         <SocialBand site={site} />
         <FaqSection />

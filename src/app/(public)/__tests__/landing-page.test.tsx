@@ -157,7 +157,7 @@ function reviewsSection(): HTMLElement {
 
 function reelsSection(): HTMLElement {
   return screen.getByRole("region", {
-    name: "Testimonios de clientes en Reels",
+    name: "El catálogo, en vertical",
   });
 }
 
@@ -1295,11 +1295,12 @@ describe("the reviews section", () => {
 
 describe("the reels section", () => {
   const titles = [
-    "Ramírez y su Hilux",
-    "Cómo tasamos tu usado",
-    "El 0 km en 48 horas",
-    "Carla cambió el Gol por un Cronos",
-    "El primer service, explicado",
+    "Volkswagen Amarok 2025",
+    "Chevrolet Tracker 2025",
+    "Volkswagen Taos 2025",
+    "Toyota Hilux 2022",
+    "Toyota Corolla Cross 2023",
+    "Ford Ranger 2021",
   ];
 
   beforeEach(() => {
@@ -1316,7 +1317,7 @@ describe("the reels section", () => {
     const section = reelsSection();
     const heading = within(section).getByRole("heading", {
       level: 2,
-      name: "Testimonios de clientes en Reels",
+      name: "El catálogo, en vertical",
     });
 
     expect(section.id).toBe("reels");
@@ -1328,61 +1329,52 @@ describe("the reels section", () => {
     ).toBe(heading);
   });
 
-  it("reserves a labelled slot for each testimonial", async () => {
+  it("fills every vertical frame with a catalogue photo, labelled as such", async () => {
     await renderLanding();
 
-    const slots = within(reelsSection()).getAllByRole("listitem");
+    const section = reelsSection();
+    const slots = within(section).getAllByRole("listitem");
 
     expect(slots).toHaveLength(titles.length);
     expect(slots.map((slot) => slot.querySelector("p")?.textContent)).toEqual(
       titles,
     );
-    expect(
-      within(reelsSection()).getByText(/perfil de Instagram/),
-    ).toBeTruthy();
+
+    for (const slot of slots) {
+      expect(within(slot).getByText("Del catálogo")).toBeTruthy();
+    }
+
+    const frames = section.querySelectorAll('[data-slot="reel-frame"]');
+    expect(frames).toHaveLength(titles.length);
+    for (const frame of frames) {
+      expect(frame.className).toContain("aspect-[9/16]");
+    }
+
+    const photos = section.querySelectorAll('[data-slot="reel-frame"] img');
+    expect(photos).toHaveLength(titles.length);
+    for (const [index, photo] of [...photos].entries()) {
+      expect(photo.getAttribute("alt")).toBe(titles[index]);
+      expect(photo.getAttribute("loading")).toBe("lazy");
+      expect(photo.getAttribute("decoding")).toBe("async");
+    }
   });
 
-  it("links every slot to the profile when the site has one", async () => {
+  it("names no client and links nowhere: T10 owns the profiles", async () => {
     state.getSiteDefinition.mockResolvedValue(
       siteWithProfile satisfies SiteDefinition,
     );
 
     await renderLanding();
 
-    const links = within(reelsSection()).getAllByRole("link");
-
-    expect(links).toHaveLength(titles.length);
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(
-      titles.map(() => INSTAGRAM_URL),
-    );
-    expect(links.map((link) => link.getAttribute("target"))).toEqual(
-      titles.map(() => "_blank"),
-    );
-    expect(links.map((link) => link.getAttribute("rel"))).toEqual(
-      titles.map(() => "noopener noreferrer"),
-    );
-
-    for (const link of links) {
-      expect(within(link).getByText("Ver en Instagram")).toBeTruthy();
-    }
-  });
-
-  it("leaves the slots inert when the site has no profile", async () => {
-    await renderLanding();
-
     const section = reelsSection();
 
-    expect(section.querySelectorAll("a")).toHaveLength(0);
     expect(within(section).queryAllByRole("link")).toHaveLength(0);
-    expect(section.querySelectorAll("[class*='cursor-pointer']")).toHaveLength(
-      0,
-    );
-    expect(within(section).getAllByText("Próximamente")).toHaveLength(
-      titles.length,
-    );
+    expect(section.querySelectorAll("a")).toHaveLength(0);
+    expect(section.textContent).not.toMatch(/Ramírez|Carla|service/i);
+    expect(section.textContent).not.toMatch(/Próximamente|Ver en/);
   });
 
-  it("is a teaser: no player, no embed, no autoplay", async () => {
+  it("is a set of frames: no player, no embed, no autoplay, nothing playable", async () => {
     await renderLanding();
 
     const section = reelsSection();
@@ -1392,12 +1384,30 @@ describe("the reels section", () => {
     ).toHaveLength(0);
     expect(section.querySelectorAll("[autoplay]")).toHaveLength(0);
     expect(
+      [...section.querySelectorAll("button")].map((button) =>
+        button.getAttribute("aria-label"),
+      ),
+    ).toEqual(["Marcos anteriores", "Ver más marcos"]);
+    expect(
       [...section.querySelectorAll("*")].filter(
         (element) =>
           (element.getAttribute("class") ?? "").includes("max-w-[1320px]") &&
           element.getAttribute("data-slot") !== "container",
       ),
     ).toHaveLength(0);
+  });
+
+  it("renders nothing, and no dead anchor, when the catalogue is empty", async () => {
+    state.getPublicCarsList.mockResolvedValue([]);
+    state.getPublicLatestCars.mockResolvedValue([]);
+    state.getPublicCarsCount.mockResolvedValue(0);
+
+    const { container } = await renderLanding();
+
+    expect(
+      screen.queryByRole("region", { name: "El catálogo, en vertical" }),
+    ).toBeNull();
+    expect(container.querySelector("#reels")).toBeNull();
   });
 });
 
