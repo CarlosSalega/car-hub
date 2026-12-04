@@ -19,6 +19,7 @@ import {
 import { useLeadSubmission, type LeadFormValues } from "./use-lead-submission";
 
 const SEARCH_OTHER = "busco-otra-cosa";
+const UNIT_EVENT = "lead-unit";
 
 const initialValues: LeadFormValues = {
   carSlug: "",
@@ -48,6 +49,21 @@ export function LeadRequestForm({ units, contact }: LeadRequestFormProps) {
   useEffect(() => {
     if (searching) requestRef.current?.focus();
   }, [searching]);
+
+  useEffect(() => {
+    function takeUnit(event: Event) {
+      const slug = (event as CustomEvent<{ slug?: string }>).detail?.slug;
+
+      if (!slug) return;
+      if (!units.some((unit) => unit.slug === slug)) return;
+
+      choose(slug);
+    }
+
+    window.addEventListener(UNIT_EVENT, takeUnit);
+
+    return () => window.removeEventListener(UNIT_EVENT, takeUnit);
+  }, [units, choose]);
 
   function choose(value: string) {
     const asksForSearch = value === SEARCH_OTHER;

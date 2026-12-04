@@ -14,7 +14,7 @@ export function ReserveSection({ units, contact }: ReserveSectionProps) {
     <section
       id="reserva"
       aria-labelledby="reserva-title"
-      className="bg-muted border-border border-y pt-12 pb-14 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-20"
+      className="bg-paper pt-12 pb-14 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-20"
     >
       <Container>
         <div className="grid gap-8 sm:gap-10 lg:grid-cols-12 lg:items-start lg:gap-16">

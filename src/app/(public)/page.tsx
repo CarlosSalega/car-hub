@@ -16,7 +16,11 @@ import { ZeroKmBand } from "@/components/public/ZeroKmBand";
 import type { LeadContact } from "@/components/leads";
 import { faqPageJsonLd } from "@/lib/faqs/structured-data";
 import { getStockBrands } from "@/lib/queries/brands";
-import { getPublicLatestCars, getPublicStockFloor } from "@/lib/queries/cars";
+import {
+  getPublicLatestCars,
+  getPublicStockFloor,
+  getPublicStockUnits,
+} from "@/lib/queries/cars";
 import {
   getPublishedReviewSummary,
   getPublishedReviews,
@@ -81,15 +85,15 @@ function dealerJsonLd(site: SiteDefinition) {
 export default async function SiteHomePage() {
   const site = await getSiteDefinition();
 
-  const [latestCars, stock, reviews, reviewSummary, brands] = await Promise.all(
-    [
+  const [latestCars, stock, units, reviews, reviewSummary, brands] =
+    await Promise.all([
       getPublicLatestCars(LATEST_WINDOW),
       getPublicStockFloor(),
+      getPublicStockUnits(),
       getPublishedReviews(),
       getPublishedReviewSummary(),
       getStockBrands(),
-    ],
-  );
+    ]);
 
   const latest = selectLatest(latestCars);
 
@@ -99,15 +103,6 @@ export default async function SiteHomePage() {
     telHref: site.whatsapp.telHref,
     whatsappHref: site.whatsapp.href,
   };
-
-  const leadUnits = latest.map((car) => ({
-    id: car.id,
-    slug: car.slug,
-    title: car.title,
-    year: car.year,
-    price: car.price,
-    currency: car.currency,
-  }));
 
   const landingJsonLd = withReviewStructuredData(dealerJsonLd(site), {
     summary: reviewSummary,
@@ -134,11 +129,12 @@ export default async function SiteHomePage() {
         <BrandMarquee brands={brands} />
         <LatestArrivals
           cars={latest}
+          units={units}
           count={stock.count}
           lowestPrice={stock.lowestPrice}
           currency={stock.currency}
         />
-        <ReserveSection units={leadUnits} contact={contact} />
+        <ReserveSection units={units} contact={contact} />
         <HowItWorks />
         <ZeroKmBand />
         <GoogleReviews

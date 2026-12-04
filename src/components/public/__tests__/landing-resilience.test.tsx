@@ -53,6 +53,7 @@ describe("the arrivals reserve their photographs' boxes", () => {
     return render(
       <LatestArrivals
         cars={[car, { ...car, id: "car-2" }]}
+        units={[]}
         count={18}
         lowestPrice={38000000}
         currency="ARS"

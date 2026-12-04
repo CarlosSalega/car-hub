@@ -87,7 +87,9 @@ const FIGURES = {
 function renderArrivals(
   overrides: Partial<ComponentProps<typeof LatestArrivals>> = {},
 ) {
-  return render(<LatestArrivals cars={CARS} {...FIGURES} {...overrides} />);
+  return render(
+    <LatestArrivals cars={CARS} units={[]} {...FIGURES} {...overrides} />,
+  );
 }
 
 function arrivalsSection(): HTMLElement {
@@ -225,6 +227,31 @@ describe("the latest arrivals", () => {
     expect(links[0].textContent).toBe("Ver todo el stock");
     expect(links[0].getAttribute("href")).toBe("/catalogo");
     expect(list?.compareDocumentPosition(links[0])).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it("closes with the gap band, after the action to the whole catalogue", () => {
+    renderArrivals({
+      units: [
+        {
+          id: "car-taos",
+          slug: "volkswagen-taos-2025",
+          title: "Volkswagen Taos 2025",
+          year: 2025,
+          kilometers: 12000,
+          price: 39500000,
+          currency: "ARS",
+        },
+      ],
+    });
+
+    const section = arrivalsSection();
+    const band = section.querySelector('[data-slot="gap-band"]');
+    const action = section.querySelector('[data-slot="arrivals-action"]');
+
+    expect(band).not.toBeNull();
+    expect(action?.compareDocumentPosition(band as Node)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
   });

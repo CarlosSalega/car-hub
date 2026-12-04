@@ -54,6 +54,7 @@ import {
   getPublicCarsList,
   getPublicLatestCars,
   getPublicStockFloor,
+  getPublicStockUnits,
 } from "@/lib/queries/cars";
 
 const publicWhere = {
@@ -305,6 +306,66 @@ describe("public car queries", () => {
     await getPublicStockFloor();
 
     expect(lastCacheKey()).toContain("stock-floor");
+  });
+
+  it("reads every purchasable unit, cheapest first, with the fields the band prints", async () => {
+    carMocks.findMany.mockResolvedValue([]);
+
+    await getPublicStockUnits();
+
+    expect(carMocks.findMany).toHaveBeenCalledWith({
+      where: publicWhere,
+      orderBy: [{ price: "asc" }, { createdAt: "desc" }],
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        year: true,
+        kilometers: true,
+        price: true,
+        currency: true,
+      },
+    });
+  });
+
+  it("hands back the rows the read found, in the read's own order", async () => {
+    const rows = [
+      {
+        id: "car-focus",
+        slug: "ford-focus-2018",
+        title: "Ford Focus 2018",
+        year: 2018,
+        kilometers: 96000,
+        price: 24000000,
+        currency: "ARS",
+      },
+      {
+        id: "car-ranger",
+        slug: "ford-ranger-2021",
+        title: "Ford Ranger 2021",
+        year: 2021,
+        kilometers: 78000,
+        price: 38000000,
+        currency: "ARS",
+      },
+    ];
+    carMocks.findMany.mockResolvedValue(rows);
+
+    await expect(getPublicStockUnits()).resolves.toEqual(rows);
+  });
+
+  it("returns an empty ladder when the stock is empty", async () => {
+    carMocks.findMany.mockResolvedValue([]);
+
+    await expect(getPublicStockUnits()).resolves.toEqual([]);
+  });
+
+  it("keys the stock-units cache by its own key", async () => {
+    carMocks.findMany.mockResolvedValue([]);
+
+    await getPublicStockUnits();
+
+    expect(lastCacheKey()).toContain("stock-units");
   });
 
   it("queries every published car's slug, for the sitemap", async () => {

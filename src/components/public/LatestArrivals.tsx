@@ -7,6 +7,7 @@ import { formatKm, formatPrice, safeJsonParse } from "@/lib/utils";
 import { sitePath } from "@/site/paths";
 
 import { ParallaxPlate } from "./ParallaxPlate";
+import { StockGap, type StockGapUnit } from "./StockGap";
 import { StockFigures } from "./StockFigures";
 import { Container } from "./ui/Container";
 
@@ -25,6 +26,7 @@ type Arrival = Pick<
 
 interface LatestArrivalsProps {
   cars: Arrival[];
+  units: StockGapUnit[];
   count: number;
   lowestPrice: number | null;
   currency: string | null;
@@ -40,6 +42,7 @@ function firstImage(car: Arrival): string | undefined {
 
 export function LatestArrivals({
   cars,
+  units,
   count,
   lowestPrice,
   currency,
@@ -48,9 +51,9 @@ export function LatestArrivals({
     <section
       id="ingresos"
       aria-labelledby="ingresos-title"
-      className="bg-paper pt-16 pb-16 sm:pt-20 sm:pb-20 lg:pt-24 lg:pb-28"
+      className="bg-paper pt-16 sm:pt-20 lg:pt-24"
     >
-      <Container>
+      <Container className="pb-16 sm:pb-20 lg:pb-28">
         <h2
           id="ingresos-title"
           className="text-heading max-w-[22ch] text-balance wrap-anywhere"
@@ -124,6 +127,8 @@ export function LatestArrivals({
           </Link>
         </div>
       </Container>
+
+      <StockGap units={units} />
     </section>
   );
 }

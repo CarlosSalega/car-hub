@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -407,4 +407,49 @@ describe("the landing's lead block", () => {
       expect(control(/Tu teléfono/).getAttribute("aria-invalid")).toBe("true");
     },
   );
+
+  it("takes the unit the peak hands it, and takes nothing else", async () => {
+    const user = userEvent.setup();
+    renderLead();
+
+    await user.type(control(/Tu nombre/), "Ana Pérez");
+
+    await act(async () => {
+      window.dispatchEvent(
+        new CustomEvent("lead-unit", {
+          detail: { slug: "toyota-hilux-2022" },
+        }),
+      );
+    });
+
+    expect(unitSelect().value).toBe("toyota-hilux-2022");
+    expect(control<HTMLInputElement>(/Tu nombre/).value).toBe("Ana Pérez");
+    expect(control<HTMLInputElement>(/Tu teléfono/).value).toBe("");
+    expect(screen.queryByLabelText(/¿Qué estás buscando\?/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Pedir reserva" })).toBeTruthy();
+
+    await user.type(control(/Tu teléfono/), "342 555 1234");
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: "Pedir reserva" }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+    expect(submittedBody()).toMatchObject({
+      name: "Ana Pérez",
+      carSlug: "toyota-hilux-2022",
+    });
+  });
+
+  it("ignores a unit the form does not offer", async () => {
+    renderLead();
+
+    await act(async () => {
+      window.dispatchEvent(
+        new CustomEvent("lead-unit", { detail: { slug: "ford-focus-2018" } }),
+      );
+    });
+
+    expect(unitSelect().value).toBe("");
+    expect(screen.queryByLabelText(/¿Qué estás buscando\?/)).toBeNull();
+  });
 });

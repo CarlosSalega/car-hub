@@ -197,6 +197,29 @@ export async function getPublicLatestCars(take: number) {
   )(take);
 }
 
+export async function getPublicStockUnits() {
+  return unstable_cache(
+    async () =>
+      prismaSafe(() =>
+        prisma.car.findMany({
+          where: buildWhere({}),
+          orderBy: [{ price: "asc" }, { createdAt: "desc" }],
+          select: {
+            id: true,
+            slug: true,
+            title: true,
+            year: true,
+            kilometers: true,
+            price: true,
+            currency: true,
+          },
+        }),
+      ),
+    [CACHE_TAGS.CARS, "stock-units"],
+    { tags: [CACHE_TAGS.CARS], revalidate: CACHE_REVALIDATE.CARS_LIST },
+  )();
+}
+
 export async function getPublicStockFloor() {
   return unstable_cache(
     async () =>

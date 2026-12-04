@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
       currency: string | null;
     }> => ({ count: 0, lowestPrice: null, currency: null }),
   ),
+  getPublicStockUnits: vi.fn(async (): Promise<unknown[]> => []),
   getPublishedReviews: vi.fn(async (): Promise<PublicReview[]> => []),
   getPublishedReviewSummary: vi.fn(
     async (): Promise<PublishedReviewSummary | null> => null,
@@ -27,6 +28,7 @@ vi.mock("@/lib/queries/cars", () => ({
   getPublicCarsList: state.getPublicCarsList,
   getPublicCarsCount: state.getPublicCarsCount,
   getPublicStockFloor: state.getPublicStockFloor,
+  getPublicStockUnits: state.getPublicStockUnits,
 }));
 vi.mock("@/lib/queries/brands", () => ({
   getStockBrands: state.getStockBrands,
@@ -329,6 +331,72 @@ const STOCK_POOL = [
   }),
 ];
 
+const STOCK_UNITS = [
+  {
+    id: "car-focus",
+    slug: "ford-focus-2018",
+    title: "Ford Focus 2018",
+    year: 2018,
+    kilometers: 96000,
+    price: 24000000,
+    currency: "ARS",
+  },
+  {
+    id: "car-ranger",
+    slug: "ford-ranger-2021",
+    title: "Ford Ranger 2021",
+    year: 2021,
+    kilometers: 78000,
+    price: 38000000,
+    currency: "ARS",
+  },
+  {
+    id: "car-taos",
+    slug: "volkswagen-taos-2025",
+    title: "Volkswagen Taos 2025",
+    year: 2025,
+    kilometers: 0,
+    price: 39500000,
+    currency: "ARS",
+  },
+  {
+    id: "car-tracker",
+    slug: "chevrolet-tracker-2025",
+    title: "Chevrolet Tracker 2025",
+    year: 2025,
+    kilometers: 0,
+    price: 39900000,
+    currency: "ARS",
+  },
+  {
+    id: "car-corolla-cross",
+    slug: "toyota-corolla-cross-2023",
+    title: "Toyota Corolla Cross 2023",
+    year: 2023,
+    kilometers: 32000,
+    price: 41000000,
+    currency: "ARS",
+  },
+  {
+    id: "car-hilux",
+    slug: "toyota-hilux-2022",
+    title: "Toyota Hilux 2022",
+    year: 2022,
+    kilometers: 60000,
+    price: 45000000,
+    currency: "ARS",
+  },
+  {
+    id: "car-amarok",
+    slug: "volkswagen-amarok-2025",
+    title: "Volkswagen Amarok 2025",
+    year: 2025,
+    kilometers: 0,
+    price: 62000000,
+    currency: "ARS",
+  },
+];
+
 describe("the landing at /", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -336,6 +404,7 @@ describe("the landing at /", () => {
     state.getPublicCarsList.mockResolvedValue(ZERO_KM);
     state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
     state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
+    state.getPublicStockUnits.mockResolvedValue(STOCK_UNITS);
     state.getPublicStockFloor.mockResolvedValue({
       count: STOCK_POOL.length,
       lowestPrice: 38000000,
@@ -911,7 +980,10 @@ describe("the latest arrivals", () => {
     await renderLanding();
 
     const section = arrivals();
-    const boxed = [...section.querySelectorAll("*")].filter((element) =>
+    const list = section.querySelector(
+      '[data-slot="arrivals-list"]',
+    ) as HTMLElement;
+    const boxed = [...list.querySelectorAll("*")].filter((element) =>
       /(^|\s)(border-|rounded-|shadow-|bg-[a-z])/.test(
         element.getAttribute("class") ?? "",
       ),
@@ -965,6 +1037,7 @@ describe("the latest arrivals", () => {
   it("states the count and no price when the stock is empty, and keeps the anchor", async () => {
     state.getPublicCarsList.mockResolvedValue([]);
     state.getPublicLatestCars.mockResolvedValue([]);
+    state.getPublicStockUnits.mockResolvedValue([]);
     state.getPublicStockFloor.mockResolvedValue({
       count: 0,
       lowestPrice: null,
@@ -978,10 +1051,227 @@ describe("the latest arrivals", () => {
     expect(within(section).getByText("0 unidades publicadas")).toBeTruthy();
     expect(section.querySelector('[data-slot="stock-price"]')).toBeNull();
     expect(section.querySelector('[data-slot="arrivals-list"]')).toBeNull();
+    expect(section.querySelector('[data-slot="gap-band"]')).toBeNull();
     expect(within(section).queryAllByRole("listitem")).toHaveLength(0);
     expect(
       within(section).getByRole("link", { name: "Ver todo el stock" }),
     ).toBeTruthy();
+  });
+});
+
+describe("the gap that closes the stock section", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
+    state.getPublicCarsList.mockResolvedValue(ZERO_KM);
+    state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
+    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
+    state.getPublicStockUnits.mockResolvedValue(STOCK_UNITS);
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  function band(): HTMLElement {
+    const element = arrivalsSection().querySelector<HTMLElement>(
+      '[data-slot="gap-band"]',
+    );
+
+    if (!element) throw new Error("the band is not in the stock section");
+
+    return element;
+  }
+
+  function bandRows(): HTMLElement[] {
+    return [...band().querySelectorAll<HTMLElement>('[data-slot="gap-row"]')];
+  }
+
+  function amountField(): HTMLInputElement {
+    return within(band()).getByLabelText(
+      /¿Cuánto podés poner\?/,
+    ) as HTMLInputElement;
+  }
+
+  function gaps(): string[] {
+    return [...band().querySelectorAll('[data-slot="gap-line"]')].map(
+      (line) => line.textContent ?? "",
+    );
+  }
+
+  function answer(): string {
+    return band().querySelector('[data-slot="gap-answer"]')?.textContent ?? "";
+  }
+
+  it("closes the stock section on the dark field, with no heading of its own", async () => {
+    await renderLanding();
+
+    const section = arrivalsSection();
+    const element = band();
+    const action = section.querySelector('[data-slot="arrivals-action"]');
+
+    expect(element.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["bg-field", "text-field-ink"]),
+    );
+    expect(element.querySelector('[data-slot="container"]')).not.toBeNull();
+    expect(action?.compareDocumentPosition(element)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(within(section).getAllByRole("heading", { level: 2 })).toHaveLength(
+      1,
+    );
+    expect(element.querySelectorAll("h1, h2, h3, h4, h5, h6")).toHaveLength(0);
+    expect(element.closest("section")).toBe(section);
+    expect(element.querySelectorAll('section, [role="region"]')).toHaveLength(
+      0,
+    );
+
+    const reserve = reserveSection();
+
+    expect(element.compareDocumentPosition(reserve)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(reserve.className.split(/\s+/)).toContain("bg-paper");
+  });
+
+  it("prints one row per unit of the read, in its order, with its published price", async () => {
+    await renderLanding();
+
+    const rows = bandRows();
+
+    expect(rows).toHaveLength(STOCK_UNITS.length);
+    expect(
+      rows.map(
+        (row) => row.querySelector('[data-slot="gap-title"]')?.textContent,
+      ),
+    ).toEqual(STOCK_UNITS.map((unit) => unit.title));
+    expect(
+      rows.map(
+        (row) => row.querySelector('[data-slot="gap-price"]')?.textContent,
+      ),
+    ).toEqual(
+      STOCK_UNITS.map((unit) => formatPrice(unit.price, unit.currency)),
+    );
+    expect(state.getPublicStockUnits).toHaveBeenCalledWith();
+  });
+
+  it("leaves the rows, the prices and the anchors on the page until someone types", async () => {
+    await renderLanding();
+
+    const rows = bandRows();
+
+    expect(amountField().value).toBe("");
+    expect(answer()).toBe("");
+    expect(gaps()).toHaveLength(0);
+    expect(
+      rows.map((row) =>
+        row.querySelector('[data-slot="gap-action"]')?.getAttribute("href"),
+      ),
+    ).toEqual(STOCK_UNITS.map(() => "#reserva"));
+    expect(band().textContent).not.toContain("te alcanza");
+    expect(band().textContent).not.toContain("te faltan");
+  });
+
+  it("answers the typed amount row by row, with the exact difference", async () => {
+    const user = userEvent.setup();
+    await renderLanding();
+
+    await user.type(amountField(), "30000000");
+
+    expect(amountField().value).toBe("30.000.000");
+    expect(gaps()).toEqual([
+      "te alcanza",
+      `te faltan ${formatPrice(38000000 - 30000000, "ARS")}`,
+      `te faltan ${formatPrice(39500000 - 30000000, "ARS")}`,
+      `te faltan ${formatPrice(39900000 - 30000000, "ARS")}`,
+      `te faltan ${formatPrice(41000000 - 30000000, "ARS")}`,
+      `te faltan ${formatPrice(45000000 - 30000000, "ARS")}`,
+      `te faltan ${formatPrice(62000000 - 30000000, "ARS")}`,
+    ]);
+  });
+
+  it("counts how many units the amount reaches, out of the read", async () => {
+    const user = userEvent.setup();
+    await renderLanding();
+
+    await user.type(amountField(), "30000000");
+
+    expect(answer()).toBe("Alcanzás 1 de 7 unidades");
+
+    await user.clear(amountField());
+    await user.type(amountField(), "40000000");
+
+    expect(answer()).toBe("Alcanzás 4 de 7 unidades");
+  });
+
+  it("computes the gap and nothing else: no rate, no instalment, no percentage", async () => {
+    const user = userEvent.setup();
+    await renderLanding();
+
+    await user.type(amountField(), "30000000");
+
+    const text = band().textContent ?? "";
+
+    expect(text).not.toMatch(/%/);
+    expect(text).not.toMatch(
+      /cuota|tasa|inter[eé]s|instalaci[oó]n|mensual|anticipo|valuaci[oó]n/i,
+    );
+
+    const figures = [...text.matchAll(/\$\s*([\d.]+)/g)].map((hit) =>
+      Number((hit[1] as string).replaceAll(".", "")),
+    );
+    const allowed = new Set([
+      ...STOCK_UNITS.map((unit) => unit.price),
+      ...STOCK_UNITS.map((unit) => Math.max(unit.price - 30000000, 0)),
+    ]);
+
+    expect(figures.length).toBeGreaterThan(0);
+
+    for (const figure of figures) {
+      expect(allowed.has(figure)).toBe(true);
+    }
+  });
+
+  it("hands the chosen unit to the reserve form, with the select already set", async () => {
+    const user = userEvent.setup();
+    await renderLanding();
+
+    const reserve = reserveSection();
+    const select = within(reserve).getByLabelText(
+      /¿Qué unidad te interesa\?/,
+    ) as HTMLSelectElement;
+    const row = bandRows().find(
+      (item) =>
+        item.querySelector('[data-slot="gap-title"]')?.textContent ===
+        "Volkswagen Taos 2025",
+    ) as HTMLElement;
+
+    expect(select.value).toBe("");
+
+    await user.click(within(row).getByRole("link", { name: "Reservar" }));
+
+    expect(select.value).toBe("volkswagen-taos-2025");
+    expect(document.activeElement).toBe(select);
+    expect(
+      within(reserve).queryByLabelText(/¿Qué estás buscando\?/),
+    ).toBeNull();
+  });
+
+  it("hands a unit to the form even when it is not one of the six newest", async () => {
+    const user = userEvent.setup();
+    await renderLanding();
+
+    const select = within(reserveSection()).getByLabelText(
+      /¿Qué unidad te interesa\?/,
+    ) as HTMLSelectElement;
+    const row = bandRows().find(
+      (item) =>
+        item.querySelector('[data-slot="gap-title"]')?.textContent ===
+        "Ford Focus 2018",
+    ) as HTMLElement;
+
+    await user.click(within(row).getByRole("link", { name: "Reservar" }));
+
+    const handed = STOCK_UNITS.find((unit) => unit.title === "Ford Focus 2018");
+    expect(select.value).toBe(handed?.slug);
+    expect(document.activeElement).toBe(select);
   });
 });
 
@@ -1004,11 +1294,19 @@ describe("the landing when the data cache answers JSON", () => {
     state.getPublicLatestCars.mockResolvedValue(
       JSON.parse(JSON.stringify(newestFirst(STOCK_POOL))),
     );
+    state.getPublicStockUnits.mockResolvedValue(
+      JSON.parse(JSON.stringify(STOCK_UNITS)),
+    );
 
     await renderLanding();
 
     expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
-    expect(within(arrivalsSection()).getAllByRole("listitem")).toHaveLength(6);
+    expect(
+      arrivalsSection().querySelectorAll('[data-slot="arrival"]'),
+    ).toHaveLength(6);
+    expect(
+      arrivalsSection().querySelectorAll('[data-slot="gap-row"]'),
+    ).toHaveLength(STOCK_UNITS.length);
   });
 });
 
@@ -1040,7 +1338,7 @@ describe("the blocks after the arrivals", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
-  it("asks the reserve block which unit, with every latest unit and its price", async () => {
+  it("offers every unit in stock, with its price, and the way out", async () => {
     await renderLanding();
 
     const reserve = reserveSection();
@@ -1051,17 +1349,14 @@ describe("the blocks after the arrivals", () => {
     expect(select.hasAttribute("required")).toBe(true);
     expect([...select.options].map((option) => option.textContent)).toEqual([
       "Elegí una unidad",
-      `Volkswagen Amarok 2025 · ${formatPrice(62000000, "ARS")}`,
-      `Chevrolet Tracker 2025 · ${formatPrice(39900000, "ARS")}`,
-      `Volkswagen Taos 2025 · ${formatPrice(39500000, "ARS")}`,
-      `Toyota Hilux 2022 · ${formatPrice(45000000, "ARS")}`,
-      `Toyota Corolla Cross 2023 · ${formatPrice(41000000, "ARS")}`,
-      `Ford Ranger 2021 · ${formatPrice(38000000, "ARS")}`,
+      ...STOCK_UNITS.map(
+        (unit) => `${unit.title} · ${formatPrice(unit.price, unit.currency)}`,
+      ),
       "No la encontré: busco otra cosa",
     ]);
     expect(select.options[0].value).toBe("");
-    expect(select.options[1].value).toBe("volkswagen-amarok-2025");
-    expect(select.options[7].value).not.toBe("");
+    expect(select.options[1].value).toBe(STOCK_UNITS[0].slug);
+    expect(select.options[select.options.length - 1].value).not.toBe("");
 
     expect(
       within(reserve)
