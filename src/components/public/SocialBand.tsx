@@ -50,6 +50,7 @@ export function SocialBand({ site }: { site: SiteDefinition }) {
           <SectionIntro
             layout="split"
             id="redes-title"
+            titleAs="h2"
             title="Seguinos en nuestras redes"
             description="Encontranos en estas redes."
             action={

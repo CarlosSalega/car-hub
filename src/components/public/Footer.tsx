@@ -19,11 +19,10 @@ const SITE_LINKS = [
   { label: "¿Cómo funciona?", href: sitePath("/#como-funciona"), hash: true },
 ] as const;
 
-const LABEL =
-  "text-muted-foreground font-mono text-[0.6875rem] tracking-[0.16em] uppercase";
+const LABEL = "text-stone text-sm font-medium";
 
 const LINK =
-  "text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex min-h-9 items-center gap-2 text-sm leading-[1.5] underline-offset-4 transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none";
+  "text-stone hover:text-ink focus-visible:ring-ring inline-flex min-h-9 items-center gap-2 text-sm leading-[1.5] underline-offset-4 transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none";
 
 const OUTBOUND = {
   target: "_blank",
@@ -42,25 +41,25 @@ export default function Footer({ site }: { site: SiteDefinition }) {
   });
 
   return (
-    <footer className="border-border border-t">
+    <footer className="border-ink text-ink border-t-2">
       <Container>
         <div className="grid gap-x-8 gap-y-9 py-10 sm:grid-cols-2 sm:py-12 lg:grid-cols-12 lg:gap-x-10">
           <div className="min-w-0 lg:col-span-4">
-            <p className="text-[1.0625rem] leading-[1.25] font-bold tracking-[-0.02em] wrap-anywhere">
+            <p className="font-display text-[1.0625rem] leading-[1.25] font-bold wrap-anywhere">
               {identity.name}
             </p>
-            <p className="text-muted-foreground mt-2 max-w-[38ch] text-sm leading-[1.6] text-pretty wrap-anywhere">
+            <p className="text-stone mt-2 max-w-[38ch] text-sm leading-[1.6] text-pretty wrap-anywhere">
               {identity.dealerDescription}
             </p>
 
             <address className="mt-4 text-sm leading-[1.6] not-italic">
-              <span className="text-muted-foreground block wrap-anywhere">
+              <span className="text-stone block wrap-anywhere">
                 {identity.address.display}
               </span>
               {hasPhone ? (
                 <a
                   href={whatsapp.telHref}
-                  className="focus-visible:ring-ring mt-1 inline-flex min-h-9 max-w-full items-center font-mono text-[0.8125rem] tracking-[0.08em] underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                  className="focus-visible:ring-ring mt-1 inline-flex min-h-9 max-w-full items-center text-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
                 >
                   {identity.contact.phoneDisplay}
                 </a>
@@ -114,7 +113,7 @@ export default function Footer({ site }: { site: SiteDefinition }) {
             </ul>
 
             {identity.hoursDisplay.length > 0 ? (
-              <ul className="border-border text-muted-foreground mt-3 grid list-none gap-0.5 border-t p-0 pt-3 font-mono text-[0.75rem] leading-[1.5] tracking-[0.02em]">
+              <ul className="border-ink text-stone mt-3 grid list-none gap-0.5 border-t p-0 pt-3 text-[0.75rem] leading-[1.5]">
                 {identity.hoursDisplay.map((line) => (
                   <li key={line} className="wrap-anywhere">
                     {line}
@@ -141,13 +140,13 @@ export default function Footer({ site }: { site: SiteDefinition }) {
           ) : null}
         </div>
 
-        <div className="border-border flex flex-col gap-1 border-t py-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-muted-foreground m-0 font-mono text-[0.6875rem] tracking-[0.12em] wrap-anywhere uppercase">
+        <div className="border-ink flex flex-col gap-1 border-t py-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-stone m-0 text-[0.8125rem] wrap-anywhere">
             © {new Date().getFullYear()} {identity.copyrightHolder}
           </p>
           <Link
             href="/admin"
-            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex min-h-9 items-center font-mono text-[0.6875rem] tracking-[0.12em] uppercase underline-offset-4 transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none"
+            className="text-stone hover:text-ink focus-visible:ring-ring inline-flex min-h-9 items-center text-[0.8125rem] underline-offset-4 transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none"
           >
             Acceso
           </Link>
