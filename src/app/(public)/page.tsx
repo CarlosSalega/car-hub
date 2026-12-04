@@ -17,6 +17,7 @@ import type { LeadContact } from "@/components/leads";
 import { faqPageJsonLd } from "@/lib/faqs/structured-data";
 import { getStockBrands } from "@/lib/queries/brands";
 import {
+  getPublicCarsCount,
   getPublicLatestCars,
   getPublicStockFloor,
   getPublicStockUnits,
@@ -85,15 +86,23 @@ function dealerJsonLd(site: SiteDefinition) {
 export default async function SiteHomePage() {
   const site = await getSiteDefinition();
 
-  const [latestCars, stock, units, reviews, reviewSummary, brands] =
-    await Promise.all([
-      getPublicLatestCars(LATEST_WINDOW),
-      getPublicStockFloor(),
-      getPublicStockUnits(),
-      getPublishedReviews(),
-      getPublishedReviewSummary(),
-      getStockBrands(),
-    ]);
+  const [
+    latestCars,
+    stock,
+    units,
+    zeroKmCount,
+    reviews,
+    reviewSummary,
+    brands,
+  ] = await Promise.all([
+    getPublicLatestCars(LATEST_WINDOW),
+    getPublicStockFloor(),
+    getPublicStockUnits(),
+    getPublicCarsCount({ maxKm: 0 }),
+    getPublishedReviews(),
+    getPublishedReviewSummary(),
+    getStockBrands(),
+  ]);
 
   const latest = selectLatest(latestCars);
 
@@ -136,7 +145,7 @@ export default async function SiteHomePage() {
         />
         <ReserveSection units={units} contact={contact} />
         <HowItWorks />
-        <ZeroKmBand />
+        <ZeroKmBand count={zeroKmCount} />
         <GoogleReviews
           summary={reviewSummary}
           reviewUrl={site.identity.reviewUrl}

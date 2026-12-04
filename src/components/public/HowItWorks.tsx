@@ -1,9 +1,7 @@
 import Link from "next/link";
 
-import { buttonVariants } from "@/components/ui/button";
-
+import { RevealPassage } from "./RevealPassage";
 import { Container } from "./ui/Container";
-import { SectionIntro } from "./ui/SectionIntro";
 
 const STEPS = [
   {
@@ -50,80 +48,78 @@ export function HowItWorks() {
     <section
       id="como-funciona"
       aria-labelledby="como-funciona-title"
-      className="bg-background pt-12 pb-14 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-20"
+      className="bg-paper pt-16 pb-16 sm:pt-20 sm:pb-20 lg:pt-24 lg:pb-28"
     >
       <Container>
-        <SectionIntro
-          layout="split"
+        <h2
           id="como-funciona-title"
-          title="¿Cómo funciona?"
-          description="Los tres pasos, del usado a los papeles, y las cuatro formas de pago con su condición."
-          action={
-            <Link
-              href={RESERVE_HREF}
-              className={buttonVariants({ variant: "outline", size: "lg" })}
-            >
-              Reservar vehículo
-            </Link>
-          }
-        />
+          className="text-heading max-w-[24ch] text-balance wrap-anywhere"
+        >
+          ¿Cómo funciona?
+        </h2>
 
-        <ol className="border-border mt-8 grid border-t sm:mt-10 md:grid-cols-3">
+        <p className="text-lead text-muted-foreground mt-5 max-w-[52ch] text-pretty">
+          Los tres pasos, del usado a los papeles, y las cuatro formas de pago
+          con su condición.
+        </p>
+
+        <div className="mt-8">
+          <Link
+            href={RESERVE_HREF}
+            className="text-lead inline-flex min-h-11 items-center font-semibold underline underline-offset-4 hover:no-underline"
+          >
+            Reservar vehículo
+          </Link>
+        </div>
+
+        <ol className="mt-16 flex list-none flex-col gap-14 sm:mt-20 sm:gap-20">
           {STEPS.map((step, index) => (
-            <li
-              key={step.title}
-              className="border-border flex min-w-0 flex-col gap-2 border-b py-5 md:border-r md:border-b-0 md:px-7 md:py-6 md:first:pl-0 md:last:border-r-0 md:last:pr-0"
-            >
-              <span
-                aria-hidden="true"
-                className="text-primary font-mono text-[0.6875rem] tracking-[0.16em] uppercase tabular-nums"
+            <li key={step.title} className="min-w-0">
+              <RevealPassage
+                index={index}
+                className="grid gap-3 lg:grid-cols-12 lg:items-baseline lg:gap-8"
               >
-                Paso {String(index + 1).padStart(2, "0")}
-              </span>
-              <h3 className="text-[1.0625rem] leading-[1.35] font-bold tracking-[-0.01em] text-balance wrap-anywhere">
-                {step.title}
-              </h3>
-              <p className="text-muted-foreground max-w-[42ch] text-[0.9375rem] leading-[1.65] text-pretty">
-                {step.body}
-              </p>
+                <h3 className="text-heading min-w-0 text-balance wrap-anywhere lg:col-span-5">
+                  {step.title}
+                </h3>
+                <p className="text-body text-muted-foreground max-w-[52ch] text-pretty lg:col-span-6 lg:col-start-7">
+                  {step.body}
+                </p>
+              </RevealPassage>
             </li>
           ))}
         </ol>
 
-        <div className="mt-10 grid gap-6 sm:mt-12 sm:gap-8 lg:grid-cols-12 lg:gap-16">
-          <div className="min-w-0 lg:col-span-4">
-            <h3 className="text-[clamp(1.25rem,1.1rem+0.6vw,1.5rem)] leading-[1.2] font-bold tracking-[-0.02em] text-balance wrap-anywhere">
-              Casi nadie paga la unidad entera.
-            </h3>
-          </div>
+        <div className="mt-20 sm:mt-28">
+          <h3 className="text-lead max-w-[26ch] font-semibold text-balance wrap-anywhere">
+            Casi nadie paga la unidad entera.
+          </h3>
 
-          <div className="min-w-0 lg:col-span-8">
-            <dl className="border-border border-t">
-              {ROUTES.map((route) => (
-                <div
-                  key={route.k}
-                  className="border-border grid gap-1.5 border-b py-4 sm:grid-cols-[9rem_1fr] sm:gap-6 sm:py-5"
-                >
-                  <dt className="text-primary font-mono text-[0.6875rem] tracking-[0.16em] uppercase">
-                    {route.k}
-                  </dt>
-                  <dd className="m-0 min-w-0">
-                    <p className="text-base leading-[1.35] font-bold tracking-[-0.01em] text-pretty">
-                      {route.title}
-                    </p>
-                    <p className="text-muted-foreground mt-1.5 max-w-[58ch] text-[0.9375rem] leading-[1.65] text-pretty">
-                      {route.body}
-                    </p>
-                  </dd>
-                </div>
-              ))}
-            </dl>
+          <dl className="mt-10 flex flex-col gap-8 sm:gap-10">
+            {ROUTES.map((route) => (
+              <div
+                key={route.k}
+                className="grid gap-2 sm:grid-cols-12 sm:gap-8"
+              >
+                <dt className="text-body text-muted-foreground min-w-0 sm:col-span-3">
+                  {route.k}
+                </dt>
+                <dd className="m-0 min-w-0 sm:col-span-8 sm:col-start-5">
+                  <p className="text-body font-semibold text-pretty">
+                    {route.title}
+                  </p>
+                  <p className="text-body text-muted-foreground mt-1.5 max-w-[58ch] text-pretty">
+                    {route.body}
+                  </p>
+                </dd>
+              </div>
+            ))}
+          </dl>
 
-            <p className="text-muted-foreground mt-4 max-w-[60ch] text-[0.8125rem] leading-[1.6] text-pretty">
-              Sujeto a evaluación crediticia. Montos, plazos y tasas los define
-              cada banco y te los confirmamos antes de avanzar.
-            </p>
-          </div>
+          <p className="text-fine text-muted-foreground mt-8 max-w-[60ch] text-pretty">
+            Sujeto a evaluación crediticia. Montos, plazos y tasas los define
+            cada banco y te los confirmamos antes de avanzar.
+          </p>
         </div>
       </Container>
     </section>

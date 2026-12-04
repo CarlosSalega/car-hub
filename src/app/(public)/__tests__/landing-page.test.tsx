@@ -6,7 +6,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   getPublicLatestCars: vi.fn(async (): Promise<unknown[]> => []),
   getPublicCarsList: vi.fn(async (): Promise<unknown[]> => []),
-  getPublicCarsCount: vi.fn(async (): Promise<number> => 0),
+  getPublicCarsCount: vi.fn(
+    async (_filters?: { maxKm?: number }): Promise<number> => 0,
+  ),
   getPublicStockFloor: vi.fn(
     async (): Promise<{
       count: number;
@@ -397,13 +399,17 @@ const STOCK_UNITS = [
   },
 ];
 
+async function countByFilters(filters?: { maxKm?: number }): Promise<number> {
+  return filters?.maxKm === 0 ? ZERO_KM.length : STOCK_POOL.length;
+}
+
 describe("the landing at /", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
     state.getPublicCarsList.mockResolvedValue(ZERO_KM);
     state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
-    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
+    state.getPublicCarsCount.mockImplementation(countByFilters);
     state.getPublicStockUnits.mockResolvedValue(STOCK_UNITS);
     state.getPublicStockFloor.mockResolvedValue({
       count: STOCK_POOL.length,
@@ -1065,7 +1071,7 @@ describe("the gap that closes the stock section", () => {
     state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
     state.getPublicCarsList.mockResolvedValue(ZERO_KM);
     state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
-    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
+    state.getPublicCarsCount.mockImplementation(countByFilters);
     state.getPublicStockUnits.mockResolvedValue(STOCK_UNITS);
     Element.prototype.scrollIntoView = vi.fn();
   });
@@ -1284,7 +1290,7 @@ describe("the landing when the data cache answers JSON", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
-    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
+    state.getPublicCarsCount.mockImplementation(countByFilters);
   });
 
   it("renders the hero and the arrivals when both reads arrive serialised", async () => {
@@ -1316,7 +1322,7 @@ describe("the blocks after the arrivals", () => {
     state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
     state.getPublicCarsList.mockResolvedValue(ZERO_KM);
     state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
-    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
+    state.getPublicCarsCount.mockImplementation(countByFilters);
   });
 
   it("gives each block a second-level heading that names its section", async () => {
@@ -1397,10 +1403,10 @@ describe("the process block", () => {
     state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
     state.getPublicCarsList.mockResolvedValue(ZERO_KM);
     state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
-    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
+    state.getPublicCarsCount.mockImplementation(countByFilters);
   });
 
-  it("prints the three steps, in order, as one numbered sequence", async () => {
+  it("prints the three steps, in order, with no numbering device", async () => {
     await renderLanding();
 
     const section = howItWorksSection();
@@ -1410,10 +1416,6 @@ describe("the process block", () => {
     expect(list).not.toBeNull();
     expect(steps).toHaveLength(3);
     expect(steps.every((step) => list?.contains(step))).toBe(true);
-
-    expect(
-      steps.map((step) => step.querySelector("span")?.textContent),
-    ).toEqual(["Paso 01", "Paso 02", "Paso 03"]);
 
     expect(steps.map((step) => step.querySelector("h3")?.textContent)).toEqual([
       "Tasamos tu usado el mismo día",
@@ -1426,6 +1428,37 @@ describe("the process block", () => {
       "Lo que falta después de tu parte de pago va a crédito: +Autos con BNA, prendario o una combinación. Te mostramos la cuota antes de firmar, no después.",
       "Verificación del automotor, informe de dominio y revisión mecánica al día. La transferencia la coordinamos nosotros: te vas con el auto y con los papeles.",
     ]);
+
+    for (const step of steps) {
+      expect(step.querySelector("h3")?.className).toContain("text-heading");
+      expect(step.querySelector("p")?.className).toContain("text-body");
+      expect(step.querySelector("span")).toBeNull();
+    }
+
+    expect(section.innerHTML).not.toMatch(/Paso\s*\d/);
+    expect(section.innerHTML).not.toMatch(/>0\d</);
+  });
+
+  it("wipes each passage in with a reveal that carries its reduced-motion fallback", async () => {
+    await renderLanding();
+
+    const section = howItWorksSection();
+    const steps = within(section).getAllByRole("listitem");
+    const reveals = [...section.querySelectorAll('[data-slot="reveal"]')];
+
+    expect(reveals).toHaveLength(3);
+
+    for (const [index, step] of steps.entries()) {
+      const reveal = step.querySelector(
+        '[data-slot="reveal"]',
+      ) as HTMLElement | null;
+
+      expect(reveal).not.toBeNull();
+      expect(reveal?.contains(step.querySelector("h3"))).toBe(true);
+      expect(reveal?.className).toContain("motion-reduce:transition-none");
+      expect(reveal?.style.transitionDelay).toBe(`${index * 70}ms`);
+      expect(reveal?.style.clipPath).toBe("");
+    }
   });
 
   it("ledgers the four payment routes with what each one asks for", async () => {
@@ -1486,11 +1519,17 @@ describe("the process block", () => {
     expect(
       within(section).queryAllByRole("heading", { level: 1 }),
     ).toHaveLength(0);
-    expect(section.querySelector('[data-slot="container"]')).not.toBeNull();
-    expect(
-      section.querySelector('[data-slot="section-intro"]')?.firstElementChild
-        ?.firstElementChild,
-    ).toBe(heading);
+
+    const container = section.querySelector('[data-slot="container"]');
+
+    expect(container).not.toBeNull();
+    expect(container?.contains(heading)).toBe(true);
+    expect(within(section).getAllByRole("heading", { level: 2 })).toHaveLength(
+      1,
+    );
+    expect(within(section).getAllByRole("heading", { level: 3 })).toHaveLength(
+      4,
+    );
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
@@ -1523,6 +1562,95 @@ describe("the process block", () => {
 
     expect(handwritten).toHaveLength(0);
   });
+
+  it("carries no monospace, tracked caps, rule, box, corner or shadow in either paper section", async () => {
+    await renderLanding();
+
+    const devices = [
+      "font-mono",
+      "uppercase",
+      "tracking-[",
+      "border",
+      "rounded",
+      "shadow",
+      "divide-",
+      "list-decimal",
+    ];
+
+    for (const section of [howItWorksSection(), zeroKmSection()]) {
+      for (const device of devices) {
+        expect(section.innerHTML, `${section.id}: ${device}`).not.toContain(
+          device,
+        );
+      }
+    }
+  });
+});
+
+describe("the zero-kilometre band", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
+    state.getPublicCarsList.mockResolvedValue(ZERO_KM);
+    state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
+    state.getPublicCarsCount.mockImplementation(countByFilters);
+  });
+
+  it("keeps its heading, its copy and the one way to the filter", async () => {
+    await renderLanding();
+
+    const band = zeroKmSection();
+    const heading = within(band).getByRole("heading", { level: 2 });
+
+    expect(band.id).toBe("cero-km");
+    expect(heading.textContent).toBe("¿Buscás 0 km?");
+    expect(band.getAttribute("aria-labelledby")).toBe(heading.id);
+    expect(
+      within(band).getByText(
+        "Los 0 km del catálogo, con precio y forma de pago a la vista.",
+      ),
+    ).toBeTruthy();
+
+    const links = within(band).getAllByRole("link");
+
+    expect(links).toHaveLength(1);
+    expect(links[0].getAttribute("href")).toBe("/catalogo?maxKm=0");
+    expect(links[0].textContent).toBe("Ver los 0 km");
+    expect(within(band).queryAllByRole("listitem")).toHaveLength(0);
+  });
+
+  it("prints the zero-kilometre count the database returned, not the stock total", async () => {
+    await renderLanding();
+
+    const figure = zeroKmSection().querySelector(
+      '[data-slot="zero-km-figure"]',
+    );
+
+    expect(state.getPublicCarsCount).toHaveBeenCalledWith({ maxKm: 0 });
+    expect(figure?.textContent).toBe("Hoy hay 3 unidades 0 km publicadas.");
+  });
+
+  it("says one unit in the singular", async () => {
+    state.getPublicCarsCount.mockResolvedValue(1);
+
+    await renderLanding();
+
+    expect(
+      zeroKmSection().querySelector('[data-slot="zero-km-figure"]')
+        ?.textContent,
+    ).toBe("Hoy hay 1 unidad 0 km publicada.");
+  });
+
+  it("says none when the catalogue has no zero-kilometre unit", async () => {
+    state.getPublicCarsCount.mockResolvedValue(0);
+
+    await renderLanding();
+
+    expect(
+      zeroKmSection().querySelector('[data-slot="zero-km-figure"]')
+        ?.textContent,
+    ).toBe("Hoy no hay ninguna unidad 0 km publicada.");
+  });
 });
 
 describe("the reviews section", () => {
@@ -1531,7 +1659,7 @@ describe("the reviews section", () => {
     state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
     state.getPublicCarsList.mockResolvedValue(ZERO_KM);
     state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
-    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
+    state.getPublicCarsCount.mockImplementation(countByFilters);
   });
 
   it("is a section named by its own h2, inside the shared container", async () => {
@@ -1695,7 +1823,7 @@ describe("the reels section", () => {
     state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
     state.getPublicCarsList.mockResolvedValue(ZERO_KM);
     state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
-    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
+    state.getPublicCarsCount.mockImplementation(countByFilters);
   });
 
   it("is a section named by its own h2, inside the shared container", async () => {
@@ -1797,7 +1925,7 @@ describe("the location section", () => {
     );
     state.getPublicCarsList.mockResolvedValue(ZERO_KM);
     state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
-    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
+    state.getPublicCarsCount.mockImplementation(countByFilters);
   });
 
   it("is a section named by its own h2, inside the shared container", async () => {
@@ -2008,7 +2136,7 @@ describe("the networks band", () => {
     );
     state.getPublicCarsList.mockResolvedValue(ZERO_KM);
     state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
-    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
+    state.getPublicCarsCount.mockImplementation(countByFilters);
   });
 
   it("is a section named by its own h2, inside the shared container", async () => {
@@ -2119,7 +2247,7 @@ describe("the frequently asked questions", () => {
     );
     state.getPublicCarsList.mockResolvedValue(ZERO_KM);
     state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
-    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
+    state.getPublicCarsCount.mockImplementation(countByFilters);
   });
 
   it("is a section named by its own h2, inside the shared container", async () => {
