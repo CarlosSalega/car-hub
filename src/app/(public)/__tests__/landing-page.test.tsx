@@ -7,6 +7,13 @@ const state = vi.hoisted(() => ({
   getPublicLatestCars: vi.fn(async (): Promise<unknown[]> => []),
   getPublicCarsList: vi.fn(async (): Promise<unknown[]> => []),
   getPublicCarsCount: vi.fn(async (): Promise<number> => 0),
+  getPublicStockFloor: vi.fn(
+    async (): Promise<{
+      count: number;
+      lowestPrice: number | null;
+      currency: string | null;
+    }> => ({ count: 0, lowestPrice: null, currency: null }),
+  ),
   getPublishedReviews: vi.fn(async (): Promise<PublicReview[]> => []),
   getPublishedReviewSummary: vi.fn(
     async (): Promise<PublishedReviewSummary | null> => null,
@@ -19,6 +26,7 @@ vi.mock("@/lib/queries/cars", () => ({
   getPublicLatestCars: state.getPublicLatestCars,
   getPublicCarsList: state.getPublicCarsList,
   getPublicCarsCount: state.getPublicCarsCount,
+  getPublicStockFloor: state.getPublicStockFloor,
 }));
 vi.mock("@/lib/queries/brands", () => ({
   getStockBrands: state.getStockBrands,
@@ -328,6 +336,11 @@ describe("the landing at /", () => {
     state.getPublicCarsList.mockResolvedValue(ZERO_KM);
     state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
     state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
+    state.getPublicStockFloor.mockResolvedValue({
+      count: STOCK_POOL.length,
+      lowestPrice: 38000000,
+      currency: "ARS",
+    });
   });
 
   it("renders the header, the page's blocks and the footer, in that order", async () => {
@@ -451,13 +464,8 @@ describe("the landing at /", () => {
   it("reads its inventory inside the site the URL names", async () => {
     await renderLanding();
 
-    expect(state.getPublicCarsList).toHaveBeenCalledWith(
-      { sort: "km-asc" },
-      0,
-      12,
-    );
     expect(state.getPublicLatestCars).toHaveBeenCalledWith(12);
-    expect(state.getPublicCarsCount).toHaveBeenCalledWith({});
+    expect(state.getPublicStockFloor).toHaveBeenCalledWith();
   });
 
   it("reads the site's testimonials, with no scope to resolve", async () => {
@@ -543,7 +551,6 @@ describe("the landing at /", () => {
 
     await expect(renderLanding()).rejects.toThrow("No hay ningún sitio");
 
-    expect(state.getPublicCarsList).not.toHaveBeenCalled();
     expect(state.getPublicLatestCars).not.toHaveBeenCalled();
   });
 
@@ -663,112 +670,151 @@ describe("the showroom header", () => {
   });
 });
 
-/**
- * The hero slice: one invitation, one `h1` (S9), and the cheapest `0 km` unit's
- * photograph beside it.
- */
 describe("the hero", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
-    state.getPublicCarsList.mockResolvedValue(ZERO_KM);
     state.getPublicLatestCars.mockResolvedValue(newestFirst(ZERO_KM));
-    state.getPublicCarsCount.mockResolvedValue(18);
+    state.getPublicStockFloor.mockResolvedValue({
+      count: 18,
+      lowestPrice: 62000000,
+      currency: "ARS",
+    });
   });
 
-  it("owns the page's only h1, and its section is named by it", async () => {
+  it("is the title page: one h1 on the page, and its section is named by it", async () => {
     await renderLanding();
 
     const headings = screen.getAllByRole("heading", { level: 1 });
+
     expect(headings).toHaveLength(1);
-    expect(headings[0].textContent).toBe("Encontrá tu próximo auto");
+    expect(headings[0].textContent).toBe("El precio final, a la vista.");
     expect(headings[0].id).toBeTruthy();
-
-    // S9: the section is named by its own title, not by an unlabelled landmark.
     expect(heroSection().getAttribute("aria-labelledby")).toBe(headings[0].id);
-
-    const intro = heroSection().querySelector('[data-slot="section-intro"]');
-    expect(intro?.firstElementChild?.firstElementChild).toBe(headings[0]);
   });
 
-  it("invites the visitor into the catalogue and counts the stock it read", async () => {
+  it("sets the headline at the display step, and nothing else on the page at that size", async () => {
+    const { container } = await renderLanding();
+
+    const heading = screen.getByRole("heading", { level: 1 });
+    const classes = heading.className.split(/\s+/);
+
+    expect(classes).toContain("text-display");
+    expect(classes.filter((name) => name.startsWith("text-["))).toEqual([]);
+    expect(classes.filter((name) => /^(tracking|leading)-/.test(name))).toEqual(
+      [],
+    );
+    expect(container.querySelectorAll(".text-display")).toHaveLength(1);
+  });
+
+  it("prints the sentence at the lead step, with the site's own locality", async () => {
     await renderLanding();
 
-    const hero = heroSection();
-    const action = within(hero).getByRole("link", { name: "Ver los autos" });
-    expect(action.getAttribute("href")).toBe("/catalogo");
+    const sentence = within(heroSection()).getByText(/^Un salón en Santa Fe:/);
+    const classes = sentence.className.split(/\s+/);
 
+    expect(sentence.tagName).toBe("P");
+    expect(sentence.textContent).toBe(
+      "Un salón en Santa Fe: cada unidad publicada con su precio y su forma de pago. La permuta, la financiación y los papeles los resolvemos nosotros.",
+    );
+    expect(classes).toContain("text-lead");
+    expect(classes.filter((name) => name.startsWith("text-["))).toEqual([]);
+    expect(classes.filter((name) => /^(tracking|leading)-/.test(name))).toEqual(
+      [],
+    );
+  });
+
+  it("offers one flat action into the catalogue, with no icon on the label", async () => {
+    await renderLanding();
+
+    const links = within(heroSection()).getAllByRole("link");
+
+    expect(links).toHaveLength(1);
+    expect(links[0].textContent).toBe("Ver el stock");
+    expect(links[0].getAttribute("href")).toBe("/catalogo");
+    expect(links[0].querySelector("svg, img")).toBeNull();
+  });
+
+  it("closes on the imprint row, with the address, the hours and the published count", async () => {
+    await renderLanding();
+
+    const imprint = heroSection().querySelector('[data-slot="hero-imprint"]');
+
+    expect(imprint).not.toBeNull();
     expect(
-      within(hero).getByText(
-        "18 unidades publicadas: precio final y forma de pago a la vista.",
-      ),
-    ).toBeTruthy();
-  });
-
-  it("prints the photograph and the caption of the cheapest 0 km unit", async () => {
-    await renderLanding();
-
-    const hero = heroSection();
-
-    expect(
-      within(hero).getByRole("img", { name: "Volkswagen Taos 2025" }),
-    ).toBeTruthy();
-  });
-
-  it("turns the three dots into controls that swap the photo and its caption", async () => {
-    const user = userEvent.setup();
-    await renderLanding();
-
-    const hero = heroSection();
-    const dots = within(hero).getAllByRole("button");
-
-    expect(dots).toHaveLength(3);
-    expect(dots.map((dot) => dot.getAttribute("aria-pressed"))).toEqual([
-      "true",
-      "false",
-      "false",
+      [...(imprint?.children ?? [])].map((block) => block.textContent),
+    ).toEqual([
+      "San Martín 100, Santa Fe",
+      "Lun a Vie 9–18 hs",
+      "18 unidades publicadas",
     ]);
-
-    await user.click(dots[1]);
-
-    expect(dots.map((dot) => dot.getAttribute("aria-pressed"))).toEqual([
-      "false",
-      "true",
-      "false",
-    ]);
-    expect(
-      within(hero).getByRole("img", { name: "Chevrolet Tracker 2025" }),
-    ).toBeTruthy();
-
-    dots[2].focus();
-    await user.keyboard("{Enter}");
-
-    expect(dots[2].getAttribute("aria-pressed")).toBe("true");
-    expect(
-      within(hero).getByRole("img", { name: "Volkswagen Amarok 2025" }),
-    ).toBeTruthy();
+    expect(imprint?.className).toContain("text-fine");
+    expect(imprint?.textContent).not.toMatch(/[·•|:]/);
   });
 
-  it("keeps its invitation when the site has published no car", async () => {
-    state.getPublicCarsList.mockResolvedValue([]);
+  it("sets the imprint beside the headline, in the block's right column", async () => {
+    await renderLanding();
+
+    const hero = heroSection();
+    const imprint = hero.querySelector('[data-slot="hero-imprint"]');
+    const grid = imprint?.closest(".grid");
+
+    expect(grid).not.toBeNull();
+    expect(imprint?.className).toContain("lg:col-start-10");
+    expect(imprint?.className).toContain("lg:row-start-1");
+
+    const classes = hero.className.split(/\s+/);
+    expect(classes).toContain("bg-paper");
+    expect(classes.filter((name) => /^border(-|$)/.test(name))).toEqual([]);
+    expect(classes.filter((name) => /^shadow/.test(name))).toEqual([]);
+  });
+
+  it("puts no photograph above the fold", async () => {
+    await renderLanding();
+
+    expect(
+      heroSection().querySelectorAll("img, picture, video, figure"),
+    ).toHaveLength(0);
+  });
+
+  it("keeps to type on paper: no monospace, no upper-case label, no centred copy", async () => {
+    await renderLanding();
+
+    const hero = heroSection().innerHTML;
+
+    expect(hero).not.toContain("font-mono");
+    expect(hero).not.toContain("uppercase");
+    expect(hero).not.toContain("text-center");
+  });
+
+  it("says one unit, in the singular, when the site has published just one", async () => {
+    state.getPublicStockFloor.mockResolvedValue({
+      count: 1,
+      lowestPrice: 62000000,
+      currency: "ARS",
+    });
+
+    await renderLanding();
+
+    expect(within(heroSection()).getByText("1 unidad publicada")).toBeTruthy();
+  });
+
+  it("keeps its action, and counts none, when the site has published no car", async () => {
     state.getPublicLatestCars.mockResolvedValue([]);
-    state.getPublicCarsCount.mockResolvedValue(0);
+    state.getPublicStockFloor.mockResolvedValue({
+      count: 0,
+      lowestPrice: null,
+      currency: null,
+    });
 
     await renderLanding();
 
     const hero = heroSection();
 
     expect(
-      within(hero).getByRole("link", { name: "Ver los autos" }),
+      within(hero).getByRole("link", { name: "Ver el stock" }),
     ).toBeTruthy();
-    expect(
-      within(hero).getByText(
-        "Estamos cargando el stock. Escribinos y te avisamos cuando entre el próximo auto.",
-      ),
-    ).toBeTruthy();
-
-    expect(within(hero).queryAllByRole("button")).toHaveLength(0);
-    expect(within(hero).queryByRole("img")).toBeNull();
+    expect(within(hero).getByText("0 unidades publicadas")).toBeTruthy();
   });
 });
 
@@ -779,15 +825,37 @@ describe("the latest arrivals", () => {
     state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
     state.getPublicCarsList.mockResolvedValue(ZERO_KM);
     state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
-    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
+    state.getPublicStockFloor.mockResolvedValue({
+      count: STOCK_POOL.length,
+      lowestPrice: 38000000,
+      currency: "ARS",
+    });
   });
+
+  function arrivals(): HTMLElement {
+    return arrivalsSection();
+  }
+
+  function spreads(): HTMLElement[] {
+    return [
+      ...arrivals().querySelectorAll<HTMLElement>('[data-slot="arrival"]'),
+    ];
+  }
 
   it("prints the six most recent available units, in the read's order", async () => {
     await renderLanding();
 
-    const rows = within(arrivalsSection()).getAllByRole("listitem");
+    const rows = spreads();
 
     expect(rows).toHaveLength(6);
+    expect(rows.map((row) => row.querySelector("h3")?.textContent)).toEqual([
+      "Volkswagen Amarok 2025",
+      "Chevrolet Tracker 2025",
+      "Volkswagen Taos 2025",
+      "Toyota Hilux 2022",
+      "Toyota Corolla Cross 2023",
+      "Ford Ranger 2021",
+    ]);
     expect(
       rows.map((row) => row.querySelector("a")?.getAttribute("href")),
     ).toEqual([
@@ -803,81 +871,117 @@ describe("the latest arrivals", () => {
   it("leaves out a reserved or a sold unit", async () => {
     await renderLanding();
 
-    const arrivals = within(arrivalsSection());
+    const list = within(arrivals());
 
-    expect(arrivals.queryByText("Fiat Cronos 2022")).toBeNull();
-    expect(arrivals.queryByText("Peugeot 208 2021")).toBeNull();
+    expect(list.queryByText("Fiat Cronos 2022")).toBeNull();
+    expect(list.queryByText("Peugeot 208 2021")).toBeNull();
   });
 
-  it("names the catalogue action and how many units are left", async () => {
+  it("states the stock's own count and lowest price above the list", async () => {
     await renderLanding();
 
-    const arrivals = arrivalsSection();
-    const heading = within(arrivals).getByRole("heading", {
-      level: 2,
-      name: "Recién llegados al salón",
-    });
+    const section = arrivals();
+    const figures = section.querySelector('[data-slot="stock-figures"]');
+    const list = section.querySelector('[data-slot="arrivals-list"]');
 
-    expect(arrivals.getAttribute("aria-labelledby")).toBe(heading.id);
-
+    expect(within(section).getByText("9 unidades publicadas")).toBeTruthy();
     expect(
-      arrivals.querySelector('[data-slot="section-intro"]')?.firstElementChild
-        ?.firstElementChild,
-    ).toBe(heading);
-
+      figures?.querySelector('[data-slot="stock-count"]')?.textContent,
+    ).toBe("9 unidades publicadas");
     expect(
-      within(arrivals).getByText(
-        "Estas son las 6 más recientes. En el catálogo está el stock completo, con filtros por marca, año y precio.",
-      ),
-    ).toBeTruthy();
-
-    const action = within(arrivals).getByRole("link", {
-      name: "Ver todo el stock",
-    });
-    expect(action.getAttribute("href")).toBe("/catalogo");
-
-    const track = arrivals.querySelector("ul");
-    expect(track?.compareDocumentPosition(action)).toBe(
+      figures?.querySelector('[data-slot="stock-price"]')?.textContent,
+    ).toBe(formatPrice(38000000, "ARS"));
+    expect(figures?.compareDocumentPosition(list as Node)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
   });
 
-  it("says so when the catalogue holds nothing else", async () => {
-    state.getPublicCarsCount.mockResolvedValue(6);
-
+  it("prints each unit's title, its year, kilometres and fuel, and its price", async () => {
     await renderLanding();
 
+    const [amarok] = spreads();
+
+    expect(within(amarok).getByText("2025, 0 km, Nafta.")).toBeTruthy();
     expect(
-      within(arrivalsSection()).getByText(
-        "Estas son todas las unidades publicadas.",
-      ),
-    ).toBeTruthy();
+      amarok.querySelector('[data-slot="arrival-price"]')?.textContent,
+    ).toBe(formatPrice(62000000, "ARS"));
   });
 
-  it("prints each card's own year, fuel, kilometres and published price", async () => {
+  it("is a spread, not a card grid: no card, border, radius, shadow or tint", async () => {
     await renderLanding();
 
-    const [amarok] = within(arrivalsSection()).getAllByRole("listitem");
-
-    expect(within(amarok).getByText("2025 · Nafta · 0 km")).toBeTruthy();
-    expect(
-      within(amarok).getByText(
-        formatPrice(62000000, "ARS").replace(/\s+/g, " "),
+    const section = arrivals();
+    const boxed = [...section.querySelectorAll("*")].filter((element) =>
+      /(^|\s)(border-|rounded-|shadow-|bg-[a-z])/.test(
+        element.getAttribute("class") ?? "",
       ),
-    ).toBeTruthy();
+    );
+
+    expect(boxed).toHaveLength(0);
+    expect(section.querySelector("article")).toBeNull();
+    expect(section.querySelector("ul")?.className).not.toContain("grid");
+    expect(section.innerHTML).not.toContain("font-mono");
+    expect(section.innerHTML).not.toContain("uppercase");
   });
 
-  it("renders nothing, and no dead anchor, when the inventory is empty", async () => {
+  it("moves each photograph inside its own column, inside a bounded travel", async () => {
+    await renderLanding();
+
+    for (const row of spreads()) {
+      const frames = row.querySelectorAll('[data-slot="parallax"]');
+
+      expect(frames).toHaveLength(1);
+
+      const frame = frames[0] as HTMLElement;
+      const travel = Number(frame.dataset.travel);
+
+      expect(frame.className).toContain("aspect-4/3");
+      expect(travel).toBeGreaterThan(0);
+      expect(travel).toBeLessThan(200);
+      expect(frame.querySelector("img")?.className).toContain("object-cover");
+    }
+  });
+
+  it("offers one action to the whole catalogue, below the list", async () => {
+    await renderLanding();
+
+    const section = arrivals();
+    const actions = section.querySelectorAll('[data-slot="arrivals-action"]');
+
+    expect(actions).toHaveLength(1);
+
+    const links = within(actions[0] as HTMLElement).getAllByRole("link");
+
+    expect(links).toHaveLength(1);
+    expect(links[0].textContent).toBe("Ver todo el stock");
+    expect(links[0].getAttribute("href")).toBe("/catalogo");
+    expect(
+      (actions[0] as HTMLElement).compareDocumentPosition(
+        section.querySelector('[data-slot="arrivals-list"]') as Node,
+      ),
+    ).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+  });
+
+  it("states the count and no price when the stock is empty, and keeps the anchor", async () => {
     state.getPublicCarsList.mockResolvedValue([]);
     state.getPublicLatestCars.mockResolvedValue([]);
-    state.getPublicCarsCount.mockResolvedValue(0);
+    state.getPublicStockFloor.mockResolvedValue({
+      count: 0,
+      lowestPrice: null,
+      currency: null,
+    });
 
     const { container } = await renderLanding();
+    const section = arrivals();
 
+    expect(container.querySelector("#ingresos")).toBe(section);
+    expect(within(section).getByText("0 unidades publicadas")).toBeTruthy();
+    expect(section.querySelector('[data-slot="stock-price"]')).toBeNull();
+    expect(section.querySelector('[data-slot="arrivals-list"]')).toBeNull();
+    expect(within(section).queryAllByRole("listitem")).toHaveLength(0);
     expect(
-      screen.queryByRole("region", { name: "Recién llegados al salón" }),
-    ).toBeNull();
-    expect(container.querySelector("#ingresos")).toBeNull();
+      within(section).getByRole("link", { name: "Ver todo el stock" }),
+    ).toBeTruthy();
   });
 });
 
@@ -905,21 +1009,6 @@ describe("the landing when the data cache answers JSON", () => {
 
     expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
     expect(within(arrivalsSection()).getAllByRole("listitem")).toHaveLength(6);
-  });
-
-  it("keeps the featured window deterministic when the cached rows carry string dates", async () => {
-    state.getPublicCarsList.mockResolvedValue(
-      JSON.parse(JSON.stringify([ZERO_KM[1]])),
-    );
-    state.getPublicLatestCars.mockResolvedValue(
-      JSON.parse(JSON.stringify(newestFirst(STOCK_POOL))),
-    );
-
-    await renderLanding();
-
-    expect(
-      within(heroSection()).getByRole("img", { name: "Volkswagen Taos 2025" }),
-    ).toBeTruthy();
   });
 });
 

@@ -5,7 +5,6 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { LatestArrivals } from "../LatestArrivals";
-import { ShowroomHero } from "../ShowroomHero";
 import { SectionIntro } from "../ui/SectionIntro";
 
 /**
@@ -49,57 +48,15 @@ describe("the document cannot scroll sideways", () => {
   });
 });
 
-describe("the hero reserves its photograph's box", () => {
-  function renderHero() {
-    return render(
-      <ShowroomHero
-        cars={[{ id: car.id, title: car.title, imageKey: car.images[0] }]}
-        totalCars={18}
-      />,
-    );
-  }
-
-  it("loads the largest image first, and never lazily", () => {
-    const { container } = renderHero();
-    const image = container.querySelector("figure img");
-
-    // The LCP candidate is eager and high priority: `lazy` here is a contradiction.
-    expect(image?.getAttribute("loading")).toBe("eager");
-    expect(image?.getAttribute("fetchpriority")).toBe("high");
-    expect(image?.getAttribute("decoding")).toBe("async");
-  });
-
-  it("reserves the plate with an aspect ratio and intrinsic dimensions", () => {
-    const { container } = renderHero();
-    const image = container.querySelector("figure img");
-    const plate = image?.closest("div.bg-muted");
-
-    // The attributes give the ratio before CSS applies; the box holds the height
-    // even when the request fails.
-    expect(image?.getAttribute("width")).toBe("800");
-    expect(image?.getAttribute("height")).toBe("500");
-    expect(plate?.className).toContain("aspect-4/3");
-    expect(plate?.className).toContain("sm:aspect-16/10");
-  });
-
-  it("lets both columns shrink below their content instead of widening the grid", () => {
-    const { container } = renderHero();
-    const grid = container.querySelector(
-      "section > [data-slot='container'] > div",
-    );
-    const [text, figure] = [...(grid?.children ?? [])];
-
-    // Without `min-w-0`, a grid item's min-content size (the scaled headline, the
-    // `nowrap` legend) sizes the track instead of being contained by it.
-    expect(text?.className).toContain("min-w-0");
-    expect(figure?.className).toContain("min-w-0");
-  });
-});
-
-describe("the arrivals reserve their thumbnails' boxes", () => {
+describe("the arrivals reserve their photographs' boxes", () => {
   function renderArrivals() {
     return render(
-      <LatestArrivals cars={[car, { ...car, id: "car-2" }]} totalCars={18} />,
+      <LatestArrivals
+        cars={[car, { ...car, id: "car-2" }]}
+        count={18}
+        lowestPrice={38000000}
+        currency="ARS"
+      />,
     );
   }
 
@@ -117,13 +74,35 @@ describe("the arrivals reserve their thumbnails' boxes", () => {
     }
   });
 
-  it("gives every slide a card of its own before the image arrives", () => {
+  it("reserves every photograph's ratio before the image arrives", () => {
     const { container } = renderArrivals();
-    const cards = [...container.querySelectorAll("#ingresos li article")];
+    const frames = [
+      ...container.querySelectorAll('#ingresos [data-slot="parallax"]'),
+    ];
 
-    expect(cards).toHaveLength(2);
-    for (const card of cards) {
-      expect(card.className).toContain("aspect-4/3");
+    expect(frames).toHaveLength(2);
+    for (const frame of frames) {
+      expect(frame.className).toContain("aspect-4/3");
+      expect(frame.querySelector("div > img")).not.toBeNull();
+    }
+  });
+
+  it("keeps the text inside its track, with a target a thumb can hit", () => {
+    const { container } = renderArrivals();
+    const blocks = [
+      ...container.querySelectorAll('#ingresos [data-slot="arrival-text"]'),
+    ];
+
+    expect(blocks).toHaveLength(2);
+    for (const block of blocks) {
+      expect(block.className).toContain("min-w-0");
+    }
+
+    const links = [...container.querySelectorAll("#ingresos li a")];
+
+    for (const link of links) {
+      expect(link.className).toContain("wrap-anywhere");
+      expect(link.className).toContain("min-h-9");
     }
   });
 });

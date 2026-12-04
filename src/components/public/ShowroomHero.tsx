@@ -1,116 +1,67 @@
-"use client";
-
 import Link from "next/link";
-import { useState } from "react";
 
-import { CarImage } from "@/components/cars/car-image";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import type { SiteDefinition } from "@/site/contract";
 import { sitePath } from "@/site/paths";
 
 import { Container } from "./ui/Container";
-import { SectionIntro } from "./ui/SectionIntro";
-
-/** The hero: the invitation, and the featured unit that answers it. */
-
-export interface ShowroomHeroCar {
-  id: string;
-  title: string;
-  imageKey: string | null;
-}
 
 interface ShowroomHeroProps {
-  cars: ShowroomHeroCar[];
+  site: SiteDefinition;
   totalCars: number;
 }
 
-export function ShowroomHero({ cars, totalCars }: ShowroomHeroProps) {
-  const [active, setActive] = useState(0);
-  const current = cars[active] ?? cars[0];
-
-  const description =
-    totalCars === 0
-      ? "Estamos cargando el stock. Escribinos y te avisamos cuando entre el próximo auto."
-      : `${totalCars} ${
-          totalCars === 1 ? "unidad publicada" : "unidades publicadas"
-        }: precio final y forma de pago a la vista.`;
+export function ShowroomHero({ site, totalCars }: ShowroomHeroProps) {
+  const { address, hoursDisplay } = site.identity;
 
   return (
-    <section
-      aria-labelledby="hero-title"
-      className="bg-card border-border border-b"
-    >
-      <Container>
-        <div className="grid gap-[32px] pt-8 pb-10 sm:gap-[40px] sm:pt-12 sm:pb-14 lg:grid-cols-12 lg:items-center lg:gap-[64px] lg:pt-16 lg:pb-20">
-          {/* `min-w-0` keeps both tracks inside the viewport when the reader's
-              text is scaled: a grid item's minimum is its min-content size. */}
-          <div className="min-w-0 lg:col-span-5">
-            <SectionIntro
-              id="hero-title"
-              titleAs="h1"
-              title="Encontrá tu próximo auto"
-              description={description}
-              // A link wearing `buttonVariants`, never `Button render={<Link/>}`: Base
-              // UI's non-native button stamps `role="button"` on a navigating anchor.
-              action={
-                <Link
-                  href={sitePath("/catalogo")}
-                  className={buttonVariants({ size: "lg" })}
-                >
-                  Ver los autos
-                </Link>
-              }
-            />
-          </div>
+    <section aria-labelledby="hero-title" className="bg-paper">
+      <Container className="min-h-[calc(100svh-7.5rem)] pt-12 pb-8 sm:pt-16 sm:pb-10">
+        <div className="grid grid-cols-12 gap-y-0">
+          <h1
+            id="hero-title"
+            className="text-display col-span-12 text-balance lg:col-span-8"
+          >
+            El precio final, a la vista.
+          </h1>
 
-          <figure className="min-w-0 lg:col-span-7">
-            <div className="bg-muted relative aspect-4/3 overflow-hidden rounded-xl sm:aspect-16/10">
-              <CarImage
-                imageKey={current?.imageKey ?? null}
-                alt={current?.title ?? ""}
-                variant="detail"
-                priority
-                skipSkeleton
-                sizes="(max-width: 1024px) 100vw, 58vw"
-                className="absolute inset-0 size-full"
-              />
-            </div>
+          <p className="text-lead col-span-12 mt-8 text-pretty lg:col-span-6 lg:col-start-1 lg:mt-12">
+            Un salón en {address.locality}: cada unidad publicada con su precio
+            y su forma de pago. La permuta, la financiación y los papeles los
+            resolvemos nosotros.
+          </p>
 
-            {current ? (
-              // `aria-hidden` because the photograph's `alt` already names the unit.
-              <figcaption className="mt-2 flex items-center justify-between gap-4">
-                <p aria-hidden="true" className="min-w-0 truncate text-sm">
-                  {current.title}
-                </p>
+          <Link
+            href={sitePath("/catalogo")}
+            className={cn(
+              buttonVariants({ size: "lg" }),
+              "col-span-12 mt-10 w-fit lg:col-start-1 lg:mt-12",
+            )}
+          >
+            Ver el stock
+          </Link>
 
-                {cars.length > 1 ? (
-                  <div
-                    role="group"
-                    aria-label="Los 0 km destacados"
-                    className="-my-2 -mr-2.5 flex shrink-0 items-center"
-                  >
-                    {cars.map((car, index) => (
-                      <button
-                        key={car.id}
-                        type="button"
-                        aria-pressed={index === active}
-                        aria-label={car.title}
-                        onClick={() => setActive(index)}
-                        className="focus-visible:ring-ring grid size-10 cursor-pointer place-items-center rounded-md outline-none focus-visible:ring-2"
-                      >
-                        <span
-                          className={cn(
-                            "block h-0.5 w-5 rounded-full transition-colors",
-                            index === active ? "bg-foreground" : "bg-border",
-                          )}
-                        />
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </figcaption>
+          <div
+            data-slot="hero-imprint"
+            className="text-fine col-span-12 mt-12 flex flex-wrap items-start gap-x-12 gap-y-2 lg:col-span-3 lg:col-start-10 lg:row-start-1 lg:mt-2 lg:flex-col lg:gap-x-0 lg:gap-y-3"
+          >
+            {address.display ? <p>{address.display}</p> : null}
+
+            {hoursDisplay.length > 0 ? (
+              <div>
+                {hoursDisplay.map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+              </div>
             ) : null}
-          </figure>
+
+            <p>
+              {totalCars === 1
+                ? "1 unidad publicada"
+                : `${totalCars} unidades publicadas`}
+            </p>
+          </div>
         </div>
       </Container>
     </section>

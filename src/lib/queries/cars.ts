@@ -197,6 +197,32 @@ export async function getPublicLatestCars(take: number) {
   )(take);
 }
 
+export async function getPublicStockFloor() {
+  return unstable_cache(
+    async () =>
+      prismaSafe(async () => {
+        const where = buildWhere({});
+
+        const [count, lowest] = await Promise.all([
+          prisma.car.count({ where }),
+          prisma.car.findFirst({
+            where,
+            orderBy: [{ price: "asc" }, { createdAt: "desc" }],
+            select: { price: true, currency: true },
+          }),
+        ]);
+
+        return {
+          count,
+          lowestPrice: lowest?.price ?? null,
+          currency: lowest?.currency ?? null,
+        };
+      }),
+    [CACHE_TAGS.CARS, "stock-floor"],
+    { tags: [CACHE_TAGS.CARS], revalidate: CACHE_REVALIDATE.CARS_LIST },
+  )();
+}
+
 /**
  * The single source of truth for the admin car listing. The query below spreads
  * this object, and `CarListItem` in `src/types/cars.ts` is derived from it with

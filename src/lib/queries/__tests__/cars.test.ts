@@ -53,6 +53,7 @@ import {
   getPublicCarsCount,
   getPublicCarsList,
   getPublicLatestCars,
+  getPublicStockFloor,
 } from "@/lib/queries/cars";
 
 const publicWhere = {
@@ -266,6 +267,44 @@ describe("public car queries", () => {
 
     expect(first).toContain("latest-cars");
     expect(lastCacheKey()).not.toEqual(first);
+  });
+
+  it("reads the stock's floor with the catalogue's visibility rule", async () => {
+    carMocks.count.mockResolvedValue(7);
+    carMocks.findFirst.mockResolvedValue({ price: 24000000, currency: "ARS" });
+
+    await expect(getPublicStockFloor()).resolves.toEqual({
+      count: 7,
+      lowestPrice: 24000000,
+      currency: "ARS",
+    });
+
+    expect(carMocks.count).toHaveBeenCalledWith({ where: publicWhere });
+    expect(carMocks.findFirst).toHaveBeenCalledWith({
+      where: publicWhere,
+      orderBy: [{ price: "asc" }, { createdAt: "desc" }],
+      select: { price: true, currency: true },
+    });
+  });
+
+  it("returns no price when the stock is empty", async () => {
+    carMocks.count.mockResolvedValue(0);
+    carMocks.findFirst.mockResolvedValue(null);
+
+    await expect(getPublicStockFloor()).resolves.toEqual({
+      count: 0,
+      lowestPrice: null,
+      currency: null,
+    });
+  });
+
+  it("keys the stock-floor cache by its own key", async () => {
+    carMocks.count.mockResolvedValue(0);
+    carMocks.findFirst.mockResolvedValue(null);
+
+    await getPublicStockFloor();
+
+    expect(lastCacheKey()).toContain("stock-floor");
   });
 
   it("queries every published car's slug, for the sitemap", async () => {

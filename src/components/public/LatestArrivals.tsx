@@ -1,128 +1,124 @@
-"use client";
-
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import type { Car } from "@generated/prisma/client";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
 
-import { CarCard } from "@/components/cars/car-card";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { CarImage } from "@/components/cars";
+import { fuelLabels } from "@/lib/constants";
+import { formatKm, formatPrice, safeJsonParse } from "@/lib/utils";
 import { sitePath } from "@/site/paths";
 
+import { ParallaxPlate } from "./ParallaxPlate";
+import { StockFigures } from "./StockFigures";
 import { Container } from "./ui/Container";
-import { SectionIntro } from "./ui/SectionIntro";
 
-type Arrival = Parameters<typeof CarCard>[0]["car"];
+type Arrival = Pick<
+  Car,
+  | "id"
+  | "slug"
+  | "title"
+  | "year"
+  | "kilometers"
+  | "fuelType"
+  | "price"
+  | "currency"
+  | "images"
+>;
 
 interface LatestArrivalsProps {
   cars: Arrival[];
-  totalCars: number;
+  count: number;
+  lowestPrice: number | null;
+  currency: string | null;
 }
 
-const PAGE_FRACTION = 0.9;
+function firstImage(car: Arrival): string | undefined {
+  const images: string[] = Array.isArray(car.images)
+    ? car.images
+    : safeJsonParse<string[]>((car.images as unknown as string) ?? "", []);
 
-export function LatestArrivals({ cars, totalCars }: LatestArrivalsProps) {
-  const track = useRef<HTMLUListElement>(null);
-  const [atStart, setAtStart] = useState(true);
-  const [atEnd, setAtEnd] = useState(true);
+  return images[0];
+}
 
-  const measure = useCallback(() => {
-    const element = track.current;
-    if (!element) return;
-
-    const last = element.scrollWidth - element.clientWidth;
-    setAtStart(element.scrollLeft <= 1);
-    setAtEnd(element.scrollLeft >= last - 1);
-  }, []);
-
-  useEffect(() => {
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [measure]);
-
-  function page(direction: -1 | 1) {
-    const element = track.current;
-    if (!element) return;
-
-    const reduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    element.scrollBy({
-      left: direction * element.clientWidth * PAGE_FRACTION,
-      behavior: reduced ? "auto" : "smooth",
-    });
-  }
-
-  if (cars.length === 0) return null;
-
-  const remaining = Math.max(totalCars - cars.length, 0);
-  const stock =
-    remaining === 0
-      ? "Estas son todas las unidades publicadas."
-      : `Estas son las ${cars.length} más recientes. En el catálogo está el stock completo, con filtros por marca, año y precio.`;
-
+export function LatestArrivals({
+  cars,
+  count,
+  lowestPrice,
+  currency,
+}: LatestArrivalsProps) {
   return (
     <section
       id="ingresos"
       aria-labelledby="ingresos-title"
-      className="bg-background pt-12 pb-14 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-24"
+      className="bg-paper pt-16 pb-16 sm:pt-20 sm:pb-20 lg:pt-24 lg:pb-28"
     >
       <Container>
-        <SectionIntro
-          layout="split"
+        <h2
           id="ingresos-title"
-          title="Recién llegados al salón"
-          action={
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="rounded-lg"
-                aria-label="Ingresos anteriores"
-                disabled={atStart}
-                onClick={() => page(-1)}
-              >
-                <ChevronLeft aria-hidden />
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="rounded-lg"
-                aria-label="Ver más ingresos"
-                disabled={atEnd}
-                onClick={() => page(1)}
-              >
-                <ChevronRight aria-hidden />
-              </Button>
-            </div>
-          }
+          className="text-heading max-w-[22ch] text-balance wrap-anywhere"
+        >
+          Recién llegados al salón
+        </h2>
+
+        <StockFigures
+          count={count}
+          lowestPrice={lowestPrice}
+          currency={currency}
         />
 
-        <ul
-          ref={track}
-          onScroll={measure}
-          aria-label="Últimos ingresos"
-          className="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] sm:mt-10 [&::-webkit-scrollbar]:hidden"
-        >
-          {cars.map((car) => (
-            <li
-              key={car.id}
-              className="w-[78%] shrink-0 snap-start sm:w-[46%] lg:w-[30%]"
-            >
-              <CarCard car={car} />
-            </li>
-          ))}
-        </ul>
+        {cars.length > 0 ? (
+          <ul
+            data-slot="arrivals-list"
+            aria-label="Los últimos ingresos"
+            className="mt-14 flex flex-col gap-16 sm:mt-20 sm:gap-24"
+          >
+            {cars.map((car) => (
+              <li
+                key={car.id}
+                data-slot="arrival"
+                className="grid grid-cols-12 items-end gap-x-6 gap-y-5 sm:gap-x-8"
+              >
+                <ParallaxPlate className="col-span-12 aspect-4/3 sm:col-span-7">
+                  <CarImage
+                    imageKey={firstImage(car)}
+                    alt={car.title}
+                    skipSkeleton
+                    className="h-full w-full"
+                  />
+                </ParallaxPlate>
 
-        <div className="mt-8 flex flex-col gap-4 sm:mt-10 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
-          <p className="text-muted-foreground max-w-[52ch] text-[0.9375rem] leading-[1.65] text-pretty">
-            {stock}
-          </p>
+                <div
+                  data-slot="arrival-text"
+                  className="col-span-12 flex min-w-0 flex-col gap-2 sm:col-span-4 sm:col-start-9 sm:pb-2"
+                >
+                  <h3 className="text-lead min-w-0 font-semibold">
+                    <Link
+                      href={sitePath(`/autos/${car.slug}`)}
+                      className="inline-flex min-h-9 items-center wrap-anywhere"
+                    >
+                      {car.title}
+                    </Link>
+                  </h3>
+
+                  <p className="text-body text-muted-foreground">
+                    {car.year}, {formatKm(car.kilometers)} km,{" "}
+                    {fuelLabels[car.fuelType] ?? car.fuelType}.
+                  </p>
+
+                  <p
+                    data-slot="arrival-price"
+                    className="text-heading mt-2 wrap-anywhere"
+                  >
+                    {formatPrice(car.price, car.currency)}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        <div data-slot="arrivals-action" className="mt-12 sm:mt-16">
           <Link
             href={sitePath("/catalogo")}
-            className={buttonVariants({ className: "shrink-0" })}
+            className="text-lead inline-flex min-h-11 items-center font-semibold underline underline-offset-4 hover:no-underline"
           >
             Ver todo el stock
           </Link>

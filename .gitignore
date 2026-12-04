@@ -32,3 +32,6 @@ orphan-sweep-report*
 
 # demo catalogue photos: needed by the seed on disk, not versioned
 public/autos/
+
+.taste-skill/
+scrollcraft/

@@ -5,6 +5,18 @@
   --breakpoint-xs: 30rem;
   --breakpoint-2xl: 100rem;
   --breakpoint-3xl: 120rem;
+  --text-display: clamp(2.75rem, 1.25rem + 6.6vw, 7rem);
+  --text-display--line-height: 0.92;
+  --text-display--letter-spacing: -0.035em;
+  --text-heading: clamp(1.6rem, 1.15rem + 1.9vw, 2.5rem);
+  --text-heading--line-height: 1.05;
+  --text-heading--letter-spacing: -0.02em;
+  --text-lead: clamp(1.125rem, 1rem + 0.45vw, 1.375rem);
+  --text-lead--line-height: 1.45;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.55;
+  --text-fine: 0.875rem;
+  --text-fine--line-height: 1.45;
   --animate-marquee: marquee 40s linear infinite;
 
   @keyframes marquee {
@@ -18,6 +30,11 @@
 
 :root {
   --background: oklch(0.9842 0.0034 247.8575);
+  --paper: oklch(0.985 0.002 265.88);
+  --field: oklch(0.2 0.012 265.88);
+  --field-ink: oklch(0.975 0.003 265.88);
+  --field-muted: oklch(0.76 0.016 265.88);
+  --plate: oklch(0.86 0.05 265.88);
   --foreground: oklch(0.2077 0.0398 265.7549);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.2077 0.0398 265.7549);
@@ -169,6 +186,11 @@
 
 @theme inline {
   --color-background: var(--background);
+  --color-paper: var(--paper);
+  --color-field: var(--field);
+  --color-field-ink: var(--field-ink);
+  --color-field-muted: var(--field-muted);
+  --color-plate: var(--plate);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
