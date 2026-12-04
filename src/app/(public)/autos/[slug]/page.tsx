@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import { CarDetailGallery, CarDetailSpecs } from "@/components/cars";
 
 import { FALLBACK_IMAGE } from "@/lib/constants";
-import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getPublicCarBySlug, getPublicCarSlugs } from "@/lib/queries";
 import { getSiteDefinition } from "@/lib/site/current";
@@ -228,7 +227,7 @@ export default async function CarDetailPage({
         </section>
       </div>
 
-      <Footer site={site} session={(await getSession())?.user ?? null} />
+      <Footer site={site} />
 
       <WhatsAppFloatButton site={site} />
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
@@ -116,5 +116,33 @@ describe("the catalogue page's maxKm parser", () => {
 
     expect(chip?.getAttribute("aria-pressed")).toBe("true");
     expect(chip?.getAttribute("href")).toBe("/catalogo?type=SUV");
+  });
+});
+
+describe("the catalogue's public footer", () => {
+  it("closes the page with the one public footer", async () => {
+    await renderPage();
+
+    const footer = screen.getByRole("contentinfo");
+
+    expect(footer.tagName).toBe("FOOTER");
+    expect(
+      within(footer).getByRole("navigation", { name: "Sitio" }),
+    ).toBeTruthy();
+    expect(
+      within(footer)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toContain("/catalogo?maxKm=0");
+  });
+
+  it("leaves no anchor behind that has no owner", async () => {
+    await renderPage();
+
+    const hrefs = within(screen.getByRole("contentinfo"))
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href") ?? "");
+
+    expect(hrefs.filter((href) => /#(porque|pago)/.test(href))).toEqual([]);
   });
 });

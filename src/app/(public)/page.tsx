@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { BrandMarquee } from "@/components/public/BrandMarquee";
+import Footer from "@/components/public/Footer";
 import { GoogleReviews } from "@/components/public/GoogleReviews";
 import { HowItWorks } from "@/components/public/HowItWorks";
 import { LatestArrivals } from "@/components/public/LatestArrivals";
@@ -199,6 +200,7 @@ export default async function SiteHomePage() {
         <LocationSection site={site} />
         <SocialBand site={site} />
       </main>
+      <Footer site={site} />
     </div>
   );
 }

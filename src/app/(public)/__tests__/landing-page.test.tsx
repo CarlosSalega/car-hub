@@ -337,6 +337,7 @@ describe("the landing at /", () => {
       "SCRIPT",
       "HEADER",
       "MAIN",
+      "FOOTER",
     ]);
 
     const sections = within(screen.getByRole("main")).getAllByRole("region");
@@ -413,10 +414,31 @@ describe("the landing at /", () => {
     expect(container.querySelector("#contacto")).toBeNull();
     expect(container.querySelector("#porque")).toBeNull();
     expect(container.querySelector("#pago")).toBeNull();
-    expect(screen.queryByRole("contentinfo")).toBeNull();
     expect(
       screen.queryByRole("link", { name: "Escribinos por WhatsApp" }),
     ).toBeNull();
+  });
+
+  it("closes with the one public footer, after the main content", async () => {
+    await renderLanding();
+
+    const footer = screen.getByRole("contentinfo");
+    const main = screen.getByRole("main");
+
+    expect(footer.tagName).toBe("FOOTER");
+    expect(main.compareDocumentPosition(footer)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(footer.parentElement).toBe(main.parentElement);
+    expect(
+      within(footer).getByRole("navigation", { name: "Sitio" }),
+    ).toBeTruthy();
+
+    const hrefs = within(footer)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href") ?? "");
+
+    expect(hrefs.filter((href) => /#(porque|pago)/.test(href))).toEqual([]);
   });
 
   it("reads its inventory inside the site the URL names", async () => {
