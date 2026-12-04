@@ -2,6 +2,7 @@ import type { PublishedReviewSummary } from "@/lib/queries/reviews";
 import { formatRelativeReviewDate } from "@/lib/reviews";
 import { CURATED_REVIEWS, visibleReviewSummary } from "@/lib/reviews/curated";
 
+import { FLOW_PART } from "./flow";
 import { Container } from "./ui/Container";
 
 const STARS = 5;
@@ -18,23 +19,31 @@ export function GoogleReviews({ summary, reviewUrl }: GoogleReviewsProps) {
     <section
       id="resenas"
       aria-labelledby="resenas-title"
+      data-flow=""
       className="bg-field text-field-ink pt-16 pb-14 sm:pt-20 sm:pb-16 lg:pt-24 lg:pb-20"
     >
       <Container>
         <h2
           id="resenas-title"
-          className="text-heading max-w-[22ch] text-balance wrap-anywhere"
+          data-flow-part=""
+          className={`text-heading max-w-[22ch] text-balance wrap-anywhere ${FLOW_PART}`}
         >
           Reseñas de Google
         </h2>
 
-        <p className="text-lead text-field-muted mt-5 max-w-[52ch] text-pretty">
+        <p
+          data-flow-part=""
+          className={`text-lead text-field-muted mt-5 max-w-[52ch] text-pretty ${FLOW_PART}`}
+        >
           Lo que cuentan los que ya se fueron con su auto, sin resumir ni
           recortar.
         </p>
 
         <div className="mt-12 grid min-w-0 gap-12 sm:mt-16 lg:grid-cols-12 lg:gap-10">
-          <div className="min-w-0 lg:col-span-3">
+          <div
+            data-flow-part=""
+            className={`min-w-0 lg:col-span-3 ${FLOW_PART}`}
+          >
             <p
               data-slot="reviews-aggregate"
               className="flex flex-wrap items-baseline gap-x-6 gap-y-2"
@@ -63,7 +72,10 @@ export function GoogleReviews({ summary, reviewUrl }: GoogleReviewsProps) {
             ) : null}
           </div>
 
-          <ul className="flex min-w-0 list-none flex-col gap-10 sm:gap-12 lg:col-span-8 lg:col-start-5">
+          <ul
+            data-flow-part=""
+            className={`flex min-w-0 list-none flex-col gap-10 sm:gap-12 lg:col-span-8 lg:col-start-5 ${FLOW_PART}`}
+          >
             {CURATED_REVIEWS.map((review) => (
               <li
                 key={review.id}

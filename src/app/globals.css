@@ -287,6 +287,17 @@
   }
 }
 
+@layer base {
+  [data-flow-state="armed"] {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  [data-flow-state="shown"] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /*
  * Autofill, in the palette's colours.
  *

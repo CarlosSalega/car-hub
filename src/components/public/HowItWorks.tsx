@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { FLOW_PART } from "./flow";
 import { RevealPassage } from "./RevealPassage";
 import { Container } from "./ui/Container";
 
@@ -48,22 +49,27 @@ export function HowItWorks() {
     <section
       id="como-funciona"
       aria-labelledby="como-funciona-title"
+      data-flow=""
       className="bg-paper pt-16 pb-16 sm:pt-20 sm:pb-20 lg:pt-24 lg:pb-28"
     >
       <Container>
         <h2
           id="como-funciona-title"
-          className="text-heading max-w-[24ch] text-balance wrap-anywhere"
+          data-flow-part=""
+          className={`text-heading max-w-[24ch] text-balance wrap-anywhere ${FLOW_PART}`}
         >
           ¿Cómo funciona?
         </h2>
 
-        <p className="text-lead text-muted-foreground mt-5 max-w-[52ch] text-pretty">
+        <p
+          data-flow-part=""
+          className={`text-lead text-muted-foreground mt-5 max-w-[52ch] text-pretty ${FLOW_PART}`}
+        >
           Los tres pasos, del usado a los papeles, y las cuatro formas de pago
           con su condición.
         </p>
 
-        <div className="mt-8">
+        <div data-flow-part="" className={`mt-8 ${FLOW_PART}`}>
           <Link
             href={RESERVE_HREF}
             className="text-lead inline-flex min-h-11 items-center font-semibold underline underline-offset-4 hover:no-underline"
@@ -91,11 +97,17 @@ export function HowItWorks() {
         </ol>
 
         <div className="mt-20 sm:mt-28">
-          <h3 className="text-lead max-w-[26ch] font-semibold text-balance wrap-anywhere">
+          <h3
+            data-flow-part=""
+            className={`text-lead max-w-[26ch] font-semibold text-balance wrap-anywhere ${FLOW_PART}`}
+          >
             Casi nadie paga la unidad entera.
           </h3>
 
-          <dl className="mt-10 flex flex-col gap-8 sm:gap-10">
+          <dl
+            data-flow-part=""
+            className={`mt-10 flex flex-col gap-8 sm:gap-10 ${FLOW_PART}`}
+          >
             {ROUTES.map((route) => (
               <div
                 key={route.k}
@@ -116,7 +128,10 @@ export function HowItWorks() {
             ))}
           </dl>
 
-          <p className="text-fine text-muted-foreground mt-8 max-w-[60ch] text-pretty">
+          <p
+            data-flow-part=""
+            className={`text-fine text-muted-foreground mt-8 max-w-[60ch] text-pretty ${FLOW_PART}`}
+          >
             Sujeto a evaluación crediticia. Montos, plazos y tasas los define
             cada banco y te los confirmamos antes de avanzar.
           </p>

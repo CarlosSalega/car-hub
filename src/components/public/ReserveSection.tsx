@@ -1,6 +1,7 @@
 import { LeadRequestForm } from "@/components/leads";
 import type { LeadContact, LeadUnitOption } from "@/components/leads";
 
+import { FLOW_PART } from "./flow";
 import { Container } from "./ui/Container";
 import { SectionIntro } from "./ui/SectionIntro";
 
@@ -14,11 +15,15 @@ export function ReserveSection({ units, contact }: ReserveSectionProps) {
     <section
       id="reserva"
       aria-labelledby="reserva-title"
+      data-flow=""
       className="bg-paper pt-12 pb-14 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-20"
     >
       <Container>
         <div className="grid gap-8 sm:gap-10 lg:grid-cols-12 lg:items-start lg:gap-16">
-          <div className="min-w-0 lg:col-span-5">
+          <div
+            data-flow-part=""
+            className={`min-w-0 lg:col-span-5 ${FLOW_PART}`}
+          >
             <SectionIntro
               id="reserva-title"
               title="Reservar vehículo"
@@ -26,7 +31,10 @@ export function ReserveSection({ units, contact }: ReserveSectionProps) {
             />
           </div>
 
-          <div className="min-w-0 lg:col-span-7">
+          <div
+            data-flow-part=""
+            className={`min-w-0 lg:col-span-7 ${FLOW_PART}`}
+          >
             <LeadRequestForm units={units} contact={contact} />
           </div>
         </div>

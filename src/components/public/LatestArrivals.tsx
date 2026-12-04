@@ -6,6 +6,7 @@ import { fuelLabels } from "@/lib/constants";
 import { formatKm, formatPrice, safeJsonParse } from "@/lib/utils";
 import { sitePath } from "@/site/paths";
 
+import { FLOW_PART } from "./flow";
 import { ParallaxPlate } from "./ParallaxPlate";
 import { StockGap, type StockGapUnit } from "./StockGap";
 import { StockFigures } from "./StockFigures";
@@ -51,12 +52,14 @@ export function LatestArrivals({
     <section
       id="ingresos"
       aria-labelledby="ingresos-title"
+      data-flow=""
       className="bg-paper pt-16 sm:pt-20 lg:pt-24"
     >
       <Container className="pb-16 sm:pb-20 lg:pb-28">
         <h2
           id="ingresos-title"
-          className="text-heading max-w-[22ch] text-balance wrap-anywhere"
+          data-flow-part=""
+          className={`text-heading max-w-[22ch] text-balance wrap-anywhere ${FLOW_PART}`}
         >
           Recién llegados al salón
         </h2>
@@ -77,7 +80,8 @@ export function LatestArrivals({
               <li
                 key={car.id}
                 data-slot="arrival"
-                className="grid grid-cols-12 items-end gap-x-6 gap-y-5 sm:gap-x-8"
+                data-flow-part=""
+                className={`grid grid-cols-12 items-end gap-x-6 gap-y-5 sm:gap-x-8 ${FLOW_PART}`}
               >
                 <ParallaxPlate className="col-span-12 aspect-4/3 sm:col-span-7">
                   <CarImage
@@ -118,7 +122,11 @@ export function LatestArrivals({
           </ul>
         ) : null}
 
-        <div data-slot="arrivals-action" className="mt-12 sm:mt-16">
+        <div
+          data-slot="arrivals-action"
+          data-flow-part=""
+          className={`mt-12 sm:mt-16 ${FLOW_PART}`}
+        >
           <Link
             href={sitePath("/catalogo")}
             className="text-lead inline-flex min-h-11 items-center font-semibold underline underline-offset-4 hover:no-underline"

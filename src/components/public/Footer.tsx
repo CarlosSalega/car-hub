@@ -5,6 +5,7 @@ import type { SiteDefinition } from "@/site/contract";
 import { sitePath } from "@/site/paths";
 
 import { NETWORKS } from "./SocialBand";
+import { FLOW_PART } from "./flow";
 import { Container } from "./ui/Container";
 
 const SITE_LINKS = [
@@ -41,10 +42,13 @@ export default function Footer({ site }: { site: SiteDefinition }) {
   });
 
   return (
-    <footer>
+    <footer data-flow="">
       <Container>
         <div className="grid min-w-0 gap-x-10 gap-y-10 pt-14 pb-10 sm:pt-16 lg:grid-cols-12 lg:pt-20 lg:pb-12">
-          <div className="min-w-0 lg:col-span-5">
+          <div
+            data-flow-part=""
+            className={`min-w-0 lg:col-span-5 ${FLOW_PART}`}
+          >
             <p className="text-heading max-w-[14ch] text-balance wrap-anywhere">
               {identity.name}
             </p>
@@ -54,7 +58,10 @@ export default function Footer({ site }: { site: SiteDefinition }) {
             </p>
           </div>
 
-          <div className="min-w-0 lg:col-span-6 lg:col-start-7">
+          <div
+            data-flow-part=""
+            className={`min-w-0 lg:col-span-6 lg:col-start-7 ${FLOW_PART}`}
+          >
             <address className="text-fine text-muted-foreground not-italic">
               <span className="text-body text-foreground block wrap-anywhere">
                 {identity.address.display}
@@ -124,7 +131,10 @@ export default function Footer({ site }: { site: SiteDefinition }) {
           </div>
         </div>
 
-        <div className="flex flex-col gap-1 py-6 sm:flex-row sm:items-baseline sm:justify-between">
+        <div
+          data-flow-part=""
+          className={`flex flex-col gap-1 py-6 sm:flex-row sm:items-baseline sm:justify-between ${FLOW_PART}`}
+        >
           <p className="text-fine text-muted-foreground m-0 wrap-anywhere">
             © {new Date().getFullYear()} {identity.copyrightHolder}
           </p>

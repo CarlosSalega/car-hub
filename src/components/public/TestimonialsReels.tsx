@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { PublicReview } from "@/lib/queries/reviews";
 import { CURATED_REVIEWS } from "@/lib/reviews/curated";
 
+import { FLOW_PART } from "./flow";
 import { Container } from "./ui/Container";
 
 const PAGE_FRACTION = 0.9;
@@ -81,6 +82,7 @@ export function TestimonialsReels({ instagramUrl }: TestimonialsReelsProps) {
     <section
       id="reels"
       aria-labelledby="reels-title"
+      data-flow=""
       className="bg-field text-field-ink pt-14 pb-16 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-28"
     >
       <Container>
@@ -88,18 +90,25 @@ export function TestimonialsReels({ instagramUrl }: TestimonialsReelsProps) {
           <div className="min-w-0">
             <h2
               id="reels-title"
-              className="text-heading max-w-[22ch] text-balance wrap-anywhere"
+              data-flow-part=""
+              className={`text-heading max-w-[22ch] text-balance wrap-anywhere ${FLOW_PART}`}
             >
               Testimonios de clientes en Reels
             </h2>
 
-            <p className="text-lead text-field-muted mt-5 max-w-[52ch] text-pretty">
+            <p
+              data-flow-part=""
+              className={`text-lead text-field-muted mt-5 max-w-[52ch] text-pretty ${FLOW_PART}`}
+            >
               Los videos completos viven en nuestro perfil de Instagram. Acá, lo
               que cada cliente contó con sus palabras.
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-6">
+          <div
+            data-flow-part=""
+            className={`flex shrink-0 items-center gap-6 ${FLOW_PART}`}
+          >
             <button
               type="button"
               aria-label="Testimonios anteriores"
@@ -125,8 +134,9 @@ export function TestimonialsReels({ instagramUrl }: TestimonialsReelsProps) {
           ref={track}
           onScroll={measure}
           data-slot="reels-rail"
+          data-flow-part=""
           aria-label="Testimonios de clientes"
-          className="mt-10 flex snap-x snap-mandatory gap-6 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] sm:mt-14 sm:gap-8 [&::-webkit-scrollbar]:hidden"
+          className={`mt-10 flex snap-x snap-mandatory gap-6 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] sm:mt-14 sm:gap-8 [&::-webkit-scrollbar]:hidden ${FLOW_PART}`}
         >
           {FRAMES.map((review) => (
             <li

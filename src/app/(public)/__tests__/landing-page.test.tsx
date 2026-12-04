@@ -7,6 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
@@ -2962,5 +2963,298 @@ describe("the frequently asked questions", () => {
         (node) => node.textContent,
       ),
     ).toEqual(entities.map((entity) => entity.name));
+  });
+});
+
+describe("the section entrances", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.getSiteDefinition.mockResolvedValue(
+      siteWithEveryLink satisfies SiteDefinition,
+    );
+    state.getPublicCarsList.mockResolvedValue(ZERO_KM);
+    state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
+    state.getPublicCarsCount.mockImplementation(countByFilters);
+    state.getPublicStockUnits.mockResolvedValue(STOCK_UNITS);
+    state.getPublicStockFloor.mockResolvedValue({
+      count: STOCK_POOL.length,
+      lowestPrice: 38000000,
+      currency: "ARS",
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const ENTRANCE = [
+    "transition-[opacity,transform]",
+    "duration-[620ms]",
+    "ease-out",
+    "motion-reduce:transition-none",
+  ];
+
+  const SCOPES = [
+    "ingresos",
+    "reserva",
+    "como-funciona",
+    "cero-km",
+    "resenas",
+    "reels",
+    "ubicacion",
+    "redes",
+    "preguntas-frecuentes",
+  ];
+
+  interface Probe {
+    callback: IntersectionObserverCallback;
+    targets: Element[];
+    disconnects: number;
+  }
+
+  function stubObserver(): Probe[] {
+    const instances: Probe[] = [];
+
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        targets: Element[] = [];
+        disconnects = 0;
+
+        constructor(readonly callback: IntersectionObserverCallback) {
+          instances.push(this);
+        }
+
+        observe(target: Element) {
+          this.targets.push(target);
+        }
+
+        unobserve() {}
+
+        disconnect() {
+          this.disconnects += 1;
+        }
+
+        takeRecords(): IntersectionObserverEntry[] {
+          return [];
+        }
+      },
+    );
+
+    return instances;
+  }
+
+  function partsIn(element: Element): HTMLElement[] {
+    return [...element.querySelectorAll<HTMLElement>("[data-flow-part]")];
+  }
+
+  function entranceClasses(part: Element): string[] {
+    const classes = (part.getAttribute("class") ?? "").split(/\s+/);
+
+    return classes.filter((name) =>
+      /^(transition-|duration-|ease-|motion-reduce:)/.test(name),
+    );
+  }
+
+  it("renders every part visible, so the page arrives with no script at all", async () => {
+    const markup = renderToStaticMarkup(await SiteHomePage());
+
+    expect(markup).toContain("data-flow-part");
+    expect(markup).not.toContain("data-flow-state");
+    expect(markup).not.toMatch(/opacity:\s*0/);
+    expect(markup).not.toContain("translateY");
+  });
+
+  it("gives every section its parts, in reading order, and no entrance to the hero", async () => {
+    const { container } = await renderLanding();
+
+    const scopes = [
+      ...container.querySelectorAll<HTMLElement>(
+        "main [data-flow], [data-flow]",
+      ),
+    ].filter((scope, index, all) => all.indexOf(scope) === index);
+
+    expect(scopes.map((scope) => scope.id)).toEqual([...SCOPES, ""]);
+    expect(scopes[scopes.length - 1]?.tagName).toBe("FOOTER");
+
+    for (const scope of scopes) {
+      const parts = partsIn(scope);
+      const named = parts.filter(
+        (part) => part.matches("h2") || part.querySelector("h2") !== null,
+      );
+
+      expect(parts.length, scope.id || scope.tagName).toBeGreaterThan(1);
+
+      if (scope.tagName === "SECTION") {
+        expect(named, scope.id).toEqual([parts[0]]);
+      }
+    }
+
+    const footer = scopes[scopes.length - 1] as HTMLElement;
+    expect(
+      partsIn(footer)[0]?.querySelector(".text-heading")?.textContent,
+    ).toBe("Autos del Sur");
+
+    expect(heroSection().hasAttribute("data-flow")).toBe(false);
+    expect(heroSection().querySelectorAll("[data-flow-part]")).toHaveLength(0);
+  });
+
+  it("carries the entrance on transform and opacity alone", async () => {
+    const { container } = await renderLanding();
+
+    const parts = partsIn(container);
+    expect(parts.length).toBeGreaterThan(12);
+
+    for (const part of parts) {
+      const classes = (part.getAttribute("class") ?? "").split(/\s+/);
+
+      expect(entranceClasses(part).sort()).toEqual([...ENTRANCE].sort());
+      expect(classes).not.toContain("transition-all");
+
+      for (const name of entranceClasses(part)) {
+        expect(name).not.toMatch(
+          /translate|scale|rotate|width|height|margin|padding|inset|border/,
+        );
+      }
+    }
+  });
+
+  it("arms what is below the fold and releases a section once, staggered", async () => {
+    const probes = stubObserver();
+
+    await renderLanding();
+
+    const parts = partsIn(document.body);
+    expect(parts.length).toBeGreaterThan(12);
+
+    for (const part of parts) {
+      expect(part.dataset.flowState).toBe("armed");
+    }
+
+    const arrivals = arrivalsSection();
+    const probe = probes.find((candidate) =>
+      candidate.targets.includes(arrivals),
+    );
+    expect(probe).toBeDefined();
+
+    probe?.callback(
+      [
+        {
+          target: arrivals,
+          isIntersecting: true,
+        } as unknown as IntersectionObserverEntry,
+      ],
+      probe as unknown as IntersectionObserver,
+    );
+
+    const released = partsIn(arrivals);
+    expect(released.map((part) => part.dataset.flowState)).toEqual(
+      released.map(() => "shown"),
+    );
+    expect(released.map((part) => part.style.transitionDelay)).toEqual([
+      "0ms",
+      "72ms",
+      "144ms",
+      "216ms",
+      "288ms",
+      "360ms",
+      "360ms",
+      "360ms",
+    ]);
+    expect(probe?.disconnects).toBe(1);
+
+    expect(
+      partsIn(faqsSection()).map((part) => part.dataset.flowState),
+    ).toEqual(partsIn(faqsSection()).map(() => "armed"));
+
+    probe?.callback(
+      [
+        {
+          target: arrivals,
+          isIntersecting: true,
+        } as unknown as IntersectionObserverEntry,
+      ],
+      probe as unknown as IntersectionObserver,
+    );
+
+    expect(partsIn(arrivals).map((part) => part.style.transitionDelay)).toEqual(
+      released.map((part) => part.style.transitionDelay),
+    );
+  });
+
+  it("arms nothing in the header, the folio or the hero", async () => {
+    stubObserver();
+
+    await renderLanding();
+
+    const regions = [
+      screen.getByRole("banner"),
+      screen.getByRole("navigation", { name: "Capítulos" }),
+    ];
+
+    for (const region of regions) {
+      expect(region.querySelectorAll("[data-flow]")).toHaveLength(0);
+      expect(partsIn(region)).toHaveLength(0);
+    }
+
+    expect(partsIn(heroSection())).toHaveLength(0);
+  });
+
+  it("leaves everything visible when the visitor asks for less motion", async () => {
+    stubObserver();
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      media: "(prefers-reduced-motion: reduce)",
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+
+    const { container } = await renderLanding();
+
+    expect(container.querySelectorAll("[data-flow-state]")).toHaveLength(0);
+
+    for (const part of partsIn(container)) {
+      expect(part.style.transitionDelay).toBe("");
+    }
+  });
+
+  it("leaves everything visible when the browser has no observer", async () => {
+    vi.stubGlobal("IntersectionObserver", undefined);
+
+    const { container } = await renderLanding();
+
+    expect(container.querySelectorAll("[data-flow-state]")).toHaveLength(0);
+
+    for (const part of partsIn(container)) {
+      expect(part.style.transitionDelay).toBe("");
+    }
+  });
+
+  it("does not arm what the sections already move", async () => {
+    const { container } = await renderLanding();
+
+    const devices = [
+      '[data-slot="reveal"]',
+      '[data-slot="parallax"]',
+      '[data-slot="parallax-plate"]',
+      '[data-slot="stock-figures"]',
+      '[data-slot="zero-km-figure"]',
+      '[data-slot="gap-band"]',
+      '[data-slot="map-block"]',
+      '[data-slot="hero-imprint"]',
+    ];
+
+    for (const device of devices) {
+      for (const node of container.querySelectorAll(device)) {
+        expect(node.hasAttribute("data-flow-part")).toBe(false);
+        expect(partsIn(node)).toHaveLength(0);
+      }
+    }
+
+    const steps = howItWorksSection().querySelectorAll('[data-slot="reveal"]');
+
+    expect(steps).toHaveLength(3);
+    expect(steps[0]?.className).toContain("clip-path");
+    expect(partsIn(howItWorksSection())).toHaveLength(6);
   });
 });

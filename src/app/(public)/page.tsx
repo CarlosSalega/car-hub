@@ -9,6 +9,7 @@ import { HowItWorks } from "@/components/public/HowItWorks";
 import { LatestArrivals } from "@/components/public/LatestArrivals";
 import { LocationSection } from "@/components/public/LocationSection";
 import { ReserveSection } from "@/components/public/ReserveSection";
+import { SectionFlow } from "@/components/public/SectionFlow";
 import { ShowroomHeader } from "@/components/public/ShowroomHeader";
 import { ShowroomHero } from "@/components/public/ShowroomHero";
 import { SocialBand } from "@/components/public/SocialBand";
@@ -136,6 +137,7 @@ export default async function SiteHomePage() {
       <div className="lg:col-start-1 lg:row-start-1">
         <ShowroomHeader site={site} />
       </div>
+      <SectionFlow />
       <ChapterFolio className="lg:sticky lg:top-6 lg:col-start-2 lg:row-start-2 lg:self-start" />
       <main id="main-content" className="lg:col-start-1 lg:row-start-2">
         <ShowroomHero site={site} totalCars={stock.count} />

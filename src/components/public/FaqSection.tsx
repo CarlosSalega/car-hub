@@ -1,5 +1,6 @@
 import { FAQS } from "@/lib/faqs/curated";
 
+import { FLOW_PART } from "./flow";
 import { Container } from "./ui/Container";
 
 const ROW =
@@ -17,6 +18,7 @@ export function FaqSection() {
     <section
       id="preguntas-frecuentes"
       aria-labelledby="preguntas-frecuentes-title"
+      data-flow=""
       className="bg-field text-field-ink pt-16 pb-14 sm:pt-20 sm:pb-16 lg:pt-24 lg:pb-20"
     >
       <Container>
@@ -24,12 +26,16 @@ export function FaqSection() {
           <div className="min-w-0 lg:col-span-4">
             <h2
               id="preguntas-frecuentes-title"
-              className="text-heading max-w-[16ch] text-balance wrap-anywhere"
+              data-flow-part=""
+              className={`text-heading max-w-[16ch] text-balance wrap-anywhere ${FLOW_PART}`}
             >
               Preguntas frecuentes
             </h2>
 
-            <p className="text-lead text-field-muted mt-5 max-w-[42ch] text-pretty">
+            <p
+              data-flow-part=""
+              className={`text-lead text-field-muted mt-5 max-w-[42ch] text-pretty ${FLOW_PART}`}
+            >
               Las dudas que aparecen siempre antes de cerrar la compra,
               respondidas sin vueltas.
             </p>
@@ -37,7 +43,11 @@ export function FaqSection() {
 
           <div className="min-w-0 lg:col-span-7 lg:col-start-6">
             {FAQS.map((faq) => (
-              <details key={faq.id} className="group">
+              <details
+                key={faq.id}
+                data-flow-part=""
+                className={`group ${FLOW_PART}`}
+              >
                 <summary className={ROW}>
                   <h3 className={QUESTION}>{faq.question}</h3>
                   <span aria-hidden="true" className={MARKER}>

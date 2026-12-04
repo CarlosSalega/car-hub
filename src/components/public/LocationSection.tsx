@@ -1,5 +1,6 @@
 import type { SiteDefinition } from "@/site/contract";
 
+import { FLOW_PART } from "./flow";
 import { MapEmbed } from "./MapEmbed";
 import { Container } from "./ui/Container";
 
@@ -14,6 +15,7 @@ export function LocationSection({ site }: { site: SiteDefinition }) {
     <section
       id="ubicacion"
       aria-labelledby="ubicacion-title"
+      data-flow=""
       className="bg-paper pt-16 pb-14 sm:pt-20 sm:pb-16 lg:pt-24 lg:pb-20"
     >
       <Container>
@@ -21,16 +23,23 @@ export function LocationSection({ site }: { site: SiteDefinition }) {
           <div className="min-w-0 lg:col-span-5">
             <h2
               id="ubicacion-title"
-              className="text-heading max-w-[18ch] text-balance wrap-anywhere"
+              data-flow-part=""
+              className={`text-heading max-w-[18ch] text-balance wrap-anywhere ${FLOW_PART}`}
             >
               Nuestra ubicación
             </h2>
 
-            <p className="text-lead text-muted-foreground mt-5 max-w-[46ch] text-pretty">
+            <p
+              data-flow-part=""
+              className={`text-lead text-muted-foreground mt-5 max-w-[46ch] text-pretty ${FLOW_PART}`}
+            >
               Te esperamos con el salón abierto.
             </p>
 
-            <address className="mt-10 not-italic">
+            <address
+              data-flow-part=""
+              className={`mt-10 not-italic ${FLOW_PART}`}
+            >
               <span className="text-lead block text-balance wrap-anywhere">
                 {identity.address.street}
               </span>
@@ -49,14 +58,20 @@ export function LocationSection({ site }: { site: SiteDefinition }) {
             </address>
 
             {identity.hoursDisplay.length > 0 ? (
-              <ul className="text-body text-muted-foreground mt-8 flex list-none flex-col gap-1.5 p-0">
+              <ul
+                data-flow-part=""
+                className={`text-body text-muted-foreground mt-8 flex list-none flex-col gap-1.5 p-0 ${FLOW_PART}`}
+              >
                 {identity.hoursDisplay.map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>
             ) : null}
 
-            <div className="mt-10 flex flex-wrap gap-x-8 gap-y-1">
+            <div
+              data-flow-part=""
+              className={`mt-10 flex flex-wrap gap-x-8 gap-y-1 ${FLOW_PART}`}
+            >
               <a
                 href={whatsapp.href}
                 target="_blank"
@@ -76,7 +91,10 @@ export function LocationSection({ site }: { site: SiteDefinition }) {
             </div>
           </div>
 
-          <div className="min-w-0 lg:col-span-6 lg:col-start-7">
+          <div
+            data-flow-part=""
+            className={`min-w-0 lg:col-span-6 lg:col-start-7 ${FLOW_PART}`}
+          >
             <MapEmbed
               latitude={latitude}
               longitude={longitude}
