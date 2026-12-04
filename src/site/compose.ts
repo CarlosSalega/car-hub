@@ -46,6 +46,14 @@ export function composeSite(parts: SiteParts): SiteDefinition {
         instagram:
           envOverride("NEXT_PUBLIC_INSTAGRAM_URL") ??
           parts.identity.social.instagram,
+        facebook:
+          envOverride("NEXT_PUBLIC_FACEBOOK_URL") ??
+          parts.identity.social.facebook,
+        tiktok:
+          envOverride("NEXT_PUBLIC_TIKTOK_URL") ?? parts.identity.social.tiktok,
+        youtube:
+          envOverride("NEXT_PUBLIC_YOUTUBE_URL") ??
+          parts.identity.social.youtube,
       },
       mapsUrl: envOverride("NEXT_PUBLIC_MAPS_URL") ?? parts.identity.mapsUrl,
     },

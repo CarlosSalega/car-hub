@@ -53,11 +53,10 @@ export const identity: SiteIdentity = {
   ],
   hoursDisplay: ["Lun a Vie 9–18 hs", "Sáb 9–13 hs"],
   social: {
-    // The demo has no account of its own. This is Instagram's own front page, not
-    // a profile: every handle that resolves belongs to somebody real, so the one
-    // honest link is the site root. It cannot be omitted, because the default
-    // link-tree data publishes an Instagram entry and its href has to be a URL.
-    instagram: "https://www.instagram.com/",
+    instagram: "https://www.instagram.com/auto-hub/",
+    facebook: "https://www.facebook.com/auto-hub",
+    tiktok: "https://www.tiktok.com/@auto-hub",
+    youtube: "https://www.youtube.com/@auto-hub",
   },
   copyrightHolder: "Autos Demo",
 };
