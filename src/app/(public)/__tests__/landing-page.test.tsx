@@ -144,6 +144,11 @@ function zeroKmSection(): HTMLElement {
   return screen.getByRole("region", { name: "¿Buscás 0 km?" });
 }
 
+/** The location block. */
+function locationSection(): HTMLElement {
+  return screen.getByRole("region", { name: "Nuestra ubicación" });
+}
+
 const CAR_DEFAULTS = {
   version: null as string | null,
   year: 2025,
@@ -306,29 +311,34 @@ describe("the landing at /", () => {
     ]);
 
     const sections = within(screen.getByRole("main")).getAllByRole("region");
-    expect(sections).toHaveLength(7);
+    expect(sections).toHaveLength(8);
     expect(sections[0]).toBe(heroSection());
     expect(sections[1]).toBe(arrivalsSection());
     expect(sections[2]).toBe(reserveSection());
     expect(sections[3]).toBe(howItWorksSection());
-    expect(sections[4]).toBe(reviewsSection());
-    expect(sections[5]).toBe(reelsSection());
-    expect(sections[6]).toBe(zeroKmSection());
+    expect(sections[4]).toBe(zeroKmSection());
+    expect(sections[5]).toBe(reviewsSection());
+    expect(sections[6]).toBe(reelsSection());
+    expect(sections[7]).toBe(locationSection());
   });
 
-  it("puts the reviews and the reels under the process block, before the 0 km band", async () => {
+  it("puts the 0 km band right after the process block, then the reviews, the reels and the location", async () => {
     await renderLanding();
 
+    const zeroKm = zeroKmSection();
     const reviews = reviewsSection();
     const reels = reelsSection();
 
-    expect(howItWorksSection().compareDocumentPosition(reviews)).toBe(
+    expect(howItWorksSection().compareDocumentPosition(zeroKm)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(zeroKm.compareDocumentPosition(reviews)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
     expect(reviews.compareDocumentPosition(reels)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
-    expect(reels.compareDocumentPosition(zeroKmSection())).toBe(
+    expect(reels.compareDocumentPosition(locationSection())).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
   });
@@ -370,7 +380,7 @@ describe("the landing at /", () => {
       }),
     ).toBeNull();
     expect(screen.queryByText("Por qué te conviene hacerlo acá")).toBeNull();
-    expect(screen.queryByText("Te esperamos con el salón abierto.")).toBeNull();
+    expect(container.querySelector("#contacto")).toBeNull();
     expect(container.querySelector("#porque")).toBeNull();
     expect(container.querySelector("#pago")).toBeNull();
     expect(screen.queryByRole("contentinfo")).toBeNull();
@@ -1333,5 +1343,172 @@ describe("the reels section", () => {
           element.getAttribute("data-slot") !== "container",
       ),
     ).toHaveLength(0);
+  });
+});
+
+describe("the location section", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.getSiteDefinition.mockResolvedValue(
+      siteWithPlace satisfies SiteDefinition,
+    );
+    state.getPublicCarsList.mockResolvedValue(ZERO_KM);
+    state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
+    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
+  });
+
+  it("is a section named by its own h2, inside the shared container", async () => {
+    await renderLanding();
+
+    const section = locationSection();
+    const heading = within(section).getByRole("heading", {
+      level: 2,
+      name: "Nuestra ubicación",
+    });
+
+    expect(section.id).toBe("ubicacion");
+    expect(section.getAttribute("aria-labelledby")).toBe(heading.id);
+    expect(heading.id).toBe("ubicacion-title");
+    expect(section.querySelector('[data-slot="container"]')).not.toBeNull();
+    expect(
+      section.querySelector('[data-slot="section-intro"]')?.firstElementChild
+        ?.firstElementChild,
+    ).toBe(heading);
+    expect(
+      within(section).queryAllByRole("heading", { level: 1 }),
+    ).toHaveLength(0);
+  });
+
+  it("prints the address, the opening hours and a number that dials", async () => {
+    await renderLanding();
+
+    const section = locationSection();
+    const address = section.querySelector("address");
+
+    expect(address?.textContent).toContain("San Martín 100");
+    expect(address?.textContent).toContain("Santa Fe");
+    expect(address?.textContent).toContain(
+      siteWithPlace.identity.contact.phoneDisplay,
+    );
+
+    expect(
+      within(address as HTMLElement)
+        .getByRole("link")
+        .getAttribute("href"),
+    ).toBe(`tel:${siteWithPlace.identity.contact.phoneRaw}`);
+
+    expect(
+      [...section.querySelectorAll("ul li")].map((line) => line.textContent),
+    ).toEqual(siteWithPlace.identity.hoursDisplay);
+    expect(siteWithPlace.identity.hoursDisplay).toEqual(["Lun a Vie 9–18 hs"]);
+  });
+
+  it("links WhatsApp and the directions, and only those open a new tab", async () => {
+    await renderLanding();
+
+    const links = within(locationSection()).getAllByRole("link");
+
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      `tel:${siteWithPlace.identity.contact.phoneRaw}`,
+      siteWithPlace.whatsapp.href,
+      MAPS_URL,
+    ]);
+
+    expect(links.map((link) => link.textContent)).toEqual([
+      siteWithPlace.identity.contact.phoneDisplay,
+      "WhatsApp",
+      "Cómo llegar",
+    ]);
+
+    expect(
+      links
+        .slice(1)
+        .map((link) => [link.getAttribute("target"), link.getAttribute("rel")]),
+    ).toEqual([
+      ["_blank", "noopener noreferrer"],
+      ["_blank", "noopener noreferrer"],
+    ]);
+  });
+
+  it("asks Google for nothing until the visitor asks for the map", async () => {
+    await renderLanding();
+
+    const section = locationSection();
+    const { latitude, longitude } = siteWithPlace.identity.geo;
+
+    expect(section.querySelectorAll("iframe")).toHaveLength(0);
+    expect(
+      [...section.querySelectorAll("*")].filter(
+        (element) =>
+          element.hasAttribute("src") || element.hasAttribute("data-src"),
+      ),
+    ).toHaveLength(0);
+    expect(section.innerHTML).not.toContain("maps.google");
+    expect(section.innerHTML).not.toContain(`${latitude},${longitude}`);
+
+    expect(
+      within(section).getByText(siteWithPlace.identity.address.display),
+    ).toBeTruthy();
+    expect(
+      within(section).getByRole("button", { name: "Ver el mapa" }),
+    ).toBeTruthy();
+    expect(section.querySelectorAll("video, embed, object")).toHaveLength(0);
+  });
+
+  it("mounts the embed on that click, with its title, its coordinates and the focus", async () => {
+    const user = userEvent.setup();
+    await renderLanding();
+
+    const section = locationSection();
+    const { latitude, longitude } = siteWithPlace.identity.geo;
+
+    await user.click(
+      within(section).getByRole("button", { name: "Ver el mapa" }),
+    );
+
+    const frame = section.querySelector("iframe");
+
+    expect(frame).not.toBeNull();
+    expect(within(section).queryByRole("button")).toBeNull();
+    expect(frame?.getAttribute("src")).toBe(
+      `https://maps.google.com/maps?q=${latitude},${longitude}&z=16&hl=es&output=embed`,
+    );
+    expect(frame?.getAttribute("title")).toBe(
+      "Ubicación de Autos del Sur en Santa Fe",
+    );
+    expect(frame?.getAttribute("loading")).toBe("lazy");
+    expect(document.activeElement).toBe(frame);
+  });
+
+  it("loads the map with the keyboard alone", async () => {
+    const user = userEvent.setup();
+    await renderLanding();
+
+    const action = within(locationSection()).getByRole("button", {
+      name: "Ver el mapa",
+    });
+    action.focus();
+    await user.keyboard("{Enter}");
+
+    const frame = locationSection().querySelector("iframe");
+
+    expect(frame).not.toBeNull();
+    expect(document.activeElement).toBe(frame);
+  });
+
+  it("keeps to the tokens and the shared container", async () => {
+    await renderLanding();
+
+    const section = locationSection();
+
+    expect(section.outerHTML).not.toContain("text-black");
+    expect(
+      [...section.querySelectorAll("*")].filter(
+        (element) =>
+          (element.getAttribute("class") ?? "").includes("max-w-[1320px]") &&
+          element.getAttribute("data-slot") !== "container",
+      ),
+    ).toHaveLength(0);
+    expect(within(section).queryByRole("form")).toBeNull();
   });
 });

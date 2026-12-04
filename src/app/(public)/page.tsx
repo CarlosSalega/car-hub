@@ -4,6 +4,7 @@ import { BrandMarquee } from "@/components/public/BrandMarquee";
 import { GoogleReviews } from "@/components/public/GoogleReviews";
 import { HowItWorks } from "@/components/public/HowItWorks";
 import { LatestArrivals } from "@/components/public/LatestArrivals";
+import { LocationSection } from "@/components/public/LocationSection";
 import { ReserveSection } from "@/components/public/ReserveSection";
 import { ShowroomHeader } from "@/components/public/ShowroomHeader";
 import { ShowroomHero } from "@/components/public/ShowroomHero";
@@ -188,12 +189,13 @@ export default async function SiteHomePage() {
         <LatestArrivals cars={latest} totalCars={totalCars} />
         <ReserveSection units={leadUnits} contact={contact} />
         <HowItWorks />
+        <ZeroKmBand />
         <GoogleReviews
           summary={reviewSummary}
           reviewUrl={site.identity.reviewUrl}
         />
         <TestimonialsReels instagramUrl={site.identity.social.instagram} />
-        <ZeroKmBand />
+        <LocationSection site={site} />
       </main>
     </div>
   );
