@@ -541,7 +541,7 @@ describe("the landing at /", () => {
     expect(main.compareDocumentPosition(footer)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
-    expect(footer.parentElement?.parentElement).toBe(main.parentElement);
+    expect(footer.parentElement).toBe(main.parentElement);
     expect(
       within(footer).getByRole("navigation", { name: "Sitio" }),
     ).toBeTruthy();
@@ -917,7 +917,7 @@ describe("the folio", () => {
     expect(folio.innerHTML).not.toContain("uppercase");
   });
 
-  it("keeps a column of its own, beside the content rather than over it", async () => {
+  it("sits in the page's own container, above the content, with no column of its own", async () => {
     vi.stubGlobal(
       "IntersectionObserver",
       class {
@@ -937,16 +937,19 @@ describe("the folio", () => {
     const main = screen.getByRole("main");
     const banner = screen.getByRole("banner");
 
-    expect(folio.className).toContain("lg:col-start-2");
-    expect(folio.className).not.toContain("fixed");
-    expect(folio.className).not.toContain("absolute");
-    expect(main.className).toContain("lg:col-start-1");
-    expect(main.className).toContain("lg:row-start-2");
+    expect(folio.closest('[data-slot="container"]')).not.toBeNull();
+    expect(folio.closest("main")).toBeNull();
+    expect(
+      folio.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    for (const layer of ["fixed", "absolute", "sticky"]) {
+      expect(folio.className).not.toContain(layer);
+    }
+    expect(main.className).not.toMatch(/col-(start|span)/);
+    expect(main.className).not.toMatch(/width|max-w/);
+    expect(folio.parentElement?.className).not.toMatch(/grid-cols-\[/);
     expect(banner.className).not.toContain("fixed");
     expect(banner.className).not.toContain("sticky");
-
-    const grid = folio.parentElement;
-    expect(grid?.className).toContain("lg:grid-cols-[minmax(0,1fr)_9rem]");
   });
 });
 
@@ -2122,7 +2125,8 @@ describe("the reels section", () => {
       const quote = frame.querySelector("blockquote");
 
       expect(frame.closest("li")).not.toBeNull();
-      expect(frame.className).toContain("aspect-9/16");
+      expect(frame.className).not.toMatch(/aspect-/);
+      expect(frame.className).toContain("justify-end");
       expect(quote?.textContent).toBe(line);
       expect(quote?.querySelector("p")?.className).toContain("text-lead");
       expect(CURATED_REVIEWS[index].text).toContain(line);

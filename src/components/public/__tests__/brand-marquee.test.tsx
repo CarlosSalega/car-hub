@@ -48,6 +48,13 @@ describe("the brand divider", () => {
     expect(markup).not.toContain("shadow");
   });
 
+  it("sits inside the page's container, not against the screen edge", () => {
+    const { container } = render(<BrandMarquee brands={BRANDS} />);
+    const list = container.querySelector("ul");
+
+    expect(list?.closest('[data-slot="container"]')).not.toBeNull();
+  });
+
   it("renders nothing when the inventory carries no brand", () => {
     const { container } = render(<BrandMarquee brands={[]} />);
 

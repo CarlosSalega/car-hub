@@ -312,4 +312,20 @@ describe("the band that closes the stock section", () => {
 
     expect(amountField(container).className).toContain("w-full");
   });
+
+  it("separates its rows with space and a tone step, and draws no rules", () => {
+    const { container } = renderGap();
+    const ruled = [...band(container).querySelectorAll("*")].filter((element) =>
+      /(^|\s)border(-[trblxyse])?(\s|$)/.test(
+        element.getAttribute("class") ?? "",
+      ),
+    );
+
+    expect(ruled).toHaveLength(0);
+
+    const field = amountField(container);
+
+    expect(field.parentElement?.className).toMatch(/(^|\s)bg-/);
+    expect(rows(container)[0].className).toMatch(/(^|\s)py-/);
+  });
 });

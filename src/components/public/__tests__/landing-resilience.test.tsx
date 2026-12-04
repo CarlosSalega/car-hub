@@ -61,17 +61,14 @@ describe("the arrivals reserve their photographs' boxes", () => {
     );
   }
 
-  it("defers the thumbnails to the normal priority a lazy image gets", () => {
+  it("brings every photograph with the page, so the spread is pictures and not boxes", () => {
     const { container } = renderArrivals();
     const images = [...container.querySelectorAll("#ingresos li img")];
 
     expect(images).toHaveLength(2);
     for (const image of images) {
-      // Below the fold: lazy, and at the browser's own priority (`"low"` is for
-      // images that are above the fold but hidden).
-      expect(image.getAttribute("loading")).toBe("lazy");
+      expect(image.getAttribute("loading")).toBe("eager");
       expect(image.getAttribute("decoding")).toBe("async");
-      expect(image.getAttribute("fetchpriority")).not.toBe("low");
     }
   });
 

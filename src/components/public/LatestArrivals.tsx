@@ -87,6 +87,7 @@ export function LatestArrivals({
                   <CarImage
                     imageKey={firstImage(car)}
                     alt={car.title}
+                    priority
                     skipSkeleton
                     className="h-full w-full"
                   />
@@ -105,16 +106,16 @@ export function LatestArrivals({
                     </Link>
                   </h3>
 
-                  <p className="text-body text-muted-foreground">
-                    {car.year}, {formatKm(car.kilometers)} km,{" "}
-                    {fuelLabels[car.fuelType] ?? car.fuelType}.
-                  </p>
-
                   <p
                     data-slot="arrival-price"
                     className="text-heading mt-2 wrap-anywhere"
                   >
                     {formatPrice(car.price, car.currency)}
+                  </p>
+
+                  <p className="text-body text-muted-foreground">
+                    {car.year}, {formatKm(car.kilometers)} km,{" "}
+                    {fuelLabels[car.fuelType] ?? car.fuelType}.
                   </p>
                 </div>
               </li>

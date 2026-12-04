@@ -22,7 +22,7 @@ function Frame({ review, linked }: { review: PublicReview; linked: boolean }) {
   return (
     <figure
       data-slot="reel-frame"
-      className="flex aspect-9/16 min-w-0 flex-col justify-end"
+      className="flex min-w-0 flex-col justify-end"
     >
       <blockquote className="m-0">
         <p className="text-lead text-field-ink text-pretty wrap-anywhere">

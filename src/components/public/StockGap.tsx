@@ -76,7 +76,7 @@ export function StockGap({ units }: StockGapProps) {
               ¿Cuánto podés poner?
             </label>
 
-            <div className="border-field-ink/30 focus-within:border-field-ink flex items-baseline gap-2 border-b pb-1">
+            <div className="bg-field-ink/10 focus-within:bg-field-ink/15 flex items-baseline gap-2 rounded-sm px-3 py-1">
               <span aria-hidden="true" className="text-lead text-field-muted">
                 $
               </span>
@@ -113,12 +113,12 @@ export function StockGap({ units }: StockGapProps) {
           </div>
         </div>
 
-        <ul data-slot="gap-list" className="mt-12 flex flex-col sm:mt-16">
+        <ul data-slot="gap-list" className="mt-12 flex flex-col gap-1 sm:mt-16">
           {units.map((unit) => (
             <li
               key={unit.id}
               data-slot="gap-row"
-              className="border-field-ink/15 grid min-w-0 grid-cols-1 gap-x-8 gap-y-2 border-t py-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+              className="grid min-w-0 grid-cols-1 gap-x-8 gap-y-2 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
             >
               <div className="min-w-0">
                 <p

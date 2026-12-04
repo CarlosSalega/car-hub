@@ -155,6 +155,26 @@ describe("the latest arrivals", () => {
     expect(within(hilux).getByText("2022, 60.000 km, Diesel.")).toBeTruthy();
   });
 
+  it("reads the unit's figures under its price, not above it as a kicker", () => {
+    renderArrivals();
+
+    for (const row of spreads()) {
+      const price = row.querySelector('[data-slot="arrival-price"]');
+      const figures = [...row.querySelectorAll("p")].find((element) =>
+        /^\d{4}, [\d.]+ km, .+\.$/.test(element.textContent ?? ""),
+      );
+
+      if (!price || !figures) {
+        throw new Error("the spread is missing its price or its figures");
+      }
+
+      expect(
+        price.compareDocumentPosition(figures) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+  });
+
   it("is a list of spreads, not a grid of cards", () => {
     renderArrivals();
 
@@ -274,7 +294,7 @@ describe("the latest arrivals", () => {
       expect(travel).toBeLessThan(200);
       expect(plate.style.transform).toMatch(/^translate3d\(/);
       expect(image?.className).toContain("object-cover");
-      expect(image?.getAttribute("loading")).toBe("lazy");
+      expect(image?.getAttribute("loading")).toBe("eager");
     }
   });
 

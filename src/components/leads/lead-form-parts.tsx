@@ -84,7 +84,7 @@ export function LeadTextField({
         onBlur={onBlur}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}
-        className="h-11"
+        className="h-11 shadow-none"
       />
       {error ? (
         <p id={errorId} className="text-destructive text-xs">
@@ -196,7 +196,7 @@ export function LeadSelectField({
         onBlur={onBlur}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}
-        className="border-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive h-11 w-full max-w-full min-w-0 rounded-lg border bg-transparent px-3 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-2 md:text-sm"
+        className="border-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive h-11 w-full max-w-full min-w-0 rounded-lg border bg-transparent px-3 text-base transition-[color,box-shadow] outline-none focus-visible:ring-2 md:text-sm"
       >
         <option value="">{placeholder}</option>
         {options.map((option) => (

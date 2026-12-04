@@ -14,6 +14,7 @@ import { ShowroomHeader } from "@/components/public/ShowroomHeader";
 import { ShowroomHero } from "@/components/public/ShowroomHero";
 import { SocialBand } from "@/components/public/SocialBand";
 import { TestimonialsReels } from "@/components/public/TestimonialsReels";
+import { Container } from "@/components/public/ui/Container";
 import { ZeroKmBand } from "@/components/public/ZeroKmBand";
 import type { LeadContact } from "@/components/leads";
 import { faqPageJsonLd } from "@/lib/faqs/structured-data";
@@ -121,7 +122,7 @@ export default async function SiteHomePage() {
   });
 
   return (
-    <div className="bg-paper text-foreground selection:bg-primary selection:text-primary-foreground antialiased lg:grid lg:grid-cols-[minmax(0,1fr)_9rem] lg:items-start lg:gap-x-8">
+    <div className="bg-paper text-foreground selection:bg-primary selection:text-primary-foreground antialiased">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -134,12 +135,12 @@ export default async function SiteHomePage() {
           __html: JSON.stringify(faqPageJsonLd()),
         }}
       />
-      <div className="lg:col-start-1 lg:row-start-1">
-        <ShowroomHeader site={site} />
-      </div>
+      <ShowroomHeader site={site} />
       <SectionFlow />
-      <ChapterFolio className="lg:sticky lg:top-6 lg:col-start-2 lg:row-start-2 lg:self-start" />
-      <main id="main-content" className="lg:col-start-1 lg:row-start-2">
+      <Container className="pb-1">
+        <ChapterFolio />
+      </Container>
+      <main id="main-content" className="w-full">
         <ShowroomHero site={site} totalCars={stock.count} />
         <BrandMarquee brands={brands} />
         <LatestArrivals
@@ -161,9 +162,7 @@ export default async function SiteHomePage() {
         <SocialBand site={site} />
         <FaqSection />
       </main>
-      <div className="lg:col-start-1 lg:row-start-3">
-        <Footer site={site} />
-      </div>
+      <Footer site={site} />
     </div>
   );
 }

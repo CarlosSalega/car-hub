@@ -160,6 +160,22 @@ describe("the landing's lead block", () => {
     expect(select.options[3].value).not.toBe("");
   });
 
+  it("leaves its fields flat: no surface rests on a shadow", () => {
+    renderLead();
+
+    const fields = [unitSelect(), control(/Tu nombre/), control(/Tu teléfono/)];
+
+    for (const field of fields) {
+      const classes = (field.getAttribute("class") ?? "").split(/\s+/);
+
+      expect(
+        classes.filter(
+          (name) => /^shadow/.test(name) && name !== "shadow-none",
+        ),
+      ).toEqual([]);
+    }
+  });
+
   it("offers the way out even when the inventory holds nothing to choose", () => {
     const { container } = renderLead([]);
 

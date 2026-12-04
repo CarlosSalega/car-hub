@@ -285,9 +285,6 @@
     @apply bg-background text-foreground;
     letter-spacing: var(--tracking-normal);
   }
-}
-
-@layer base {
   [data-flow-state="armed"] {
     opacity: 0;
     transform: translateY(28px);
