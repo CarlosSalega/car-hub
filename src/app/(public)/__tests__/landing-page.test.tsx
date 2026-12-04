@@ -34,6 +34,7 @@ vi.mock("@/lib/site/current", () => ({
 
 import SiteHomePage from "../page";
 import { AVATAR_TONES, avatarFor } from "@/components/public/ReviewAvatar";
+import { FAQS } from "@/lib/faqs/curated";
 import { CURATED_REVIEWS, CURATED_REVIEW_SUMMARY } from "@/lib/reviews/curated";
 import { toSiteDefinition } from "@/lib/site/site-definition";
 import { formatPrice } from "@/lib/utils";
@@ -172,6 +173,10 @@ function locationSection(): HTMLElement {
 
 function networksSection(): HTMLElement {
   return screen.getByRole("region", { name: "Seguinos en nuestras redes" });
+}
+
+function faqsSection(): HTMLElement {
+  return screen.getByRole("region", { name: "Preguntas frecuentes" });
 }
 
 const CAR_DEFAULTS = {
@@ -335,13 +340,14 @@ describe("the landing at /", () => {
     const root = container.firstElementChild as HTMLElement;
     expect([...root.children].map((element) => element.tagName)).toEqual([
       "SCRIPT",
+      "SCRIPT",
       "HEADER",
       "MAIN",
       "FOOTER",
     ]);
 
     const sections = within(screen.getByRole("main")).getAllByRole("region");
-    expect(sections).toHaveLength(9);
+    expect(sections).toHaveLength(10);
     expect(sections[0]).toBe(heroSection());
     expect(sections[1]).toBe(arrivalsSection());
     expect(sections[2]).toBe(reserveSection());
@@ -351,6 +357,7 @@ describe("the landing at /", () => {
     expect(sections[6]).toBe(reelsSection());
     expect(sections[7]).toBe(locationSection());
     expect(sections[8]).toBe(networksSection());
+    expect(sections[9]).toBe(faqsSection());
   });
 
   it("puts the 0 km band right after the process block, then the reviews, the reels and the location", async () => {
@@ -1639,13 +1646,16 @@ describe("the networks band", () => {
     expect(section.outerHTML).not.toContain("text-black");
   });
 
-  it("closes the page, right after the location", async () => {
+  it("sits right after the location, with the FAQs below it", async () => {
     await renderLanding();
 
     const sections = within(screen.getByRole("main")).getAllByRole("region");
 
-    expect(sections.at(-1)).toBe(networksSection());
+    expect(sections.at(-2)).toBe(networksSection());
     expect(locationSection().compareDocumentPosition(networksSection())).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(networksSection().compareDocumentPosition(faqsSection())).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
   });
@@ -1714,5 +1724,143 @@ describe("the networks band", () => {
     ).toBeNull();
     expect(container.querySelector("#redes")).toBeNull();
     expect(screen.queryByRole("link", { name: "Instagram" })).toBeNull();
+  });
+});
+
+describe("the frequently asked questions", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.getSiteDefinition.mockResolvedValue(
+      siteWithAllNetworks satisfies SiteDefinition,
+    );
+    state.getPublicCarsList.mockResolvedValue(ZERO_KM);
+    state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
+    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
+  });
+
+  it("is a section named by its own h2, inside the shared container", async () => {
+    await renderLanding();
+
+    const section = faqsSection();
+    const heading = within(section).getByRole("heading", {
+      level: 2,
+      name: "Preguntas frecuentes",
+    });
+
+    expect(section.id).toBe("preguntas-frecuentes");
+    expect(section.getAttribute("aria-labelledby")).toBe(heading.id);
+    expect(section.querySelector('[data-slot="container"]')).not.toBeNull();
+    expect(
+      within(section).queryAllByRole("heading", { level: 1 }),
+    ).toHaveLength(0);
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(within(section).queryByRole("form")).toBeNull();
+    expect(section.outerHTML).not.toContain("text-black");
+  });
+
+  it("closes the page, between the networks and the footer", async () => {
+    await renderLanding();
+
+    const sections = within(screen.getByRole("main")).getAllByRole("region");
+
+    expect(sections.at(-1)).toBe(faqsSection());
+    expect(networksSection().compareDocumentPosition(faqsSection())).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(
+      faqsSection().compareDocumentPosition(screen.getByRole("contentinfo")),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("prints the six questions as native disclosures, in the module's order", async () => {
+    await renderLanding();
+
+    const section = faqsSection();
+    const details = [...section.querySelectorAll("details")];
+    const summaries = [...section.querySelectorAll("summary")];
+
+    expect(FAQS).toHaveLength(6);
+    expect(details).toHaveLength(6);
+    expect(summaries).toHaveLength(6);
+    expect(
+      details.map(
+        (detail) =>
+          within(detail).getByRole("heading", { level: 3 }).textContent,
+      ),
+    ).toEqual(FAQS.map((faq) => faq.question));
+    expect(
+      details.every(
+        (detail) =>
+          detail.querySelector("summary") === detail.firstElementChild,
+      ),
+    ).toBe(true);
+    expect(details.some((detail) => detail.hasAttribute("open"))).toBe(false);
+  });
+
+  it("makes the question the only control, with no second one per row", async () => {
+    await renderLanding();
+
+    const section = faqsSection();
+
+    expect(
+      section.querySelectorAll("button, a, input, select, textarea"),
+    ).toHaveLength(0);
+    expect(
+      section.querySelectorAll("summary summary, details details"),
+    ).toHaveLength(0);
+  });
+
+  it("keeps every answer in the document, as prose", async () => {
+    await renderLanding();
+
+    const details = [...faqsSection().querySelectorAll("details")];
+
+    expect(
+      details.map((detail) => detail.querySelectorAll("p").length),
+    ).toEqual(FAQS.map(() => 1));
+    expect(
+      details.map((detail) => detail.querySelector("p")?.textContent),
+    ).toEqual(FAQS.map((faq) => faq.answer));
+  });
+
+  it("publishes the same questions and answers as FAQPage structured data", async () => {
+    const { container } = await renderLanding();
+
+    const scripts = [
+      ...container.querySelectorAll('script[type="application/ld+json"]'),
+    ];
+
+    expect(scripts).toHaveLength(2);
+    expect(JSON.parse(scripts[0].textContent ?? "{}")["@type"]).toBe(
+      "AutoDealer",
+    );
+
+    const faqPage = JSON.parse(scripts[1].textContent ?? "{}");
+    const entities = faqPage.mainEntity as {
+      "@type": string;
+      name: string;
+      acceptedAnswer: { "@type": string; text: string };
+    }[];
+
+    expect(faqPage["@context"]).toBe("https://schema.org");
+    expect(faqPage["@type"]).toBe("FAQPage");
+    expect(entities).toHaveLength(FAQS.length);
+    expect(entities.map((entity) => entity["@type"])).toEqual(
+      FAQS.map(() => "Question"),
+    );
+    expect(entities.map((entity) => entity.name)).toEqual(
+      FAQS.map((faq) => faq.question),
+    );
+    expect(entities.map((entity) => entity.acceptedAnswer["@type"])).toEqual(
+      FAQS.map(() => "Answer"),
+    );
+    expect(entities.map((entity) => entity.acceptedAnswer.text)).toEqual(
+      FAQS.map((faq) => faq.answer),
+    );
+    expect(
+      [...faqsSection().querySelectorAll("summary h3")].map(
+        (node) => node.textContent,
+      ),
+    ).toEqual(entities.map((entity) => entity.name));
   });
 });

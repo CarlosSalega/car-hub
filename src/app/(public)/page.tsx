@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { BrandMarquee } from "@/components/public/BrandMarquee";
+import { FaqSection } from "@/components/public/FaqSection";
 import Footer from "@/components/public/Footer";
 import { GoogleReviews } from "@/components/public/GoogleReviews";
 import { HowItWorks } from "@/components/public/HowItWorks";
@@ -13,6 +14,7 @@ import { SocialBand } from "@/components/public/SocialBand";
 import { TestimonialsReels } from "@/components/public/TestimonialsReels";
 import { ZeroKmBand } from "@/components/public/ZeroKmBand";
 import type { LeadContact } from "@/components/leads";
+import { faqPageJsonLd } from "@/lib/faqs/structured-data";
 import { getStockBrands } from "@/lib/queries/brands";
 import {
   getPublicCarsCount,
@@ -177,6 +179,12 @@ export default async function SiteHomePage() {
           __html: JSON.stringify(landingJsonLd),
         }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(faqPageJsonLd()),
+        }}
+      />
       <ShowroomHeader site={site} />
       <main id="main-content">
         <ShowroomHero
@@ -199,6 +207,7 @@ export default async function SiteHomePage() {
         <TestimonialsReels instagramUrl={site.identity.social.instagram} />
         <LocationSection site={site} />
         <SocialBand site={site} />
+        <FaqSection />
       </main>
       <Footer site={site} />
     </div>
