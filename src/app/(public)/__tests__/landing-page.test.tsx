@@ -33,6 +33,8 @@ vi.mock("@/lib/site/current", () => ({
 }));
 
 import SiteHomePage from "../page";
+import { AVATAR_TONES, avatarFor } from "@/components/public/ReviewAvatar";
+import { CURATED_REVIEWS, CURATED_REVIEW_SUMMARY } from "@/lib/reviews/curated";
 import { toSiteDefinition } from "@/lib/site/site-definition";
 import { formatPrice } from "@/lib/utils";
 import type {
@@ -79,6 +81,25 @@ const siteWithLogo = toSiteDefinition({
   logoPath: "/logos/autos-del-sur.svg",
 } as unknown as Site);
 
+const REVIEW_URL = "https://g.page/r/autos-del-sur/review";
+const INSTAGRAM_URL = "https://www.instagram.com/autosdelsur/";
+
+const siteWithProfile = toSiteDefinition({
+  ...SITE_ROW,
+  reviewUrl: REVIEW_URL,
+  instagramUrl: INSTAGRAM_URL,
+} as unknown as Site);
+
+const MAPS_URL =
+  "https://www.google.com/maps/dir/?api=1&destination=San+Mart%C3%ADn+100";
+
+const siteWithPlace = toSiteDefinition({
+  ...SITE_ROW,
+  geoLat: -31.6107,
+  geoLng: -60.6973,
+  mapsUrl: MAPS_URL,
+} as unknown as Site);
+
 async function renderLanding() {
   const ui = await SiteHomePage();
   return render(ui);
@@ -102,6 +123,10 @@ function arrivalsSection(): HTMLElement {
 /** The reserve block. */
 function reserveSection(): HTMLElement {
   return screen.getByRole("region", { name: "Reservar vehículo" });
+}
+
+function howItWorksSection(): HTMLElement {
+  return screen.getByRole("region", { name: "¿Cómo funciona?" });
 }
 
 /** The zero-kilometre band. */
@@ -271,11 +296,12 @@ describe("the landing at /", () => {
     ]);
 
     const sections = within(screen.getByRole("main")).getAllByRole("region");
-    expect(sections).toHaveLength(4);
+    expect(sections).toHaveLength(5);
     expect(sections[0]).toBe(heroSection());
     expect(sections[1]).toBe(arrivalsSection());
     expect(sections[2]).toBe(reserveSection());
-    expect(sections[3]).toBe(zeroKmSection());
+    expect(sections[3]).toBe(howItWorksSection());
+    expect(sections[4]).toBe(zeroKmSection());
   });
 
   it("puts the brand divider between the hero and the arrivals", async () => {
@@ -304,7 +330,7 @@ describe("the landing at /", () => {
   });
 
   it("leaves the showroom and the later sections off the page for now", async () => {
-    await renderLanding();
+    const { container } = await renderLanding();
 
     expect(
       screen.queryByRole("region", { name: "Ofertas de 0 km" }),
@@ -316,6 +342,8 @@ describe("the landing at /", () => {
     ).toBeNull();
     expect(screen.queryByText("Por qué te conviene hacerlo acá")).toBeNull();
     expect(screen.queryByText("Te esperamos con el salón abierto.")).toBeNull();
+    expect(container.querySelector("#porque")).toBeNull();
+    expect(container.querySelector("#pago")).toBeNull();
     expect(screen.queryByRole("contentinfo")).toBeNull();
     expect(
       screen.queryByRole("link", { name: "Escribinos por WhatsApp" }),
@@ -811,6 +839,7 @@ describe("the blocks after the arrivals", () => {
 
     const blocks: [HTMLElement, string][] = [
       [reserveSection(), "Reservar vehículo"],
+      [howItWorksSection(), "¿Cómo funciona?"],
       [zeroKmSection(), "¿Buscás 0 km?"],
     ];
 
@@ -877,5 +906,139 @@ describe("the blocks after the arrivals", () => {
     expect(action.getAttribute("href")).toBe("/catalogo?maxKm=0");
     expect(within(band).queryByRole("form")).toBeNull();
     expect(within(band).queryAllByRole("listitem")).toHaveLength(0);
+  });
+});
+
+describe("the process block", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
+    state.getPublicCarsList.mockResolvedValue(ZERO_KM);
+    state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
+    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
+  });
+
+  it("prints the three steps, in order, as one numbered sequence", async () => {
+    await renderLanding();
+
+    const section = howItWorksSection();
+    const list = section.querySelector("ol");
+    const steps = within(section).getAllByRole("listitem");
+
+    expect(list).not.toBeNull();
+    expect(steps).toHaveLength(3);
+    expect(steps.every((step) => list?.contains(step))).toBe(true);
+
+    expect(
+      steps.map((step) => step.querySelector("span")?.textContent),
+    ).toEqual(["Paso 01", "Paso 02", "Paso 03"]);
+
+    expect(steps.map((step) => step.querySelector("h3")?.textContent)).toEqual([
+      "Tasamos tu usado el mismo día",
+      "El saldo lo financiás",
+      "Y los papeles los resolvemos nosotros",
+    ]);
+
+    expect(steps.map((step) => step.querySelector("p")?.textContent)).toEqual([
+      "Traés el vehículo, lo revisamos y te decimos cuánto vale como parte de pago ahí mismo. Ese número es el que descuenta del precio de la unidad que te llevás.",
+      "Lo que falta después de tu parte de pago va a crédito: +Autos con BNA, prendario o una combinación. Te mostramos la cuota antes de firmar, no después.",
+      "Verificación del automotor, informe de dominio y revisión mecánica al día. La transferencia la coordinamos nosotros: te vas con el auto y con los papeles.",
+    ]);
+  });
+
+  it("ledgers the four payment routes with what each one asks for", async () => {
+    await renderLanding();
+
+    const section = howItWorksSection();
+    const terms = within(section).getAllByRole("term");
+    const rows = within(section).getAllByRole("definition");
+
+    expect(terms.map((term) => term.textContent)).toEqual([
+      "Parte de pago",
+      "Banco Nación",
+      "Prendario",
+      "Llave por llave",
+    ]);
+
+    expect(
+      rows.map((row) =>
+        [...row.querySelectorAll("p")].map((p) => p.textContent),
+      ),
+    ).toEqual([
+      [
+        "Entregás tu vehículo",
+        "Auto, moto, camioneta o utilitario. Lo tasamos y ese valor se descuenta del precio de la unidad que te llevás.",
+      ],
+      [
+        "+Autos con BNA",
+        "Préstamo personal para comprar el auto: hasta $100.000.000, de 12 a 60 cuotas, sin prenda y sin ser cliente del banco. Te acompañamos con el trámite.",
+      ],
+      [
+        "Crédito con el auto en garantía",
+        "Tasa fija en pesos y hasta 60 meses, sobre el saldo que queda después de la parte de pago.",
+      ],
+      [
+        "Si tu usado cubre el valor",
+        "Entregás y te llevás sin financiación. Coordinamos las dos transferencias y las verificaciones.",
+      ],
+    ]);
+
+    expect(
+      within(section).getByText(
+        "Sujeto a evaluación crediticia. Montos, plazos y tasas los define cada banco y te los confirmamos antes de avanzar.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("is a section named by its own h2, with the hero still the only h1", async () => {
+    await renderLanding();
+
+    const section = howItWorksSection();
+    const heading = within(section).getByRole("heading", {
+      level: 2,
+      name: "¿Cómo funciona?",
+    });
+
+    expect(section.id).toBe("como-funciona");
+    expect(section.getAttribute("aria-labelledby")).toBe(heading.id);
+    expect(
+      within(section).queryAllByRole("heading", { level: 1 }),
+    ).toHaveLength(0);
+    expect(section.querySelector('[data-slot="container"]')).not.toBeNull();
+    expect(
+      section.querySelector('[data-slot="section-intro"]')?.firstElementChild
+        ?.firstElementChild,
+    ).toBe(heading);
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+
+  it("offers one action, and it is the way back to the reserve form", async () => {
+    const { container } = await renderLanding();
+
+    const section = howItWorksSection();
+    const links = within(section).getAllByRole("link");
+
+    expect(links).toHaveLength(1);
+    expect(links[0].getAttribute("href")).toBe("#reserva");
+    expect(links[0].textContent).toBe("Reservar vehículo");
+
+    expect(within(section).queryByRole("form")).toBeNull();
+    expect(container.querySelectorAll("main form")).toHaveLength(1);
+  });
+
+  it("keeps to the tokens and the shared container, with none of the old idioms", async () => {
+    await renderLanding();
+
+    const section = howItWorksSection();
+
+    expect(section.outerHTML).not.toContain("text-black");
+
+    const handwritten = [...section.querySelectorAll("*")].filter(
+      (element) =>
+        (element.getAttribute("class") ?? "").includes("max-w-[1320px]") &&
+        element.getAttribute("data-slot") !== "container",
+    );
+
+    expect(handwritten).toHaveLength(0);
   });
 });

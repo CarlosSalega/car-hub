@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { BrandMarquee } from "@/components/public/BrandMarquee";
+import { HowItWorks } from "@/components/public/HowItWorks";
 import { LatestArrivals } from "@/components/public/LatestArrivals";
 import { ReserveSection } from "@/components/public/ReserveSection";
 import { ShowroomHeader } from "@/components/public/ShowroomHeader";
@@ -184,6 +185,7 @@ export default async function SiteHomePage() {
         <BrandMarquee brands={brands} />
         <LatestArrivals cars={latest} totalCars={totalCars} />
         <ReserveSection units={leadUnits} contact={contact} />
+        <HowItWorks />
         <ZeroKmBand />
       </main>
     </div>
