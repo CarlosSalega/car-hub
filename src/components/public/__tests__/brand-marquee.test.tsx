@@ -10,10 +10,6 @@ const BRANDS = [
   { id: "brand-ford", name: "Ford" },
 ];
 
-function trackOf(container: HTMLElement) {
-  return container.querySelector("[data-slot='brand-marquee-track']");
-}
-
 describe("the brand divider", () => {
   it("links every brand to the catalogue filtered by its id", () => {
     render(<BrandMarquee brands={BRANDS} />);
@@ -29,48 +25,27 @@ describe("the brand divider", () => {
     ]);
   });
 
-  it("loops on a second, silent half that adds no focusable links", () => {
+  it("is one row of text links, with no second copy and nothing moving", () => {
     const { container } = render(<BrandMarquee brands={BRANDS} />);
-    const halves = [...(trackOf(container)?.children ?? [])];
+    const nav = container.querySelector("nav");
 
-    expect(halves).toHaveLength(2);
-    expect(halves[0].getAttribute("aria-hidden")).toBeNull();
-    expect(halves[1].getAttribute("aria-hidden")).toBe("true");
-
-    expect(halves[0].querySelectorAll("a")).toHaveLength(BRANDS.length);
-    expect(halves[1].querySelectorAll("a")).toHaveLength(0);
+    expect(nav?.querySelectorAll("ul")).toHaveLength(1);
+    expect(nav?.querySelectorAll("li")).toHaveLength(BRANDS.length);
+    expect(nav?.querySelector("[aria-hidden='true']")).toBeNull();
+    expect(nav?.innerHTML).not.toContain("animate-");
+    expect(nav?.innerHTML).not.toContain("·");
   });
 
-  it("pauses when the reader reaches it, and stops when motion is reduced", () => {
+  it("carries no monospace, tracked caps, rule, corner or shadow", () => {
     const { container } = render(<BrandMarquee brands={BRANDS} />);
-    const track = trackOf(container);
+    const markup = container.innerHTML;
 
-    expect(track?.className).toContain("animate-marquee");
-    expect(track?.className).toContain(
-      "group-hover:[animation-play-state:paused]",
-    );
-    expect(track?.className).toContain(
-      "group-focus-within:[animation-play-state:paused]",
-    );
-    expect(track?.className).toContain("motion-reduce:animate-none");
-  });
-
-  it("gives each half a full viewport, so the loop never shows a hole", () => {
-    const { container } = render(<BrandMarquee brands={BRANDS} />);
-    const halves = [...(trackOf(container)?.children ?? [])];
-
-    for (const half of halves) {
-      expect(half.className).toContain("min-w-screen");
-      expect(half.className).toContain("justify-around");
-    }
-  });
-
-  it("scales the loop to the number of brands", () => {
-    const { container } = render(<BrandMarquee brands={BRANDS} />);
-
-    expect(trackOf(container)?.getAttribute("style")).toContain(
-      "animation-duration: 15s",
-    );
+    expect(markup).not.toContain("font-mono");
+    expect(markup).not.toContain("uppercase");
+    expect(markup).not.toContain("tracking-[");
+    expect(markup).not.toMatch(/class="[^"]*\bborder\b/);
+    expect(markup).not.toContain("rounded");
+    expect(markup).not.toContain("shadow");
   });
 
   it("renders nothing when the inventory carries no brand", () => {

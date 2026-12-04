@@ -13,11 +13,6 @@ interface BrandItem {
   href: string;
 }
 
-const ITEM =
-  "text-muted-foreground hover:text-foreground font-mono text-[13px] tracking-[0.18em] uppercase transition-colors";
-
-const SECONDS_PER_BRAND = 5;
-
 export function BrandMarquee({ brands }: BrandMarqueeProps) {
   if (brands.length === 0) return null;
 
@@ -28,48 +23,19 @@ export function BrandMarquee({ brands }: BrandMarqueeProps) {
   }));
 
   return (
-    <nav
-      aria-label="Marcas del catálogo"
-      className="bg-card border-border border-b"
-    >
-      <div className="group overflow-hidden">
-        <div
-          data-slot="brand-marquee-track"
-          className="animate-marquee flex w-max group-focus-within:[animation-play-state:paused] group-hover:[animation-play-state:paused] motion-reduce:animate-none"
-          style={{ animationDuration: `${items.length * SECONDS_PER_BRAND}s` }}
-        >
-          <Row items={items} />
-          <Row items={items} duplicate />
-        </div>
-      </div>
-    </nav>
-  );
-}
-
-function Row({
-  items,
-  duplicate = false,
-}: {
-  items: BrandItem[];
-  duplicate?: boolean;
-}) {
-  return (
-    <ul
-      aria-hidden={duplicate || undefined}
-      className="flex min-w-screen shrink-0 items-center justify-around py-4"
-    >
-      {items.map((item) => (
-        <li key={item.id} className="flex items-center">
-          {duplicate ? (
-            <span className={ITEM}>{item.name}</span>
-          ) : (
-            <Link href={item.href} className={ITEM}>
+    <nav aria-label="Marcas del catálogo" className="text-body py-6 sm:py-8">
+      <ul className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+        {items.map((item) => (
+          <li key={item.id}>
+            <Link
+              href={item.href}
+              className="text-muted-foreground hover:text-foreground underline-offset-4 transition-colors hover:underline"
+            >
               {item.name}
             </Link>
-          )}
-          <span aria-hidden className="bg-border mx-6 h-1 w-1 rounded-full" />
-        </li>
-      ))}
-    </ul>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }

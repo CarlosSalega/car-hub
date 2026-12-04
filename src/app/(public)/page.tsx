@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { BrandMarquee } from "@/components/public/BrandMarquee";
+import { ChapterFolio } from "@/components/public/ChapterFolio";
 import { FaqSection } from "@/components/public/FaqSection";
 import Footer from "@/components/public/Footer";
 import { GoogleReviews } from "@/components/public/GoogleReviews";
@@ -119,7 +120,7 @@ export default async function SiteHomePage() {
   });
 
   return (
-    <div className="bg-paper text-foreground selection:bg-primary selection:text-primary-foreground antialiased">
+    <div className="bg-paper text-foreground selection:bg-primary selection:text-primary-foreground antialiased lg:grid lg:grid-cols-[minmax(0,1fr)_9rem] lg:items-start lg:gap-x-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -132,8 +133,11 @@ export default async function SiteHomePage() {
           __html: JSON.stringify(faqPageJsonLd()),
         }}
       />
-      <ShowroomHeader site={site} />
-      <main id="main-content">
+      <div className="lg:col-start-1 lg:row-start-1">
+        <ShowroomHeader site={site} />
+      </div>
+      <ChapterFolio className="lg:sticky lg:top-6 lg:col-start-2 lg:row-start-2 lg:self-start" />
+      <main id="main-content" className="lg:col-start-1 lg:row-start-2">
         <ShowroomHero site={site} totalCars={stock.count} />
         <BrandMarquee brands={brands} />
         <LatestArrivals
@@ -155,7 +159,9 @@ export default async function SiteHomePage() {
         <SocialBand site={site} />
         <FaqSection />
       </main>
-      <Footer site={site} />
+      <div className="lg:col-start-1 lg:row-start-3">
+        <Footer site={site} />
+      </div>
     </div>
   );
 }

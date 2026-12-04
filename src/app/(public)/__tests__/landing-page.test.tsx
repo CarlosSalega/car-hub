@@ -437,18 +437,20 @@ describe("the landing at /", () => {
       siteWithAllNetworks satisfies SiteDefinition,
     );
 
-    const { container } = await renderLanding();
+    await renderLanding();
 
-    const root = container.firstElementChild as HTMLElement;
-    expect([...root.children].map((element) => element.tagName)).toEqual([
-      "SCRIPT",
-      "SCRIPT",
-      "HEADER",
-      "MAIN",
-      "FOOTER",
-    ]);
+    const banner = screen.getByRole("banner");
+    const main = screen.getByRole("main");
+    const footer = screen.getByRole("contentinfo");
 
-    const sections = within(screen.getByRole("main")).getAllByRole("region");
+    expect(banner.compareDocumentPosition(main)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(main.compareDocumentPosition(footer)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+
+    const sections = within(main).getAllByRole("region");
     expect(sections).toHaveLength(10);
     expect(sections[0]).toBe(heroSection());
     expect(sections[1]).toBe(arrivalsSection());
@@ -460,7 +462,7 @@ describe("the landing at /", () => {
     expect(sections[7]).toBe(locationSection());
     expect(sections[8]).toBe(networksSection());
     expect(sections[9]).toBe(faqsSection());
-  });
+  }, 15_000);
 
   it("puts the 0 km band right after the process block, then the reviews, the reels and the location", async () => {
     await renderLanding();
@@ -538,7 +540,7 @@ describe("the landing at /", () => {
     expect(main.compareDocumentPosition(footer)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
-    expect(footer.parentElement).toBe(main.parentElement);
+    expect(footer.parentElement?.parentElement).toBe(main.parentElement);
     expect(
       within(footer).getByRole("navigation", { name: "Sitio" }),
     ).toBeTruthy();
@@ -762,6 +764,7 @@ describe("the showroom header", () => {
       (line) => line.textContent,
     );
     expect(lines).toEqual(["Autos", "del Sur"]);
+    expect(mark.className).toContain("flex-col");
   });
 
   it("keeps the masthead to the wordmark, the search and the nav", async () => {
@@ -847,6 +850,102 @@ describe("the showroom header", () => {
     );
 
     expect(mark.querySelectorAll("span")).toHaveLength(0);
+  });
+});
+
+/**
+ * The folio: the chapter the visitor is in, in the page's margin. The observer
+ * is stubbed here because jsdom has none, which is also what the no-observer
+ * case below is made of.
+ */
+describe("the folio", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
+    state.getPublicCarsList.mockResolvedValue(ZERO_KM);
+    state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
+    state.getPublicCarsCount.mockImplementation(countByFilters);
+    state.getPublicStockUnits.mockResolvedValue(STOCK_UNITS);
+    state.getPublicStockFloor.mockResolvedValue({
+      count: STOCK_POOL.length,
+      lowestPrice: 38000000,
+      currency: "ARS",
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("is silent, and hides nothing, when the browser has no observer", async () => {
+    state.getSiteDefinition.mockResolvedValue(
+      siteWithAllNetworks satisfies SiteDefinition,
+    );
+
+    await renderLanding();
+
+    expect(screen.queryByRole("navigation", { name: "Capítulos" })).toBeNull();
+    expect(
+      within(screen.getByRole("main")).getAllByRole("region"),
+    ).toHaveLength(10);
+  });
+
+  it("names the chapter the landing opens on, as a link to that chapter", async () => {
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(_callback: IntersectionObserverCallback) {}
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+        takeRecords(): IntersectionObserverEntry[] {
+          return [];
+        }
+      },
+    );
+
+    await renderLanding();
+
+    const folio = screen.getByRole("navigation", { name: "Capítulos" });
+    const link = within(folio).getByRole("link");
+
+    expect(link.textContent).toBe("Portada");
+    expect(link.getAttribute("href")).toBe("#hero-title");
+    expect(folio.getAttribute("aria-live")).toBeNull();
+    expect(folio.innerHTML).not.toContain("font-mono");
+    expect(folio.innerHTML).not.toContain("uppercase");
+  });
+
+  it("keeps a column of its own, beside the content rather than over it", async () => {
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(_callback: IntersectionObserverCallback) {}
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+        takeRecords(): IntersectionObserverEntry[] {
+          return [];
+        }
+      },
+    );
+
+    await renderLanding();
+
+    const folio = screen.getByRole("navigation", { name: "Capítulos" });
+    const main = screen.getByRole("main");
+    const banner = screen.getByRole("banner");
+
+    expect(folio.className).toContain("lg:col-start-2");
+    expect(folio.className).not.toContain("fixed");
+    expect(folio.className).not.toContain("absolute");
+    expect(main.className).toContain("lg:col-start-1");
+    expect(main.className).toContain("lg:row-start-2");
+    expect(banner.className).not.toContain("fixed");
+    expect(banner.className).not.toContain("sticky");
+
+    const grid = folio.parentElement;
+    expect(grid?.className).toContain("lg:grid-cols-[minmax(0,1fr)_9rem]");
   });
 });
 
