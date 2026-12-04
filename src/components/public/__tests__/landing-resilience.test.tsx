@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import fs from "node:fs";
 import path from "node:path";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { LatestArrivals } from "../LatestArrivals";
@@ -58,48 +58,51 @@ describe("the document cannot scroll sideways", () => {
 
 describe("the hero reserves its photograph's box", () => {
   function renderHero() {
-    return render(
-      <ShowroomHero
-        cars={[{ id: car.id, title: car.title, imageKey: car.images[0] }]}
-        totalCars={18}
-      />,
-    );
+    return render(<ShowroomHero totalCars={18} />);
   }
 
   it("loads the largest image first, and never lazily", () => {
     const { container } = renderHero();
     const image = container.querySelector("figure img");
 
-    // The LCP candidate is eager and high priority: `lazy` here is a contradiction.
+    expect(image?.getAttribute("src")).toBe("/hero.jpg");
     expect(image?.getAttribute("loading")).toBe("eager");
     expect(image?.getAttribute("fetchpriority")).toBe("high");
     expect(image?.getAttribute("decoding")).toBe("async");
   });
 
-  it("reserves the plate with an aspect ratio and intrinsic dimensions", () => {
+  it("falls back to the placeholder when the house photograph fails", () => {
     const { container } = renderHero();
     const image = container.querySelector("figure img");
-    const plate = image?.closest("div.bg-muted");
 
-    // The attributes give the ratio before CSS applies; the box holds the height
-    // even when the request fails.
-    expect(image?.getAttribute("width")).toBe("800");
-    expect(image?.getAttribute("height")).toBe("500");
-    expect(plate?.className).toContain("aspect-4/3");
-    expect(plate?.className).toContain("sm:aspect-16/10");
+    if (image) fireEvent.error(image);
+    expect(container.querySelector("figure img")?.getAttribute("src")).toBe(
+      "/placeholder.webp",
+    );
   });
 
-  it("lets both columns shrink below their content instead of widening the grid", () => {
+  it("reserves the plate with intrinsic dimensions and a fixed height", () => {
     const { container } = renderHero();
-    const grid = container.querySelector(
-      "section > [data-slot='container'] > div",
-    );
-    const [text, figure] = [...(grid?.children ?? [])];
+    const image = container.querySelector("figure img");
+    const plate = image?.parentElement;
 
-    // Without `min-w-0`, a grid item's min-content size (the scaled headline, the
-    // `nowrap` legend) sizes the track instead of being contained by it.
-    expect(text?.className).toContain("min-w-0");
-    expect(figure?.className).toContain("min-w-0");
+    expect(image?.getAttribute("width")).toBe("1920");
+    expect(image?.getAttribute("height")).toBe("1080");
+    expect(plate?.className).toContain("h-[200px]");
+    expect(plate?.className).toContain("sm:h-[260px]");
+    expect(plate?.className).toContain("lg:h-[300px]");
+  });
+
+  it("lays the field above the head, in one column", () => {
+    const { container } = renderHero();
+    const content = container.querySelector(
+      "section > [data-slot='container']",
+    );
+    const [figure, text] = [...(content?.children ?? [])];
+
+    expect(figure?.tagName).toBe("FIGURE");
+    expect(text?.querySelector('[data-slot="section-intro"]')).not.toBeNull();
+    expect(content?.className).not.toMatch(/grid-cols/);
   });
 });
 

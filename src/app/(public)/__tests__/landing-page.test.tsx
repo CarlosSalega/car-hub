@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -451,11 +451,7 @@ describe("the landing at /", () => {
   it("reads its inventory inside the site the URL names", async () => {
     await renderLanding();
 
-    expect(state.getPublicCarsList).toHaveBeenCalledWith(
-      { sort: "km-asc" },
-      0,
-      12,
-    );
+    expect(state.getPublicCarsList).not.toHaveBeenCalled();
     expect(state.getPublicLatestCars).toHaveBeenCalledWith(12);
     expect(state.getPublicCarsCount).toHaveBeenCalledWith({});
   });
@@ -664,8 +660,8 @@ describe("the showroom header", () => {
 });
 
 /**
- * The hero slice: one invitation, one `h1` (S9), and the cheapest `0 km` unit's
- * photograph beside it.
+ * The hero slice: one invitation, one `h1` (S9), and the house photograph
+ * above it, with the placeholder as the always-fallback.
  */
 describe("the hero", () => {
   beforeEach(() => {
@@ -705,48 +701,47 @@ describe("the hero", () => {
     ).toBeTruthy();
   });
 
-  it("prints the photograph and the caption of the cheapest 0 km unit", async () => {
+  it("prints the house photograph with its own size on it", async () => {
     await renderLanding();
 
     const hero = heroSection();
+    const photo = within(hero).getByRole("img", {
+      name: "El salón con los autos del stock",
+    });
 
-    expect(
-      within(hero).getByRole("img", { name: "Volkswagen Taos 2025" }),
-    ).toBeTruthy();
+    expect(photo.getAttribute("src")).toBe("/hero.jpg");
+    expect(photo.getAttribute("width")).toBe("1920");
+    expect(photo.getAttribute("height")).toBe("1080");
+    expect(photo.getAttribute("loading")).toBe("eager");
+    expect(photo.getAttribute("fetchpriority")).toBe("high");
   });
 
-  it("turns the three dots into controls that swap the photo and its caption", async () => {
-    const user = userEvent.setup();
+  it("swaps the house photograph for the placeholder when it fails", async () => {
     await renderLanding();
 
     const hero = heroSection();
-    const dots = within(hero).getAllByRole("button");
+    const photo = within(hero).getByRole("img", {
+      name: "El salón con los autos del stock",
+    });
 
-    expect(dots).toHaveLength(3);
-    expect(dots.map((dot) => dot.getAttribute("aria-pressed"))).toEqual([
-      "true",
-      "false",
-      "false",
-    ]);
+    fireEvent.error(photo);
 
-    await user.click(dots[1]);
-
-    expect(dots.map((dot) => dot.getAttribute("aria-pressed"))).toEqual([
-      "false",
-      "true",
-      "false",
-    ]);
     expect(
-      within(hero).getByRole("img", { name: "Chevrolet Tracker 2025" }),
-    ).toBeTruthy();
+      within(hero)
+        .getByRole("img", {
+          name: "El salón con los autos del stock",
+        })
+        .getAttribute("src"),
+    ).toBe("/placeholder.webp");
+  });
 
-    dots[2].focus();
-    await user.keyboard("{Enter}");
+  it("carries nothing but the invitation: one action and no second control", async () => {
+    await renderLanding();
 
-    expect(dots[2].getAttribute("aria-pressed")).toBe("true");
-    expect(
-      within(hero).getByRole("img", { name: "Volkswagen Amarok 2025" }),
-    ).toBeTruthy();
+    const hero = heroSection();
+
+    expect(within(hero).getAllByRole("link")).toHaveLength(1);
+    expect(within(hero).queryAllByRole("button")).toHaveLength(0);
   });
 
   it("keeps its invitation when the site has published no car", async () => {
@@ -763,12 +758,16 @@ describe("the hero", () => {
     ).toBeTruthy();
     expect(
       within(hero).getByText(
-        "Estamos cargando el stock. Escribinos y te avisamos cuando entre el próximo auto.",
+        "Estamos cargando el stock. Escribinos y te avisamos.",
       ),
     ).toBeTruthy();
 
     expect(within(hero).queryAllByRole("button")).toHaveLength(0);
-    expect(within(hero).queryByRole("img")).toBeNull();
+    expect(
+      within(hero).getByRole("img", {
+        name: "El salón con los autos del stock",
+      }),
+    ).toBeTruthy();
   });
 });
 
@@ -907,7 +906,7 @@ describe("the landing when the data cache answers JSON", () => {
     expect(within(arrivalsSection()).getAllByRole("listitem")).toHaveLength(6);
   });
 
-  it("keeps the featured window deterministic when the cached rows carry string dates", async () => {
+  it("keeps the house photograph when the cached rows carry string dates", async () => {
     state.getPublicCarsList.mockResolvedValue(
       JSON.parse(JSON.stringify([ZERO_KM[1]])),
     );
@@ -918,7 +917,9 @@ describe("the landing when the data cache answers JSON", () => {
     await renderLanding();
 
     expect(
-      within(heroSection()).getByRole("img", { name: "Volkswagen Taos 2025" }),
+      within(heroSection()).getByRole("img", {
+        name: "El salón con los autos del stock",
+      }),
     ).toBeTruthy();
   });
 });

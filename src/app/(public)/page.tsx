@@ -16,11 +16,7 @@ import { ZeroKmBand } from "@/components/public/ZeroKmBand";
 import type { LeadContact } from "@/components/leads";
 import { faqPageJsonLd } from "@/lib/faqs/structured-data";
 import { getStockBrands } from "@/lib/queries/brands";
-import {
-  getPublicCarsCount,
-  getPublicCarsList,
-  getPublicLatestCars,
-} from "@/lib/queries/cars";
+import { getPublicCarsCount, getPublicLatestCars } from "@/lib/queries/cars";
 import {
   getPublishedReviewSummary,
   getPublishedReviews,
@@ -31,56 +27,17 @@ import type { SiteDefinition } from "@/site/contract";
 import { buildPageMetadata } from "@/site/contract";
 import { sitePath } from "@/site/paths";
 
-// Neither read can filter on `kilometers` or on a single status, so each one
-// takes a bounded window and the selection below is the rule (odd/tasks/landing.md).
-const FEATURED_COUNT = 3;
+// The reads cannot filter on a single status, so each one takes a bounded
+// window and the selection below is the rule (odd/tasks/landing.md).
 const STOCK_COUNT = 6;
-const ZERO_KM_WINDOW = 12;
 const LATEST_WINDOW = 12;
 
 // `unstable_cache` stores `JSON.parse`d values, so a cached `createdAt` is an ISO
 // string and not a `Date`: calling `getTime()` on it threw on every cached request.
 type PublicCar = Omit<
-  Awaited<ReturnType<typeof getPublicCarsList>>[number],
+  Awaited<ReturnType<typeof getPublicLatestCars>>[number],
   "createdAt"
 > & { createdAt: Date | string };
-
-function timeOf(value: Date | string): number {
-  return new Date(value).getTime();
-}
-
-function byPriceThenId(a: PublicCar, b: PublicCar) {
-  return a.price - b.price || a.id.localeCompare(b.id);
-}
-
-function byNewestYearThenCreated(a: PublicCar, b: PublicCar) {
-  return (
-    b.year - a.year ||
-    timeOf(b.createdAt) - timeOf(a.createdAt) ||
-    a.id.localeCompare(b.id)
-  );
-}
-
-function selectFeatured(
-  zeroKmCandidates: PublicCar[],
-  latestCandidates: PublicCar[],
-): PublicCar[] {
-  // `km-asc` brings the `0 km` units first but orders them by kilometres, not by
-  // price, so this sort is ours.
-  const zeroKm = zeroKmCandidates
-    .filter((car) => car.status === "AVAILABLE" && car.kilometers === 0)
-    .sort(byPriceThenId)
-    .slice(0, FEATURED_COUNT);
-
-  if (zeroKm.length === FEATURED_COUNT) return zeroKm;
-
-  const chosen = new Set(zeroKm.map((car) => car.id));
-  const newest = latestCandidates
-    .filter((car) => car.status === "AVAILABLE" && !chosen.has(car.id))
-    .sort(byNewestYearThenCreated);
-
-  return [...zeroKm, ...newest].slice(0, FEATURED_COUNT);
-}
 
 function selectLatest(latestCandidates: PublicCar[]): PublicCar[] {
   return latestCandidates
@@ -131,23 +88,15 @@ function dealerJsonLd(site: SiteDefinition) {
 export default async function SiteHomePage() {
   const site = await getSiteDefinition();
 
-  const [
-    zeroKmCandidates,
-    latestCars,
-    totalCars,
-    reviews,
-    reviewSummary,
-    brands,
-  ] = await Promise.all([
-    getPublicCarsList({ sort: "km-asc" }, 0, ZERO_KM_WINDOW),
-    getPublicLatestCars(LATEST_WINDOW),
-    getPublicCarsCount({}),
-    getPublishedReviews(),
-    getPublishedReviewSummary(),
-    getStockBrands(),
-  ]);
+  const [latestCars, totalCars, reviews, reviewSummary, brands] =
+    await Promise.all([
+      getPublicLatestCars(LATEST_WINDOW),
+      getPublicCarsCount({}),
+      getPublishedReviews(),
+      getPublishedReviewSummary(),
+      getStockBrands(),
+    ]);
 
-  const featured = selectFeatured(zeroKmCandidates, latestCars);
   const latest = selectLatest(latestCars);
 
   const contact: LeadContact = {
@@ -187,14 +136,7 @@ export default async function SiteHomePage() {
       />
       <ShowroomHeader site={site} />
       <main id="main-content">
-        <ShowroomHero
-          cars={featured.map((car) => ({
-            id: car.id,
-            title: car.title,
-            imageKey: car.images[0] ?? null,
-          }))}
-          totalCars={totalCars}
-        />
+        <ShowroomHero totalCars={totalCars} />
         <BrandMarquee brands={brands} />
         <LatestArrivals cars={latest} totalCars={totalCars} />
         <ReserveSection units={leadUnits} contact={contact} />

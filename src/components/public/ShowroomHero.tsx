@@ -3,34 +3,26 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { CarImage } from "@/components/cars/car-image";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { FALLBACK_IMAGE } from "@/lib/constants/constants";
 import { sitePath } from "@/site/paths";
 
 import { Container } from "./ui/Container";
 import { SectionIntro } from "./ui/SectionIntro";
 
-/** The hero: the invitation, and the featured unit that answers it. */
-
-export interface ShowroomHeroCar {
-  id: string;
-  title: string;
-  imageKey: string | null;
-}
+const HERO_IMAGE = "/hero.jpg";
+const HERO_WIDTH = 1920;
+const HERO_HEIGHT = 1080;
 
 interface ShowroomHeroProps {
-  cars: ShowroomHeroCar[];
   totalCars: number;
 }
 
-export function ShowroomHero({ cars, totalCars }: ShowroomHeroProps) {
-  const [active, setActive] = useState(0);
-  const current = cars[active] ?? cars[0];
+export function ShowroomHero({ totalCars }: ShowroomHeroProps) {
+  const [failed, setFailed] = useState(false);
 
   const description =
     totalCars === 0
-      ? "Estamos cargando el stock. Escribinos y te avisamos cuando entre el próximo auto."
+      ? "Estamos cargando el stock. Escribinos y te avisamos."
       : `${totalCars} ${
           totalCars === 1 ? "unidad publicada" : "unidades publicadas"
         }: precio final y forma de pago a la vista.`;
@@ -38,79 +30,42 @@ export function ShowroomHero({ cars, totalCars }: ShowroomHeroProps) {
   return (
     <section
       aria-labelledby="hero-title"
-      className="bg-card border-border border-b"
+      className="border-rule bg-paper text-ink border-b"
     >
-      <Container>
-        <div className="grid gap-[32px] pt-8 pb-10 sm:gap-[40px] sm:pt-12 sm:pb-14 lg:grid-cols-12 lg:items-center lg:gap-[64px] lg:pt-16 lg:pb-20">
-          {/* `min-w-0` keeps both tracks inside the viewport when the reader's
-              text is scaled: a grid item's minimum is its min-content size. */}
-          <div className="min-w-0 lg:col-span-5">
-            <SectionIntro
-              id="hero-title"
-              titleAs="h1"
-              title="Encontrá tu próximo auto"
-              description={description}
-              // A link wearing `buttonVariants`, never `Button render={<Link/>}`: Base
-              // UI's non-native button stamps `role="button"` on a navigating anchor.
-              action={
-                <Link
-                  href={sitePath("/catalogo")}
-                  className={buttonVariants({ size: "lg" })}
-                >
-                  Ver los autos
-                </Link>
-              }
-            />
-          </div>
+      <Container className="pt-6 pb-10 sm:pt-8 sm:pb-12 lg:pt-10 lg:pb-14">
+        <figure
+          data-slot="hero"
+          className="bg-plate border-ink shadow-card relative h-[200px] w-full overflow-hidden border-2 sm:h-[260px] lg:h-[300px]"
+        >
+          <img
+            src={failed ? FALLBACK_IMAGE : HERO_IMAGE}
+            alt="El salón con los autos del stock"
+            width={HERO_WIDTH}
+            height={HERO_HEIGHT}
+            sizes="(max-width: 1320px) 100vw, 1320px"
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
+            onError={() => setFailed(true)}
+            className="object-cover"
+          />
+        </figure>
 
-          <figure className="min-w-0 lg:col-span-7">
-            <div className="bg-muted relative aspect-4/3 overflow-hidden rounded-xl sm:aspect-16/10">
-              <CarImage
-                imageKey={current?.imageKey ?? null}
-                alt={current?.title ?? ""}
-                variant="detail"
-                priority
-                skipSkeleton
-                sizes="(max-width: 1024px) 100vw, 58vw"
-                className="absolute inset-0 size-full"
-              />
-            </div>
-
-            {current ? (
-              // `aria-hidden` because the photograph's `alt` already names the unit.
-              <figcaption className="mt-2 flex items-center justify-between gap-4">
-                <p aria-hidden="true" className="min-w-0 truncate text-sm">
-                  {current.title}
-                </p>
-
-                {cars.length > 1 ? (
-                  <div
-                    role="group"
-                    aria-label="Los 0 km destacados"
-                    className="-my-2 -mr-2.5 flex shrink-0 items-center"
-                  >
-                    {cars.map((car, index) => (
-                      <button
-                        key={car.id}
-                        type="button"
-                        aria-pressed={index === active}
-                        aria-label={car.title}
-                        onClick={() => setActive(index)}
-                        className="focus-visible:ring-ring grid size-10 cursor-pointer place-items-center rounded-md outline-none focus-visible:ring-2"
-                      >
-                        <span
-                          className={cn(
-                            "block h-0.5 w-5 rounded-full transition-colors",
-                            index === active ? "bg-foreground" : "bg-border",
-                          )}
-                        />
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </figcaption>
-            ) : null}
-          </figure>
+        <div className="mt-6 min-w-0 sm:mt-8">
+          <SectionIntro
+            id="hero-title"
+            titleAs="h1"
+            title="Encontrá tu próximo auto"
+            description={description}
+            action={
+              <Link
+                href={sitePath("/catalogo")}
+                className="font-body bg-ink text-paper hover:bg-ink-2 inline-flex h-12 items-center px-6 text-sm font-medium tracking-normal transition-colors duration-150 ease-out motion-reduce:transition-none"
+              >
+                Ver los autos
+              </Link>
+            }
+          />
         </div>
       </Container>
     </section>
