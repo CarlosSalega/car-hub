@@ -52,10 +52,32 @@ with the tokens in `globals.css` and the shadcn/base-ui components the panel alr
 - **S16 — The map loads when the visitor asks for it.** "Nuestra ubicación" gives the address, the
   hours, the phone and WhatsApp as real links, and a map block that mounts Google's embed only after a
   click. Nothing from Google is requested on first paint, and the block is not a fake map: it states
-  the address it would show. The embed keeps a `title`, loads lazily and points at the coordinates the
-  site definition already carries. Under reduced motion and with keyboard only, the click still works
+  the address it would show. The block takes the row's height instead of a fixed one, so it closes flush
+  with the address column beside it, and it is rounded like every other card on the site — square corners
+  on a 420px box read as an element that escaped the layout. The embed keeps a `title`, loads lazily and
+  points at the coordinates the site definition already carries. Under reduced motion and with keyboard only, the click still works
   and focus lands on the map. `section` + `aria-labelledby` (S9), tokens only (S8), verified at 320 px
   (S10).
+- **S17 — The networks are a band, not a footer afterthought.** Under "Nuestra ubicación", a compact band
+  lists the profiles the site actually has — Instagram, Facebook, TikTok, YouTube — each one a real
+  outbound link, and only the ones the site definition carries: an unconfigured network renders nothing
+  rather than a dead icon. The band is the landing's answer to S2's "Nuestras redes sociales" (L14), so
+  it does not wait for the footer.
+- **S18 — One footer, on every public route.** The landing, `/catalogo` and `/autos/<slug>` close with
+  the same footer, mounted the way the masthead is mounted: the page passes the site definition, the
+  component renders nothing else. It carries the identity, a navigation that points only at things that
+  exist — `/catalogo`, its zero-kilometre filter, and the landing's sections through absolute
+  `/#anchor` links, which work from any page — the contact channels, the networks the site actually
+  carries, the copyright holder and the admin entry. No dead anchor, no colour outside `globals.css`,
+  verified at 320 px.
+- **S19 — The FAQs are one source, twice.** Six questions live in a single module — what a reservation
+  really is, the trade-in and its appraisal, the financing, the paperwork, the warranty and the test
+  drive — and both the visible section and the `FAQPage` structured data (S9) read that module, so the
+  markup can never describe an answer the page does not show. They render as native `<details>`: no
+  JavaScript, keyboard and screen reader behaviour for free, one open at a time not enforced. Answers
+  never contradict `#como-funciona` nor the reserve-as-lead rule (S3): no confirmed reservation, no
+  promised date, no invented warranty term. The copy is placeholder, like the reviews, and the owner
+  replaces it. `section` + `aria-labelledby` (S9), tokens only (S8), verified at 320 px (S10).
 - **S12 — The divider carries information.** Between the hero and the arrivals sits a full-bleed
   band listing the brands that have units in stock, as links to `/catalogo?brand=<id>` built by
   `withParam`. It loops infinitely on a duplicated, `aria-hidden` half that holds no focusable
@@ -89,7 +111,9 @@ with the tokens in `globals.css` and the shadcn/base-ui components the panel alr
 | T5  | S4, S6      | Reseñas de Google: citas curadas y avatares generados      |
 | T6  | S5          | Testimonios en Reels: slots con póster y link al perfil    |
 | T7a | S2, S16     | Nuestra ubicación, con el mapa bajo demanda                |
-| T7b | S2          | Redes en el footer, FAQs y CTA final                       |
+| T7b | S2, S18     | El footer público, en las tres rutas                       |
+| T7c | S9, S19     | Las preguntas frecuentes y su `FAQPage`                    |
+| T7d | S2          | El CTA final                                               |
 | T8  | S8-S10      | Tokens, un solo `h1`, 320 px y structured data verificados |
 
 ## Log
@@ -160,3 +184,18 @@ with the tokens in `globals.css` and the shadcn/base-ui components the panel alr
   the bottom of the page because it was built before "¿Cómo funciona?", while S2 places it right after
   that block. It moves back to its S2 position, and "Nuestra ubicación" goes after the reels. The
   DB-free `Salon.tsx` is absorbed and removed.
+- **L14** (user, verbatim) — «el cuadrado donde va el mapa no esta alineado con el contenido de la
+  izquierda, tampoco tiene border radius. Tambien falta la mini seccion de "seguinos en nuestras redes"
+  para instagram, facebook, tiktok, youtube». The map block loses its fixed height for the row's height
+  and gains the site's radius; the networks become their own band under the location (S17) instead of
+  waiting for the footer, driven by four optional fields on the site definition. Only Instagram exists
+  in the database today, so the other three need columns before they can be shown.
+- **L15** (user, verbatim) — «crea la seccion de footer que vamos a usar en todos los path publicos
+  igual que el header publico». The footer follows the masthead's mechanism rather than a route-group
+  layout: each of the three public pages already fetches the site definition and mounts the header, so
+  the footer mounts beside it with the same prop. A `(public)/layout.tsx` would be the tidier envelope,
+  but it restructures those three pages and the assertions that pin the landing's document outline, so
+  it is not part of this task.
+- **L16** (user, verbatim) — «crea una seccion de Faqs previo al Footer». The FAQs land between the
+  networks band and the footer, which is where S2 puts them, and carry their structured data from the
+  same module the section renders (S19). "CTA final", the last block of S2, stays open as T7d.
