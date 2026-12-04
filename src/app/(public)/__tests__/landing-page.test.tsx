@@ -129,6 +129,16 @@ function howItWorksSection(): HTMLElement {
   return screen.getByRole("region", { name: "¿Cómo funciona?" });
 }
 
+function reviewsSection(): HTMLElement {
+  return screen.getByRole("region", { name: "Reseñas de Google" });
+}
+
+function reelsSection(): HTMLElement {
+  return screen.getByRole("region", {
+    name: "Testimonios de clientes en Reels",
+  });
+}
+
 /** The zero-kilometre band. */
 function zeroKmSection(): HTMLElement {
   return screen.getByRole("region", { name: "¿Buscás 0 km?" });
@@ -296,12 +306,31 @@ describe("the landing at /", () => {
     ]);
 
     const sections = within(screen.getByRole("main")).getAllByRole("region");
-    expect(sections).toHaveLength(5);
+    expect(sections).toHaveLength(7);
     expect(sections[0]).toBe(heroSection());
     expect(sections[1]).toBe(arrivalsSection());
     expect(sections[2]).toBe(reserveSection());
     expect(sections[3]).toBe(howItWorksSection());
-    expect(sections[4]).toBe(zeroKmSection());
+    expect(sections[4]).toBe(reviewsSection());
+    expect(sections[5]).toBe(reelsSection());
+    expect(sections[6]).toBe(zeroKmSection());
+  });
+
+  it("puts the reviews and the reels under the process block, before the 0 km band", async () => {
+    await renderLanding();
+
+    const reviews = reviewsSection();
+    const reels = reelsSection();
+
+    expect(howItWorksSection().compareDocumentPosition(reviews)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(reviews.compareDocumentPosition(reels)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(reels.compareDocumentPosition(zeroKmSection())).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
   });
 
   it("puts the brand divider between the hero and the arrivals", async () => {
@@ -1040,5 +1069,269 @@ describe("the process block", () => {
     );
 
     expect(handwritten).toHaveLength(0);
+  });
+});
+
+describe("the reviews section", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
+    state.getPublicCarsList.mockResolvedValue(ZERO_KM);
+    state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
+    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
+  });
+
+  it("is a section named by its own h2, inside the shared container", async () => {
+    await renderLanding();
+
+    const section = reviewsSection();
+    const heading = within(section).getByRole("heading", {
+      level: 2,
+      name: "Reseñas de Google",
+    });
+
+    expect(section.id).toBe("resenas");
+    expect(section.getAttribute("aria-labelledby")).toBe(heading.id);
+    expect(section.querySelector('[data-slot="container"]')).not.toBeNull();
+    expect(
+      section.querySelector('[data-slot="section-intro"]')?.firstElementChild
+        ?.firstElementChild,
+    ).toBe(heading);
+    expect(
+      within(section).queryAllByRole("heading", { level: 1 }),
+    ).toHaveLength(0);
+  });
+
+  it("prints every curated quote whole, with its author and its date", async () => {
+    await renderLanding();
+
+    const cards = within(reviewsSection()).getAllByRole("listitem");
+    expect(cards).toHaveLength(CURATED_REVIEWS.length);
+
+    for (const [index, card] of cards.entries()) {
+      const review = CURATED_REVIEWS[index];
+
+      expect(card.querySelector("blockquote")?.textContent).toBe(review.text);
+      expect(within(card).getByText(review.authorName)).toBeTruthy();
+      expect(within(card).getByText(review.text)).toBeTruthy();
+
+      const time = card.querySelector("time");
+      expect(time?.getAttribute("datetime")).toBe(review.reviewedAt);
+      expect(time?.textContent ?? "").toMatch(
+        /^hace \d+ (día|días|semana|semanas|mes|meses|año|años)$/,
+      );
+
+      expect(card.innerHTML).not.toContain("line-clamp");
+    }
+  });
+
+  it("announces each rating once, never once per star", async () => {
+    await renderLanding();
+
+    const section = reviewsSection();
+    const cards = within(section).getAllByRole("listitem");
+
+    for (const [index, card] of cards.entries()) {
+      const rating = CURATED_REVIEWS[index].rating;
+      const announced = within(card).getAllByRole("img");
+
+      expect(announced).toHaveLength(1);
+      expect(announced[0].getAttribute("aria-label")).toBe(
+        `${rating} de 5 estrellas`,
+      );
+      expect(
+        announced[0].querySelector('[aria-hidden="true"]')?.textContent,
+      ).toBe(`${"★".repeat(rating)}${"☆".repeat(5 - rating)}`);
+    }
+
+    expect(within(section).getAllByLabelText(/de 5 estrellas/)).toHaveLength(
+      CURATED_REVIEWS.length,
+    );
+  });
+
+  it("draws each avatar from the author's name, the same way every time", async () => {
+    await renderLanding();
+
+    const cards = within(reviewsSection()).getAllByRole("listitem");
+
+    for (const [index, card] of cards.entries()) {
+      const name = CURATED_REVIEWS[index].authorName;
+      const avatar = card.querySelector('[data-slot="review-avatar"]');
+      const expected = avatarFor(name);
+
+      expect(avatar?.textContent).toBe(expected.initial);
+      expect(avatar?.getAttribute("aria-hidden")).toBe("true");
+      expect(avatar?.className ?? "").toContain(expected.tone);
+      expect(AVATAR_TONES).toContain(expected.tone);
+      expect(card.querySelector("img")).toBeNull();
+    }
+
+    const [first] = CURATED_REVIEWS;
+    expect(avatarFor(first.authorName)).toEqual(avatarFor(first.authorName));
+    expect(avatarFor("  mariana ferreyra ")).toEqual(
+      avatarFor("Mariana Ferreyra"),
+    );
+  });
+
+  it("prints the curated aggregate while the site has published nothing", async () => {
+    await renderLanding();
+
+    const section = reviewsSection();
+
+    expect(
+      within(section).getByText(String(CURATED_REVIEW_SUMMARY.average)),
+    ).toBeTruthy();
+    expect(within(section).getByText("de 5")).toBeTruthy();
+    expect(
+      within(section).getByText(`${CURATED_REVIEW_SUMMARY.count} reseñas`),
+    ).toBeTruthy();
+  });
+
+  it("prefers the published aggregate when it has rows", async () => {
+    state.getPublishedReviewSummary.mockResolvedValue({
+      count: 12,
+      average: 4.4,
+    });
+
+    await renderLanding();
+
+    const section = reviewsSection();
+
+    expect(within(section).getByText("4.4")).toBeTruthy();
+    expect(within(section).getByText("12 reseñas")).toBeTruthy();
+    expect(
+      within(section).queryByText(String(CURATED_REVIEW_SUMMARY.average)),
+    ).toBeNull();
+    expect(
+      within(section).queryByText(`${CURATED_REVIEW_SUMMARY.count} reseñas`),
+    ).toBeNull();
+  });
+
+  it("offers one link out to the review page", async () => {
+    state.getSiteDefinition.mockResolvedValue(
+      siteWithProfile satisfies SiteDefinition,
+    );
+
+    await renderLanding();
+
+    const links = within(reviewsSection()).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0].getAttribute("href")).toBe(REVIEW_URL);
+    expect(links[0].getAttribute("target")).toBe("_blank");
+    expect(links[0].getAttribute("rel")).toBe("noopener noreferrer");
+  });
+
+  it("renders no link at all when the site has no review page", async () => {
+    await renderLanding();
+
+    expect(within(reviewsSection()).queryAllByRole("link")).toHaveLength(0);
+  });
+});
+
+describe("the reels section", () => {
+  const titles = [
+    "Ramírez y su Hilux",
+    "Cómo tasamos tu usado",
+    "El 0 km en 48 horas",
+    "Carla cambió el Gol por un Cronos",
+    "El primer service, explicado",
+  ];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
+    state.getPublicCarsList.mockResolvedValue(ZERO_KM);
+    state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
+    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
+  });
+
+  it("is a section named by its own h2, inside the shared container", async () => {
+    await renderLanding();
+
+    const section = reelsSection();
+    const heading = within(section).getByRole("heading", {
+      level: 2,
+      name: "Testimonios de clientes en Reels",
+    });
+
+    expect(section.id).toBe("reels");
+    expect(section.getAttribute("aria-labelledby")).toBe(heading.id);
+    expect(section.querySelector('[data-slot="container"]')).not.toBeNull();
+    expect(
+      section.querySelector('[data-slot="section-intro"]')?.firstElementChild
+        ?.firstElementChild,
+    ).toBe(heading);
+  });
+
+  it("reserves a labelled slot for each testimonial", async () => {
+    await renderLanding();
+
+    const slots = within(reelsSection()).getAllByRole("listitem");
+
+    expect(slots).toHaveLength(titles.length);
+    expect(slots.map((slot) => slot.querySelector("p")?.textContent)).toEqual(
+      titles,
+    );
+    expect(
+      within(reelsSection()).getByText(/perfil de Instagram/),
+    ).toBeTruthy();
+  });
+
+  it("links every slot to the profile when the site has one", async () => {
+    state.getSiteDefinition.mockResolvedValue(
+      siteWithProfile satisfies SiteDefinition,
+    );
+
+    await renderLanding();
+
+    const links = within(reelsSection()).getAllByRole("link");
+
+    expect(links).toHaveLength(titles.length);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(
+      titles.map(() => INSTAGRAM_URL),
+    );
+    expect(links.map((link) => link.getAttribute("target"))).toEqual(
+      titles.map(() => "_blank"),
+    );
+    expect(links.map((link) => link.getAttribute("rel"))).toEqual(
+      titles.map(() => "noopener noreferrer"),
+    );
+
+    for (const link of links) {
+      expect(within(link).getByText("Ver en Instagram")).toBeTruthy();
+    }
+  });
+
+  it("leaves the slots inert when the site has no profile", async () => {
+    await renderLanding();
+
+    const section = reelsSection();
+
+    expect(section.querySelectorAll("a")).toHaveLength(0);
+    expect(within(section).queryAllByRole("link")).toHaveLength(0);
+    expect(section.querySelectorAll("[class*='cursor-pointer']")).toHaveLength(
+      0,
+    );
+    expect(within(section).getAllByText("Próximamente")).toHaveLength(
+      titles.length,
+    );
+  });
+
+  it("is a teaser: no player, no embed, no autoplay", async () => {
+    await renderLanding();
+
+    const section = reelsSection();
+
+    expect(
+      section.querySelectorAll("video, iframe, embed, object"),
+    ).toHaveLength(0);
+    expect(section.querySelectorAll("[autoplay]")).toHaveLength(0);
+    expect(
+      [...section.querySelectorAll("*")].filter(
+        (element) =>
+          (element.getAttribute("class") ?? "").includes("max-w-[1320px]") &&
+          element.getAttribute("data-slot") !== "container",
+      ),
+    ).toHaveLength(0);
   });
 });

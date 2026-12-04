@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 
 import { BrandMarquee } from "@/components/public/BrandMarquee";
+import { GoogleReviews } from "@/components/public/GoogleReviews";
 import { HowItWorks } from "@/components/public/HowItWorks";
 import { LatestArrivals } from "@/components/public/LatestArrivals";
 import { ReserveSection } from "@/components/public/ReserveSection";
 import { ShowroomHeader } from "@/components/public/ShowroomHeader";
 import { ShowroomHero } from "@/components/public/ShowroomHero";
+import { TestimonialsReels } from "@/components/public/TestimonialsReels";
 import { ZeroKmBand } from "@/components/public/ZeroKmBand";
 import type { LeadContact } from "@/components/leads";
 import { getStockBrands } from "@/lib/queries/brands";
@@ -186,6 +188,11 @@ export default async function SiteHomePage() {
         <LatestArrivals cars={latest} totalCars={totalCars} />
         <ReserveSection units={leadUnits} contact={contact} />
         <HowItWorks />
+        <GoogleReviews
+          summary={reviewSummary}
+          reviewUrl={site.identity.reviewUrl}
+        />
+        <TestimonialsReels instagramUrl={site.identity.social.instagram} />
         <ZeroKmBand />
       </main>
     </div>
