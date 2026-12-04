@@ -42,6 +42,20 @@ with the tokens in `globals.css` and the shadcn/base-ui components the panel alr
   copy and the "Ver todo el stock" CTA to `/catalogo` sit **below** the track. No carousel
   dependency: the track is native scroll with snap points; only the two arrows are JavaScript.
 
+- **S15 — "¿Cómo funciona?" explains the process and the payment routes, in one section.** Three
+  numbered steps — the appraisal happens the same day, the balance is financed, the paperwork is
+  handled for the visitor — followed by the four payment routes as a ledger: part exchange, BNA
+  credit, prendario, and cash. It sits between the reserve block and the zero-kilometre band, in the
+  order S2 names. It sells no vehicle and files no lead: its only action is a link down to the reserve
+  form, so it never competes with the page's single form. `section` + `aria-labelledby` (S9), Container
+  and SectionIntro like the rest of the landing, tokens only (S8), verified at 320 px (S10).
+- **S16 — The map loads when the visitor asks for it.** "Nuestra ubicación" gives the address, the
+  hours, the phone and WhatsApp as real links, and a map block that mounts Google's embed only after a
+  click. Nothing from Google is requested on first paint, and the block is not a fake map: it states
+  the address it would show. The embed keeps a `title`, loads lazily and points at the coordinates the
+  site definition already carries. Under reduced motion and with keyboard only, the click still works
+  and focus lands on the map. `section` + `aria-labelledby` (S9), tokens only (S8), verified at 320 px
+  (S10).
 - **S12 — The divider carries information.** Between the hero and the arrivals sits a full-bleed
   band listing the brands that have units in stock, as links to `/catalogo?brand=<id>` built by
   `withParam`. It loops infinitely on a duplicated, `aria-hidden` half that holds no focusable
@@ -70,10 +84,12 @@ with the tokens in `globals.css` and the shadcn/base-ui components the panel alr
 | T2  | S2, S7      | Hero + Últimos autos ingresados (reuses `LatestArrivals`)  |
 | T3a | S2, S3, S14 | Un solo formulario de lead, con sus dos intenciones        |
 | T3b | S7, S13     | ¿Buscás 0km? y el filtro `maxKm=0` del catálogo            |
-| T4  | S2, S6      | Vendé tu auto + ¿Cómo funciona?                            |
-| T5  | S3, S4      | Reseñas hardcodeadas con avatares generados                |
-| T6  | S5          | Reels: slots con poster y link al perfil                   |
-| T7  | S2          | Ubicación, redes, FAQs, CTA final                          |
+| T4a | S2, S15     | ¿Cómo funciona?: los tres pasos y las formas de pago       |
+| T4b | S2, S3, S14 | Vendé tu auto: la tasación como lead contabilizado         |
+| T5  | S4, S6      | Reseñas de Google: citas curadas y avatares generados      |
+| T6  | S5          | Testimonios en Reels: slots con póster y link al perfil    |
+| T7a | S2, S16     | Nuestra ubicación, con el mapa bajo demanda                |
+| T7b | S2          | Redes en el footer, FAQs y CTA final                       |
 | T8  | S8-S10      | Tokens, un solo `h1`, 320 px y structured data verificados |
 
 ## Log
@@ -118,3 +134,29 @@ with the tokens in `globals.css` and the shadcn/base-ui components the panel alr
   section and one form (S14): the enquiry intent stops being a second form and becomes the select's
   last option, which reveals the free-text field. Both intents still file a `Lead`, distinguished by
   whether `carSlug` is sent, so the count the owner asked for in L8 is preserved.
+- **L10** — Two decisions for T4: «Los pasos + las formas de pago» compose «¿Cómo funciona?» — one
+  section, not two, and the payment routes are not deferred to "Herramientas de referencia" — and the
+  appraisal of "Vendé tu auto" becomes «Lead contabilizado, como los demás», replacing the current
+  WhatsApp handoff so the third path is counted too. T4 is split accordingly: T4a is this section,
+  T4b is the appraisal. The task row's earlier `S6` reference was wrong — S6 is the review avatars —
+  and T4b now points at S3, which is the lead rule it has to honour.
+- **L11** — Finding while mounting S15: `src/components/public/Footer.tsx` still links "Por qué elegirnos"
+  to `#porque` and "Formas de pago" to `#pago`. Those anchors had no owner on the landing and, after
+  `WhyUs` and `PaymentRoutes` were absorbed into `#como-funciona`, they have none at all. The footer is
+  T7's to fix; the landing does not render it yet.
+- **L12** — Decisions taken while mounting T5 and T6, none of them needing the owner: the curated quotes
+  live in one module shaped like the API response S4 promises, so the future swap is a data-source
+  change; the aggregate line (rating and count) reads the published rows when there are any and falls
+  back to the curated figure otherwise, so what the page shows and what the review structured data
+  claims cannot drift; the review JSON-LD keeps reading the database and is not rewired to the curated
+  set, because publishing self-serving review markup for the business is an SEO policy question, not a
+  rendering one. The curated quotes are placeholders to be replaced with the dealership's real Google
+  reviews; they are the one thing in these sections that is invented content. The DB-backed
+  `Reviews.tsx` and `reviews-quote.tsx` are removed with them: both were unmounted, one read the wrong
+  source for v1 and the other carried a colour outside `globals.css`.
+- **L13** — «Mapa con carga al click (recomendado)» for "Nuestra ubicación": the Google embed mounts on a
+  click instead of on first paint, so the landing still loads no third-party script by itself (the
+  same spirit as S5). Mounting it also corrected an ordering artefact: "¿Buscás 0km?" had been left at
+  the bottom of the page because it was built before "¿Cómo funciona?", while S2 places it right after
+  that block. It moves back to its S2 position, and "Nuestra ubicación" goes after the reels. The
+  DB-free `Salon.tsx` is absorbed and removed.
