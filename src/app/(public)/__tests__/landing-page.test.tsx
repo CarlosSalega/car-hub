@@ -132,6 +132,15 @@ const siteWithTwoNetworks = toSiteDefinition({
   youtubeUrl: YOUTUBE_URL,
 } as unknown as Site);
 
+const siteWithEveryLink = toSiteDefinition({
+  ...SITE_ROW,
+  instagramUrl: INSTAGRAM_URL,
+  facebookUrl: FACEBOOK_URL,
+  tiktokUrl: TIKTOK_URL,
+  youtubeUrl: YOUTUBE_URL,
+  mapsUrl: MAPS_URL,
+} as unknown as Site);
+
 const siteWithPlace = toSiteDefinition({
   ...SITE_ROW,
   geoLat: -31.6107,
@@ -539,6 +548,97 @@ describe("the landing at /", () => {
       .map((link) => link.getAttribute("href") ?? "");
 
     expect(hrefs.filter((href) => /#(porque|pago)/.test(href))).toEqual([]);
+  });
+
+  it("keeps every footer destination it had, as running text", async () => {
+    state.getSiteDefinition.mockResolvedValue(siteWithEveryLink);
+
+    await renderLanding();
+
+    const footer = screen.getByRole("contentinfo");
+    const destinations: [string, string][] = [
+      [
+        siteWithEveryLink.identity.contact.phoneDisplay,
+        siteWithEveryLink.whatsapp.telHref,
+      ],
+      ["WhatsApp", siteWithEveryLink.whatsapp.href],
+      ["Cómo llegar", MAPS_URL],
+      ["Catálogo", "/catalogo"],
+      ["Autos 0 km", "/catalogo?maxKm=0"],
+      ["Últimos ingresos", "/#ingresos"],
+      ["Reservar", "/#reserva"],
+      ["¿Cómo funciona?", "/#como-funciona"],
+      ["Instagram", INSTAGRAM_URL],
+      ["Facebook", FACEBOOK_URL],
+      ["TikTok", TIKTOK_URL],
+      ["YouTube", YOUTUBE_URL],
+      ["Acceso", "/admin"],
+    ];
+
+    for (const [name, href] of destinations) {
+      expect(
+        within(footer).getByRole("link", { name }).getAttribute("href"),
+        name,
+      ).toBe(href);
+    }
+  });
+
+  it("reads as a colophon: the name first, no monospace, caps, rule, corner or shadow", async () => {
+    await renderLanding();
+
+    const footer = screen.getByRole("contentinfo");
+    const name = within(footer).getByText("Autos del Sur");
+    const devices = [
+      "font-mono",
+      "uppercase",
+      "tracking-[",
+      "border",
+      "rounded",
+      "shadow",
+    ];
+
+    expect(name.className).toContain("text-heading");
+    expect(
+      name.compareDocumentPosition(
+        within(footer).getByRole("navigation", { name: "Sitio" }),
+      ),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+    for (const device of devices) {
+      expect(footer.innerHTML, device).not.toContain(device);
+    }
+
+    expect(footer.querySelectorAll("svg, img")).toHaveLength(0);
+  });
+
+  it("prints only the profiles the site carries", async () => {
+    state.getSiteDefinition.mockResolvedValue(
+      siteWithTwoNetworks satisfies SiteDefinition,
+    );
+
+    await renderLanding();
+
+    const footer = screen.getByRole("contentinfo");
+
+    expect(
+      within(footer).getByRole("link", { name: "Instagram" }),
+    ).toBeTruthy();
+    expect(within(footer).getByRole("link", { name: "YouTube" })).toBeTruthy();
+    expect(within(footer).queryByRole("link", { name: "Facebook" })).toBeNull();
+    expect(within(footer).queryByRole("link", { name: "TikTok" })).toBeNull();
+  });
+
+  it("prints the copyright and keeps the admin entry out of the public nav", async () => {
+    await renderLanding();
+
+    const footer = screen.getByRole("contentinfo");
+    const admin = within(footer).getByRole("link", { name: "Acceso" });
+
+    expect(admin.getAttribute("href")).toBe("/admin");
+    expect(admin.closest("nav")).toBeNull();
+    expect(footer.textContent).toContain(
+      `© ${new Date().getFullYear()} ${site.identity.copyrightHolder}`,
+    );
   });
 
   it("reads its inventory inside the site the URL names", async () => {
@@ -2565,6 +2665,7 @@ describe("the frequently asked questions", () => {
 
     expect(section.id).toBe("preguntas-frecuentes");
     expect(section.getAttribute("aria-labelledby")).toBe(heading.id);
+    expect(heading.className).toContain("text-heading");
     expect(section.querySelector('[data-slot="container"]')).not.toBeNull();
     expect(
       within(section).queryAllByRole("heading", { level: 1 }),
@@ -2624,6 +2725,90 @@ describe("the frequently asked questions", () => {
     expect(
       section.querySelectorAll("summary summary, details details"),
     ).toHaveLength(0);
+  });
+
+  it("leaves the disclosure to the browser: no scripted control and no accordion", async () => {
+    await renderLanding();
+
+    const section = faqsSection();
+
+    expect(
+      section.querySelectorAll(
+        "script, [role='button'], [tabindex], [aria-expanded], [aria-controls], [onclick]",
+      ),
+    ).toHaveLength(0);
+
+    for (const detail of section.querySelectorAll("details")) {
+      expect(detail.hasAttribute("open")).toBe(false);
+      expect(detail.hasAttribute("name")).toBe(false);
+    }
+
+    for (const summary of section.querySelectorAll("summary")) {
+      expect(summary.tagName).toBe("SUMMARY");
+      expect(summary.getAttribute("role")).toBeNull();
+    }
+  });
+
+  it("carries no monospace, tracked caps, rule, box, corner or shadow", async () => {
+    await renderLanding();
+
+    const section = faqsSection();
+    const devices = [
+      "font-mono",
+      "uppercase",
+      "tracking-[",
+      "border",
+      "rounded",
+      "shadow",
+      "divide-",
+    ];
+
+    for (const device of devices) {
+      expect(section.innerHTML, device).not.toContain(device);
+    }
+  });
+
+  it("separates the rows with space on the dark step, not with a rule", async () => {
+    await renderLanding();
+
+    const section = faqsSection();
+
+    expect(section.className).toContain("bg-field");
+    expect(section.className).toContain("text-field-ink");
+
+    for (const summary of section.querySelectorAll("summary")) {
+      expect(summary.className).toContain("min-h-11");
+    }
+  });
+
+  it("sets the marker in the text face at the body step, with the open state on change", async () => {
+    await renderLanding();
+
+    const markers = [...faqsSection().querySelectorAll("summary > span")];
+
+    expect(markers).toHaveLength(FAQS.length);
+
+    for (const marker of markers) {
+      expect(marker.getAttribute("aria-hidden")).toBe("true");
+      expect(marker.className).toContain("text-body");
+      expect(marker.className).not.toContain("font-mono");
+      expect(marker.innerHTML).toContain("group-open:hidden");
+      expect(marker.innerHTML).toContain("group-open:block");
+    }
+  });
+
+  it("keeps every answer as plain prose at the body step, in the ink", async () => {
+    await renderLanding();
+
+    const answers = [...faqsSection().querySelectorAll("details > p")];
+
+    expect(answers).toHaveLength(FAQS.length);
+
+    for (const answer of answers) {
+      expect(answer.className).toContain("text-body");
+      expect(answer.className).toContain("text-field-ink");
+      expect(answer.className).not.toContain("font-mono");
+    }
   });
 
   it("keeps every answer in the document, as prose", async () => {

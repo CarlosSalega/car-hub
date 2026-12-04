@@ -98,14 +98,42 @@ describe("the public footer", () => {
 
   it("closes with the site's identity and one line about the business", () => {
     const footer = renderFooter();
+    const name = within(footer).getByText("Autos del Sur");
 
-    expect(within(footer).getByText("Autos del Sur")).toBeTruthy();
+    expect(name.className).toContain("text-heading");
+    expect(
+      name.compareDocumentPosition(
+        within(footer).getByRole("navigation", { name: "Sitio" }),
+      ),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(
       within(footer).getByText("Concesionaria multimarcas de usados y 0 km"),
     ).toBeTruthy();
     expect(
       within(footer).getByText("San Martín 100, Santa Fe").className,
     ).toContain("wrap-anywhere");
+  });
+
+  it("is set as running text: no monospace, caps, rule, box, corner or shadow", () => {
+    const footer = renderFooter();
+    const devices = [
+      "font-mono",
+      "uppercase",
+      "tracking-[",
+      "border",
+      "rounded",
+      "shadow",
+    ];
+
+    for (const device of devices) {
+      expect(footer.innerHTML, device).not.toContain(device);
+    }
+
+    expect(footer.querySelectorAll("svg, img")).toHaveLength(0);
+
+    for (const link of within(footer).getAllByRole("link")) {
+      expect(link.textContent?.trim()).not.toBe("");
+    }
   });
 
   it("links the catalogue, its zero-kilometre filter and the sections that exist", () => {
@@ -204,12 +232,9 @@ describe("the public footer", () => {
   it("links every network the site carries, and each one opens out", () => {
     const footer = renderFooter();
 
-    const links = within(footer)
-      .getByRole("heading", { name: "Redes" })
-      .closest("div")
-      ?.querySelectorAll("a");
-
-    const networks = [...(links ?? [])];
+    const networks = within(
+      within(footer).getByRole("list", { name: "Redes" }),
+    ).getAllByRole("link");
 
     expect(networks.map((link) => link.textContent)).toEqual([
       "Instagram",
@@ -241,12 +266,9 @@ describe("the public footer", () => {
       }),
     );
 
-    const networks = [
-      ...(within(footer)
-        .getByRole("heading", { name: "Redes" })
-        .closest("div")
-        ?.querySelectorAll("a") ?? []),
-    ];
+    const networks = within(
+      within(footer).getByRole("list", { name: "Redes" }),
+    ).getAllByRole("link");
 
     expect(networks.map((link) => link.textContent)).toEqual([
       "Instagram",
@@ -256,10 +278,10 @@ describe("the public footer", () => {
     expect(within(footer).queryByText("TikTok")).toBeNull();
   });
 
-  it("renders no networks block, and no dead icon, when the site has no profile", () => {
+  it("renders no network links, and no dead icon, when the site has no profile", () => {
     const footer = renderFooter(makeSite({ social: {} }));
 
-    expect(within(footer).queryByRole("heading", { name: "Redes" })).toBeNull();
+    expect(within(footer).queryByRole("list", { name: "Redes" })).toBeNull();
     expect(
       within(footer).queryByRole("link", { name: "Instagram" }),
     ).toBeNull();

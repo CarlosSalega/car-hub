@@ -4,7 +4,7 @@ import { withParam } from "@/lib/catalog/filter-url";
 import type { SiteDefinition } from "@/site/contract";
 import { sitePath } from "@/site/paths";
 
-import { NETWORKS, NetworkIcon } from "./SocialBand";
+import { NETWORKS } from "./SocialBand";
 import { Container } from "./ui/Container";
 
 const SITE_LINKS = [
@@ -19,11 +19,10 @@ const SITE_LINKS = [
   { label: "¿Cómo funciona?", href: sitePath("/#como-funciona"), hash: true },
 ] as const;
 
-const LABEL =
-  "text-muted-foreground font-mono text-[0.6875rem] tracking-[0.16em] uppercase";
-
 const LINK =
-  "text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex min-h-9 items-center gap-2 text-sm leading-[1.5] underline-offset-4 transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none";
+  "text-fine inline-flex min-h-9 items-center underline-offset-4 hover:underline focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none";
+
+const LINK_ROW = "flex list-none flex-wrap items-baseline gap-x-6 p-0";
 
 const OUTBOUND = {
   target: "_blank",
@@ -42,113 +41,94 @@ export default function Footer({ site }: { site: SiteDefinition }) {
   });
 
   return (
-    <footer className="border-border border-t">
+    <footer>
       <Container>
-        <div className="grid gap-x-8 gap-y-9 py-10 sm:grid-cols-2 sm:py-12 lg:grid-cols-12 lg:gap-x-10">
-          <div className="min-w-0 lg:col-span-4">
-            <p className="text-[1.0625rem] leading-[1.25] font-bold tracking-[-0.02em] wrap-anywhere">
+        <div className="grid min-w-0 gap-x-10 gap-y-10 pt-14 pb-10 sm:pt-16 lg:grid-cols-12 lg:pt-20 lg:pb-12">
+          <div className="min-w-0 lg:col-span-5">
+            <p className="text-heading max-w-[14ch] text-balance wrap-anywhere">
               {identity.name}
             </p>
-            <p className="text-muted-foreground mt-2 max-w-[38ch] text-sm leading-[1.6] text-pretty wrap-anywhere">
+
+            <p className="text-body text-muted-foreground mt-4 max-w-[42ch] text-pretty wrap-anywhere">
               {identity.dealerDescription}
             </p>
+          </div>
 
-            <address className="mt-4 text-sm leading-[1.6] not-italic">
-              <span className="text-muted-foreground block wrap-anywhere">
+          <div className="min-w-0 lg:col-span-6 lg:col-start-7">
+            <address className="text-fine text-muted-foreground not-italic">
+              <span className="text-body text-foreground block wrap-anywhere">
                 {identity.address.display}
               </span>
+
               {hasPhone ? (
-                <a
-                  href={whatsapp.telHref}
-                  className="focus-visible:ring-ring mt-1 inline-flex min-h-9 max-w-full items-center font-mono text-[0.8125rem] tracking-[0.08em] underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
-                >
+                <a href={whatsapp.telHref} className={`${LINK} mt-2`}>
                   {identity.contact.phoneDisplay}
                 </a>
               ) : null}
+
+              {identity.hoursDisplay.length > 0 ? (
+                <span className="mt-2 flex flex-col gap-0.5">
+                  {identity.hoursDisplay.map((line) => (
+                    <span key={line} className="wrap-anywhere">
+                      {line}
+                    </span>
+                  ))}
+                </span>
+              ) : null}
             </address>
-          </div>
 
-          <nav
-            aria-labelledby="footer-sitio-title"
-            className="min-w-0 lg:col-span-2"
-          >
-            <h2 id="footer-sitio-title" className={LABEL}>
-              Sitio
-            </h2>
-            <ul className="mt-1 grid list-none p-0">
-              {SITE_LINKS.map((link) =>
-                link.hash ? (
-                  <li key={link.href}>
-                    <a href={link.href} className={LINK}>
-                      {link.label}
-                    </a>
-                  </li>
-                ) : (
-                  <li key={link.href}>
-                    <Link href={link.href} className={LINK}>
-                      {link.label}
-                    </Link>
-                  </li>
-                ),
-              )}
-            </ul>
-          </nav>
-
-          <div className="min-w-0 lg:col-span-3">
-            <h2 className={LABEL}>Contacto</h2>
-            <ul className="mt-1 grid list-none p-0">
+            <div className="mt-5 flex flex-wrap items-baseline gap-x-6">
               {hasWhatsapp ? (
-                <li>
-                  <a href={whatsapp.href} {...OUTBOUND} className={LINK}>
-                    WhatsApp
-                  </a>
-                </li>
+                <a href={whatsapp.href} {...OUTBOUND} className={LINK}>
+                  WhatsApp
+                </a>
               ) : null}
               {identity.mapsUrl ? (
-                <li>
-                  <a href={identity.mapsUrl} {...OUTBOUND} className={LINK}>
-                    Cómo llegar
-                  </a>
-                </li>
+                <a href={identity.mapsUrl} {...OUTBOUND} className={LINK}>
+                  Cómo llegar
+                </a>
               ) : null}
-            </ul>
+            </div>
 
-            {identity.hoursDisplay.length > 0 ? (
-              <ul className="border-border text-muted-foreground mt-3 grid list-none gap-0.5 border-t p-0 pt-3 font-mono text-[0.75rem] leading-[1.5] tracking-[0.02em]">
-                {identity.hoursDisplay.map((line) => (
-                  <li key={line} className="wrap-anywhere">
-                    {line}
+            <nav aria-label="Sitio" className="mt-1">
+              <ul className={LINK_ROW}>
+                {SITE_LINKS.map((link) =>
+                  link.hash ? (
+                    <li key={link.href}>
+                      <a href={link.href} className={LINK}>
+                        {link.label}
+                      </a>
+                    </li>
+                  ) : (
+                    <li key={link.href}>
+                      <Link href={link.href} className={LINK}>
+                        {link.label}
+                      </Link>
+                    </li>
+                  ),
+                )}
+              </ul>
+            </nav>
+
+            {networks.length > 0 ? (
+              <ul aria-label="Redes" className={`${LINK_ROW} mt-1`}>
+                {networks.map((network) => (
+                  <li key={network.key}>
+                    <a href={network.href} {...OUTBOUND} className={LINK}>
+                      {network.name}
+                    </a>
                   </li>
                 ))}
               </ul>
             ) : null}
           </div>
-
-          {networks.length > 0 ? (
-            <div className="min-w-0 lg:col-span-3">
-              <h2 className={LABEL}>Redes</h2>
-              <ul className="mt-1 grid list-none p-0">
-                {networks.map((network) => (
-                  <li key={network.key}>
-                    <a href={network.href} {...OUTBOUND} className={LINK}>
-                      <NetworkIcon network={network.key} />
-                      <span className="truncate">{network.name}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
         </div>
 
-        <div className="border-border flex flex-col gap-1 border-t py-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-muted-foreground m-0 font-mono text-[0.6875rem] tracking-[0.12em] wrap-anywhere uppercase">
+        <div className="flex flex-col gap-1 py-6 sm:flex-row sm:items-baseline sm:justify-between">
+          <p className="text-fine text-muted-foreground m-0 wrap-anywhere">
             © {new Date().getFullYear()} {identity.copyrightHolder}
           </p>
-          <Link
-            href="/admin"
-            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex min-h-9 items-center font-mono text-[0.6875rem] tracking-[0.12em] uppercase underline-offset-4 transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none"
-          >
+          <Link href="/admin" className={`${LINK} text-muted-foreground`}>
             Acceso
           </Link>
         </div>
