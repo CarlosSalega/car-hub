@@ -35,6 +35,7 @@ const UNITS: LeadUnitOption[] = [
 ];
 
 const SEARCH_LABEL = "No la encontré: busco otra cosa";
+const FINANCE_PREFIX = "Financiación: ";
 
 const fetchMock = vi.fn();
 
@@ -57,7 +58,9 @@ function control<T extends HTMLElement>(name: RegExp): T {
 }
 
 function unitSelect(): HTMLSelectElement {
-  return control<HTMLSelectElement>(/¿Qué unidad te interesa\?/);
+  const select = document.getElementById("lead-unidad") as HTMLSelectElement;
+  if (!select) throw new Error("the unit select is not on screen");
+  return select;
 }
 
 function unitOption(value: string): HTMLOptionElement {
@@ -78,6 +81,10 @@ function searchOption(): HTMLOptionElement {
   return option;
 }
 
+function intentRadio(label: RegExp): HTMLInputElement {
+  return screen.getByRole("radio", { name: label }) as HTMLInputElement;
+}
+
 function submittedBody(): Record<string, unknown> {
   const init = fetchMock.mock.calls[0][1] as RequestInit;
   return JSON.parse(String(init.body)) as Record<string, unknown>;
@@ -95,8 +102,19 @@ async function fillUnit(user: User) {
 }
 
 async function fillSearch(user: User) {
-  await user.selectOptions(unitSelect(), searchOption());
+  await user.click(intentRadio(/Busco un auto que no veo/));
   await user.type(control(/¿Qué estás buscando\?/), "SUV automática 2022");
+  await fillContact(user);
+}
+
+async function fillFinance(user: User, withUnit = true) {
+  await user.click(intentRadio(/Quiero consultar financiación/));
+  if (withUnit)
+    await user.selectOptions(unitSelect(), unitOption("toyota-hilux-2022"));
+  await user.type(
+    control(/¿Qué querés saber de la financiación\?/),
+    "¿El prendario pide recibo de sueldo?",
+  );
   await fillContact(user);
 }
 
@@ -115,6 +133,14 @@ const BRANCHES = [
       control<HTMLTextAreaElement>(/¿Qué estás buscando\?/).value ===
       "SUV automática 2022",
   },
+  {
+    branch: "financing",
+    submit: "Consultar financiación",
+    fill: fillFinance,
+    kept: () =>
+      control<HTMLTextAreaElement>(/¿Qué querés saber de la financiación\?/)
+        .value === "¿El prendario pide recibo de sueldo?",
+  },
 ];
 
 describe("the landing's lead block", () => {
@@ -128,18 +154,28 @@ describe("the landing's lead block", () => {
     vi.unstubAllGlobals();
   });
 
-  it("renders one form, and the unit is its first field", () => {
+  it("renders one form, with the three intents as its choice", () => {
     const { container } = renderLead();
 
     expect(container.querySelectorAll("form")).toHaveLength(1);
 
-    const form = container.querySelector("form") as HTMLFormElement;
-    const select = unitSelect();
+    const intents = screen.getAllByRole("radio");
+    expect(intents).toHaveLength(3);
+    expect(intents.map((intent) => intent.getAttribute("value"))).toEqual([
+      "reserve",
+      "search",
+      "finance",
+    ]);
+    expect(intentRadio(/Quiero reservar un auto/).checked).toBe(true);
+    expect(screen.getByText("¿Qué querés hacer?")).toBeTruthy();
+  });
 
-    expect(form.elements[0]).toBe(select);
-    expect(select.tagName).toBe("SELECT");
+  it("keeps the unit select required on the reserve branch", () => {
+    renderLead();
+
+    const select = unitSelect();
     expect(select.hasAttribute("required")).toBe(true);
-    expect(within(form).queryByLabelText(/¿Qué estás buscando\?/)).toBeNull();
+    expect(control(/¿Qué unidad te interesa\?/)).toBe(select);
   });
 
   it("lists every latest unit with its year and price, and the way out last", () => {
@@ -170,20 +206,20 @@ describe("the landing's lead block", () => {
     expect(container.querySelectorAll("form")).toHaveLength(1);
   });
 
-  it("reveals the request field right under the last option, and focuses it", async () => {
+  it("reveals the request field on the search intent, and focuses it", async () => {
     const user = userEvent.setup();
     renderLead();
 
-    await user.selectOptions(unitSelect(), searchOption());
+    await user.click(intentRadio(/Busco un auto que no veo/));
 
     const request = control<HTMLTextAreaElement>(/¿Qué estás buscando\?/);
 
     expect(request.tagName).toBe("TEXTAREA");
     expect(request.hasAttribute("required")).toBe(true);
-    expect(document.activeElement).toBe(request);
-    expect(
-      unitSelect().parentElement?.nextElementSibling?.contains(request),
-    ).toBe(true);
+    expect(document.activeElement).toBe(
+      intentRadio(/Busco un auto que no veo/),
+    );
+    expect(screen.queryByLabelText(/¿Qué unidad te interesa\?/)).toBeNull();
     expect(
       within(
         screen.getByRole("checkbox").closest("label") as HTMLLabelElement,
@@ -194,11 +230,27 @@ describe("the landing's lead block", () => {
     ).toBeTruthy();
   });
 
-  it("takes the request field and the search copy away again for a unit", async () => {
+  it("reaches the search intent through the select's last option too", async () => {
     const user = userEvent.setup();
     renderLead();
 
     await user.selectOptions(unitSelect(), searchOption());
+
+    const request = control<HTMLTextAreaElement>(/¿Qué estás buscando\?/);
+
+    expect(request.tagName).toBe("TEXTAREA");
+    expect(document.activeElement).toBe(request);
+    expect(
+      screen.getByRole("button", { name: "Pedir que la busquen." }),
+    ).toBeTruthy();
+  });
+
+  it("takes the request field and the search copy away again for a unit", async () => {
+    const user = userEvent.setup();
+    renderLead();
+
+    await user.click(intentRadio(/Busco un auto que no veo/));
+    await user.click(intentRadio(/Quiero reservar un auto/));
     await user.selectOptions(unitSelect(), unitOption("toyota-hilux-2022"));
 
     expect(screen.queryByLabelText(/¿Qué estás buscando\?/)).toBeNull();
@@ -206,6 +258,34 @@ describe("the landing's lead block", () => {
       screen.getByText("Acepto que me contacten por esta reserva."),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Pedir reserva" })).toBeTruthy();
+  });
+
+  it("reveals the financing question with an optional unit, and focuses it", async () => {
+    const user = userEvent.setup();
+    renderLead();
+
+    await user.click(intentRadio(/Quiero consultar financiación/));
+
+    const unit = unitSelect();
+    expect(unit.hasAttribute("required")).toBe(false);
+    expect(control(/¿Para qué unidad es la consulta\?/)).toBe(unit);
+
+    const question = control<HTMLTextAreaElement>(
+      /¿Qué querés saber de la financiación\?/,
+    );
+    expect(question.tagName).toBe("TEXTAREA");
+    expect(question.hasAttribute("required")).toBe(true);
+    expect(document.activeElement).toBe(
+      intentRadio(/Quiero consultar financiación/),
+    );
+    expect(
+      within(
+        screen.getByRole("checkbox").closest("label") as HTMLLabelElement,
+      ).getByText("Acepto que me contacten por esta consulta."),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Consultar financiación" }),
+    ).toBeTruthy();
   });
 
   it("waits for a field to lose focus before it reports its message", async () => {
@@ -256,7 +336,7 @@ describe("the landing's lead block", () => {
     const user = userEvent.setup();
     renderLead();
 
-    await user.selectOptions(unitSelect(), searchOption());
+    await user.click(intentRadio(/Busco un auto que no veo/));
     await fillContact(user);
     await user.click(
       screen.getByRole("button", { name: "Pedir que la busquen." }),
@@ -269,6 +349,32 @@ describe("the landing's lead block", () => {
     expect(request.getAttribute("aria-describedby")).toBe("lead-buscas-error");
     expect(document.activeElement).toBe(request);
     expect(screen.getByText("Contanos qué estás buscando")).toBeTruthy();
+  });
+
+  it("requires the financing question on the financing branch", async () => {
+    const user = userEvent.setup();
+    renderLead();
+
+    await user.click(intentRadio(/Quiero consultar financiación/));
+    await user.selectOptions(unitSelect(), unitOption("toyota-hilux-2022"));
+    await fillContact(user);
+    await user.click(
+      screen.getByRole("button", { name: "Consultar financiación" }),
+    );
+
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    const question = control<HTMLTextAreaElement>(
+      /¿Qué querés saber de la financiación\?/,
+    );
+    expect(question.getAttribute("aria-invalid")).toBe("true");
+    expect(question.getAttribute("aria-describedby")).toBe(
+      "lead-financiacion-error",
+    );
+    expect(document.activeElement).toBe(question);
+    expect(
+      screen.getByText("Contanos qué querés saber de la financiación"),
+    ).toBeTruthy();
   });
 
   it("files the reservation against the chosen unit and names who will answer", async () => {
@@ -331,6 +437,82 @@ describe("the landing's lead block", () => {
         .getByRole("link", { name: "Escribinos por WhatsApp" })
         .getAttribute("href"),
     ).toBe(CONTACT.whatsappHref);
+  });
+
+  it("files the financing question against the chosen unit", async () => {
+    const user = userEvent.setup();
+    renderLead();
+
+    await fillFinance(user);
+    await user.click(
+      screen.getByRole("button", { name: "Consultar financiación" }),
+    );
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+    expect(submittedBody()).toMatchObject({
+      name: "Ana Pérez",
+      phone: "342 555 1234",
+      consent: true,
+      carSlug: "toyota-hilux-2022",
+      message: `${FINANCE_PREFIX}¿El prendario pide recibo de sueldo?`,
+    });
+
+    const confirmation = await screen.findByRole("status");
+    expect(document.activeElement).toBe(confirmation);
+    expect(
+      within(confirmation).getByText(/Recibimos tu consulta/i),
+    ).toBeTruthy();
+    expect(
+      within(confirmation).getByText(/no aprueba el crédito/i),
+    ).toBeTruthy();
+    expect(
+      within(confirmation)
+        .getByRole("link", { name: "Escribinos por WhatsApp" })
+        .getAttribute("href"),
+    ).toBe(CONTACT.whatsappHref);
+  });
+
+  it("files the financing question with no car when no unit is chosen", async () => {
+    const user = userEvent.setup();
+    renderLead();
+
+    await fillFinance(user, false);
+    await user.click(
+      screen.getByRole("button", { name: "Consultar financiación" }),
+    );
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+    const body = submittedBody();
+    expect(body).toMatchObject({
+      name: "Ana Pérez",
+      phone: "342 555 1234",
+      consent: true,
+      message: `${FINANCE_PREFIX}¿El prendario pide recibo de sueldo?`,
+    });
+    expect(body).not.toHaveProperty("carSlug");
+
+    expect(await screen.findByRole("status")).toBeTruthy();
+  });
+
+  it("drops a stale search text when the visitor picks a unit instead", async () => {
+    const user = userEvent.setup();
+    renderLead();
+
+    await user.click(intentRadio(/Busco un auto que no veo/));
+    await user.type(control(/¿Qué estás buscando\?/), "SUV automática 2022");
+    await user.click(intentRadio(/Quiero reservar un auto/));
+    await user.selectOptions(unitSelect(), unitOption("toyota-hilux-2022"));
+    await fillContact(user);
+    await user.click(screen.getByRole("button", { name: "Pedir reserva" }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+    expect(submittedBody()).toMatchObject({
+      carSlug: "toyota-hilux-2022",
+      message: "",
+    });
   });
 
   it.each(BRANCHES)(
@@ -405,6 +587,7 @@ describe("the landing's lead block", () => {
         await screen.findByText("El teléfono debe tener al menos 6 dígitos"),
       ).toBeTruthy();
       expect(control(/Tu teléfono/).getAttribute("aria-invalid")).toBe("true");
+      expect(control<HTMLInputElement>(/Tu nombre/).value).toBe("Ana Pérez");
     },
   );
 });

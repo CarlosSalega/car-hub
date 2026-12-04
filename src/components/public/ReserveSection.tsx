@@ -14,15 +14,15 @@ export function ReserveSection({ units, contact }: ReserveSectionProps) {
     <section
       id="reserva"
       aria-labelledby="reserva-title"
-      className="bg-muted border-border border-y pt-12 pb-14 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-20"
+      className="border-ink bg-paper text-ink border-t-2 pt-12 pb-14 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-24"
     >
       <Container>
         <div className="grid gap-8 sm:gap-10 lg:grid-cols-12 lg:items-start lg:gap-16">
           <div className="min-w-0 lg:col-span-5">
             <SectionIntro
               id="reserva-title"
-              title="Reservar vehículo"
-              description="Elegí la unidad que viste y te contactamos para coordinar la visita al salón y la forma de pago. Si no la encontrás, contanos qué buscás y seguimos el stock para avisarte."
+              title="Dejanos tus datos"
+              description="Si querés reservar un auto, estás buscando uno que no ves o querés consultar financiación, completá el formulario y te contactamos."
             />
           </div>
 

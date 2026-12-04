@@ -142,9 +142,9 @@ function arrivalsSection(): HTMLElement {
   return screen.getByRole("region", { name: "Recién llegados al salón" });
 }
 
-/** The reserve block. */
+/** The lead block: one form, three intents. */
 function reserveSection(): HTMLElement {
-  return screen.getByRole("region", { name: "Reservar vehículo" });
+  return screen.getByRole("region", { name: "Dejanos tus datos" });
 }
 
 function howItWorksSection(): HTMLElement {
@@ -937,7 +937,7 @@ describe("the blocks after the arrivals", () => {
     await renderLanding();
 
     const blocks: [HTMLElement, string][] = [
-      [reserveSection(), "Reservar vehículo"],
+      [reserveSection(), "Dejanos tus datos"],
       [howItWorksSection(), "¿Cómo funciona?"],
       [zeroKmSection(), "¿Buscás 0 km?"],
     ];

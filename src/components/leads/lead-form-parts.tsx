@@ -157,6 +157,59 @@ export interface LeadUnitOption {
   currency: string;
 }
 
+export interface LeadIntentOption {
+  value: string;
+  label: string;
+  hint?: string;
+}
+
+interface LeadIntentFieldProps {
+  name: string;
+  legend: string;
+  value: string;
+  options: LeadIntentOption[];
+  onChange: (value: string) => void;
+}
+
+export function LeadIntentField({
+  name,
+  legend,
+  value,
+  options,
+  onChange,
+}: LeadIntentFieldProps) {
+  return (
+    <fieldset className="grid gap-1.5">
+      <legend className="text-sm leading-none font-medium">{legend}</legend>
+      <div className="grid gap-1 sm:grid-cols-3 sm:gap-2">
+        {options.map((option) => (
+          <label
+            key={option.value}
+            className="border-input has-checked:border-ink has-checked:bg-paper-2 has-focus-visible:outline-ember flex min-h-11 cursor-pointer items-start gap-2.5 rounded-none border bg-transparent px-3 py-2.5 text-sm leading-[1.5] has-focus-visible:outline-2 has-focus-visible:outline-offset-2"
+          >
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              checked={value === option.value}
+              onChange={(event) => onChange(event.target.value)}
+              className="accent-primary mt-0.5 size-4 shrink-0"
+            />
+            <span>
+              {option.label}
+              {option.hint ? (
+                <span className="text-muted-foreground block text-xs">
+                  {option.hint}
+                </span>
+              ) : null}
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 interface LeadSelectFieldProps {
   id: string;
   name: string;
@@ -168,6 +221,7 @@ interface LeadSelectFieldProps {
   onChange: (value: string) => void;
   onBlur: () => void;
   error?: string;
+  optional?: boolean;
 }
 
 export function LeadSelectField({
@@ -181,16 +235,19 @@ export function LeadSelectField({
   onChange,
   onBlur,
   error,
+  optional = false,
 }: LeadSelectFieldProps) {
   const errorId = `${id}-error`;
 
   return (
     <div className="grid gap-1.5">
-      <LeadLabel htmlFor={id}>{label}</LeadLabel>
+      <LeadLabel htmlFor={id} optional={optional}>
+        {label}
+      </LeadLabel>
       <select
         id={id}
         name={name}
-        required
+        required={!optional}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onBlur={onBlur}
@@ -347,7 +404,7 @@ export function LeadSuccess({
       ref={containerRef}
       tabIndex={-1}
       role="status"
-      className="border-border bg-card rounded-xl border p-6 outline-none sm:p-8"
+      className="border-ink bg-plate shadow-card border-2 p-6 outline-none sm:p-8"
     >
       <p className="text-lg font-semibold tracking-tight">{title}</p>
       <p className="text-muted-foreground mt-2 text-sm leading-[1.65] text-pretty">

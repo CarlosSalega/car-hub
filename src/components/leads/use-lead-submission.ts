@@ -34,6 +34,7 @@ const MAX_MESSAGE = 1000;
 interface LeadRules {
   messageRequired: boolean;
   unitRequired: boolean;
+  messageEmpty: string;
 }
 
 const MESSAGES = {
@@ -54,6 +55,7 @@ function messageFor(
   field: LeadFieldName,
   values: LeadFormValues,
   rules: LeadRules,
+  messagePrefix?: string,
 ): string | undefined {
   const value = values[field];
 
@@ -75,8 +77,9 @@ function messageFor(
     case "message": {
       const message = String(value).trim();
       if (message === "")
-        return rules.messageRequired ? MESSAGES.message : undefined;
-      return message.length > MAX_MESSAGE ? MESSAGES.messageLong : undefined;
+        return rules.messageRequired ? rules.messageEmpty : undefined;
+      const prefixed = messagePrefix ? `${messagePrefix}${message}` : message;
+      return prefixed.length > MAX_MESSAGE ? MESSAGES.messageLong : undefined;
     }
     case "carSlug":
       return String(value) === "" && rules.unitRequired
@@ -101,12 +104,16 @@ interface LeadSubmissionOptions {
   initialValues: LeadFormValues;
   messageRequired?: boolean;
   unitRequired?: boolean;
+  messagePrefix?: string;
+  messageEmpty?: string;
 }
 
 export function useLeadSubmission({
   initialValues,
   messageRequired = false,
   unitRequired = false,
+  messagePrefix,
+  messageEmpty = MESSAGES.message,
 }: LeadSubmissionOptions) {
   const [values, setValues] = useState<LeadFormValues>(initialValues);
   const [fieldErrors, setFieldErrors] = useState<LeadFieldErrors>({});
@@ -116,7 +123,7 @@ export function useLeadSubmission({
   const successRef = useRef<HTMLDivElement>(null);
   const focusPending = useRef(false);
 
-  const rules: LeadRules = { messageRequired, unitRequired };
+  const rules: LeadRules = { messageRequired, unitRequired, messageEmpty };
 
   useEffect(() => {
     if (status !== "sent") return;
@@ -142,7 +149,7 @@ export function useLeadSubmission({
   }
 
   function validate(field: LeadFieldName) {
-    const message = messageFor(field, values, rules);
+    const message = messageFor(field, values, rules, messagePrefix);
     setFieldErrors((current) => ({
       ...current,
       [field]: message ? [message] : undefined,
@@ -157,7 +164,7 @@ export function useLeadSubmission({
     const nextErrors: LeadFieldErrors = {};
 
     for (const field of fieldsFor(rules)) {
-      const message = messageFor(field, values, rules);
+      const message = messageFor(field, values, rules, messagePrefix);
       if (message) nextErrors[field] = [message];
     }
 
@@ -172,10 +179,14 @@ export function useLeadSubmission({
     setFormError(null);
     setFieldErrors({});
 
+    const trimmedMessage = values.message.trim();
     const body: Record<string, unknown> = {
       name: values.name,
       phone: values.phone,
-      message: values.message,
+      message:
+        trimmedMessage && messagePrefix
+          ? `${messagePrefix}${trimmedMessage}`
+          : values.message,
       consent: values.consent,
       [LEAD_HONEYPOT_FIELD]: values[LEAD_HONEYPOT_FIELD],
       attribution: readAttribution(),

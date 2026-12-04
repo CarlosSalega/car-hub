@@ -181,4 +181,61 @@ describe("POST /api/leads", () => {
     expect(response.status).toBe(400);
     expect(state.leadCreate).not.toHaveBeenCalled();
   });
+
+  it("answers 400 without a name, and writes nothing", async () => {
+    const { name: _omitted, ...nameless } = visitor;
+
+    const response = await post(nameless);
+
+    expect(response.status).toBe(400);
+    expect(state.leadCreate).not.toHaveBeenCalled();
+  });
+
+  it("files a search with its text and no car at all", async () => {
+    const { message: _ignored, ...searcher } = visitor;
+
+    const response = await post({
+      ...searcher,
+      message: "SUV automática 2022",
+    });
+
+    expect(response.status).toBe(201);
+
+    const data = state.leadCreate.mock.calls[0][0].data;
+    expect(data.carId).toBeUndefined();
+    expect(data.sellerId).toBeUndefined();
+    expect(data.message).toBe("SUV automática 2022");
+  });
+
+  it("files a financing question against the chosen unit, message intact", async () => {
+    const response = await post({
+      ...visitor,
+      carSlug: "peugeot-208",
+      message: "Financiación: ¿el prendario pide recibo de sueldo?",
+    });
+
+    expect(response.status).toBe(201);
+
+    const data = state.leadCreate.mock.calls[0][0].data;
+    expect(data.carId).toBe("car-1");
+    expect(data.sellerId).toBe("seller-1");
+    expect(data.message).toBe(
+      "Financiación: ¿el prendario pide recibo de sueldo?",
+    );
+  });
+
+  it("files a financing question with no car when no unit is chosen", async () => {
+    const { message: _ignored, ...asker } = visitor;
+
+    const response = await post({
+      ...asker,
+      message: "Financiación: ¿qué necesito para un prendario?",
+    });
+
+    expect(response.status).toBe(201);
+
+    const data = state.leadCreate.mock.calls[0][0].data;
+    expect(data.carId).toBeUndefined();
+    expect(data.message).toBe("Financiación: ¿qué necesito para un prendario?");
+  });
 });
