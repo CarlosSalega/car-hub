@@ -1561,7 +1561,7 @@ describe("the location section", () => {
     expect(document.activeElement).toBe(frame);
   });
 
-  it("rounds the block and lets it take the row's height instead of a fixed one", async () => {
+  it("frames the block square in the theme's surface and lets it take the row's height", async () => {
     await renderLanding();
 
     const block = locationSection().querySelector('[data-slot="map-block"]');
@@ -1569,11 +1569,14 @@ describe("the location section", () => {
 
     const classes = (block?.getAttribute("class") ?? "").split(/\s+/);
 
-    expect(classes).toContain("rounded-xl");
+    expect(classes).toContain("border-ink");
+    expect(classes).toContain("bg-plate");
+    expect(classes).toContain("shadow-card");
     expect(classes).toContain("overflow-hidden");
     expect(classes).toContain("h-full");
     expect(classes).toContain("min-h-[320px]");
 
+    expect(classes).not.toContain("rounded-xl");
     expect(classes).not.toContain("h-[320px]");
     expect(classes).not.toContain("lg:h-[420px]");
   });

@@ -1,4 +1,3 @@
-import { buttonVariants } from "@/components/ui/button";
 import type { SiteDefinition } from "@/site/contract";
 
 import { MapEmbed } from "./MapEmbed";
@@ -13,19 +12,19 @@ export function LocationSection({ site }: { site: SiteDefinition }) {
     <section
       id="ubicacion"
       aria-labelledby="ubicacion-title"
-      className="bg-background pt-12 pb-14 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-20"
+      className="border-ink bg-paper text-ink border-t-2 pt-12 pb-14 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-20"
     >
       <Container>
         <SectionIntro
           id="ubicacion-title"
           title="Nuestra ubicación"
-          description="Te esperamos con el salón abierto."
+          description="La dirección, los horarios y el mapa, cuando lo pidas."
         />
 
         <div className="mt-8 grid gap-8 sm:mt-10 lg:grid-cols-2 lg:gap-12">
           <div className="min-w-0">
-            <address className="text-muted-foreground text-[0.9375rem] leading-[1.65] not-italic">
-              <span className="text-foreground block text-lg leading-[1.3] font-bold tracking-[-0.01em] text-balance wrap-anywhere">
+            <address className="text-stone text-[0.9375rem] leading-[1.65] not-italic">
+              <span className="text-ink block text-lg leading-[1.3] font-bold text-balance wrap-anywhere">
                 {identity.address.street}
               </span>
               {identity.address.locality}
@@ -33,7 +32,7 @@ export function LocationSection({ site }: { site: SiteDefinition }) {
               {identity.contact.phoneRaw ? (
                 <a
                   href={`tel:${identity.contact.phoneRaw}`}
-                  className="text-foreground focus-visible:ring-ring mt-2 flex min-h-9 w-fit items-center font-mono text-[0.8125rem] tracking-[0.08em] underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                  className="text-ink mt-2 flex min-h-11 w-fit items-center text-sm font-medium underline decoration-1 underline-offset-4"
                 >
                   {identity.contact.phoneDisplay}
                 </a>
@@ -41,24 +40,21 @@ export function LocationSection({ site }: { site: SiteDefinition }) {
             </address>
 
             {identity.hoursDisplay.length > 0 ? (
-              <ul className="border-border text-muted-foreground mt-4 flex list-none flex-col border-t p-0 font-mono text-xs">
+              <ul className="border-ink text-stone mt-4 flex list-none flex-col border-t p-0 text-sm">
                 {identity.hoursDisplay.map((line) => (
-                  <li
-                    key={line}
-                    className="border-border border-b py-2.5 tracking-[0.06em]"
-                  >
+                  <li key={line} className="border-ink border-b py-2.5">
                     {line}
                   </li>
                 ))}
               </ul>
             ) : null}
 
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <a
                 href={whatsapp.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={buttonVariants({ size: "lg" })}
+                className="bg-ink text-paper hover:bg-ink-2 inline-flex h-12 shrink-0 items-center px-6 text-sm font-medium tracking-normal transition-colors duration-150 ease-out motion-reduce:transition-none"
               >
                 WhatsApp
               </a>
@@ -66,7 +62,7 @@ export function LocationSection({ site }: { site: SiteDefinition }) {
                 href={identity.mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={buttonVariants({ variant: "outline", size: "lg" })}
+                className="font-body hover:decoration-ember inline-flex min-h-11 items-center text-sm font-medium tracking-normal underline decoration-1 underline-offset-4 transition-colors duration-150 ease-out motion-reduce:transition-none"
               >
                 Cómo llegar
               </a>
