@@ -1028,65 +1028,50 @@ describe("the process block", () => {
     expect(steps).toHaveLength(3);
     expect(steps.every((step) => list?.contains(step))).toBe(true);
 
-    expect(
-      steps.map((step) => step.querySelector("span")?.textContent),
-    ).toEqual(["Paso 01", "Paso 02", "Paso 03"]);
+    expect(steps.map((step) => step.querySelector("p")?.textContent)).toEqual([
+      "Paso 1",
+      "Paso 2",
+      "Paso 3",
+    ]);
 
     expect(steps.map((step) => step.querySelector("h3")?.textContent)).toEqual([
-      "Tasamos tu usado el mismo día",
+      "Tasamos tu usado",
       "El saldo lo financiás",
       "Y los papeles los resolvemos nosotros",
     ]);
 
-    expect(steps.map((step) => step.querySelector("p")?.textContent)).toEqual([
-      "Traés el vehículo, lo revisamos y te decimos cuánto vale como parte de pago ahí mismo. Ese número es el que descuenta del precio de la unidad que te llevás.",
-      "Lo que falta después de tu parte de pago va a crédito: +Autos con BNA, prendario o una combinación. Te mostramos la cuota antes de firmar, no después.",
-      "Verificación del automotor, informe de dominio y revisión mecánica al día. La transferencia la coordinamos nosotros: te vas con el auto y con los papeles.",
+    expect(
+      steps.map((step) => step.querySelectorAll("p")[1]?.textContent),
+    ).toEqual([
+      "Traés el vehículo al salón, lo revisamos y te decimos cuánto vale como parte de pago: autos, motos, camionetas y utilitarios. Ese valor se descuenta del precio de la unidad que te llevás.",
+      "Lo que queda después de tu parte de pago va a crédito: +Autos con BNA, prendario o una combinación de los dos. Te mostramos la cuota por escrito antes de firmar. Montos, plazos y tasas los define cada banco según la evaluación crediticia.",
+      "Verificación del automotor, informe de dominio y revisión mecánica los coordinamos desde acá. La transferencia también la hacemos nosotros: te vas con el auto y con los papeles.",
     ]);
   });
 
-  it("ledgers the four payment routes with what each one asks for", async () => {
+  it("routes every step to the form, with no invented rate, term or amount", async () => {
     await renderLanding();
 
     const section = howItWorksSection();
-    const terms = within(section).getAllByRole("term");
-    const rows = within(section).getAllByRole("definition");
+    const steps = within(section).getAllByRole("listitem");
+    const links = steps.map((step) => within(step).getByRole("link"));
 
-    expect(terms.map((term) => term.textContent)).toEqual([
-      "Parte de pago",
-      "Banco Nación",
-      "Prendario",
-      "Llave por llave",
+    expect(links).toHaveLength(3);
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Contanos qué usado querés entregar",
+      "Consultá la financiación",
+      "Dejanos tus datos y coordinamos",
     ]);
 
-    expect(
-      rows.map((row) =>
-        [...row.querySelectorAll("p")].map((p) => p.textContent),
-      ),
-    ).toEqual([
-      [
-        "Entregás tu vehículo",
-        "Auto, moto, camioneta o utilitario. Lo tasamos y ese valor se descuenta del precio de la unidad que te llevás.",
-      ],
-      [
-        "+Autos con BNA",
-        "Préstamo personal para comprar el auto: hasta $100.000.000, de 12 a 60 cuotas, sin prenda y sin ser cliente del banco. Te acompañamos con el trámite.",
-      ],
-      [
-        "Crédito con el auto en garantía",
-        "Tasa fija en pesos y hasta 60 meses, sobre el saldo que queda después de la parte de pago.",
-      ],
-      [
-        "Si tu usado cubre el valor",
-        "Entregás y te llevás sin financiación. Coordinamos las dos transferencias y las verificaciones.",
-      ],
-    ]);
+    for (const link of links) {
+      expect(link.getAttribute("href")).toBe("#reserva");
+    }
 
-    expect(
-      within(section).getByText(
-        "Sujeto a evaluación crediticia. Montos, plazos y tasas los define cada banco y te los confirmamos antes de avanzar.",
-      ),
-    ).toBeTruthy();
+    const text = section.textContent ?? "";
+    expect(text).not.toMatch(/\$\s?[\d.]+/);
+    expect(text).not.toMatch(/\d+\s?(cuotas|meses)/i);
+    expect(text).not.toContain("Tasa fija");
+    expect(text).not.toContain("Llave por llave");
   });
 
   it("is a section named by its own h2, with the hero still the only h1", async () => {
@@ -1111,14 +1096,19 @@ describe("the process block", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
-  it("offers one action, and it is the way back to the reserve form", async () => {
+  it("offers the way back to the reserve form, once per step plus the intro", async () => {
     const { container } = await renderLanding();
 
     const section = howItWorksSection();
     const links = within(section).getAllByRole("link");
 
-    expect(links).toHaveLength(1);
-    expect(links[0].getAttribute("href")).toBe("#reserva");
+    expect(links).toHaveLength(4);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "#reserva",
+      "#reserva",
+      "#reserva",
+      "#reserva",
+    ]);
     expect(links[0].textContent).toBe("Reservar vehículo");
 
     expect(within(section).queryByRole("form")).toBeNull();
