@@ -127,13 +127,17 @@ describe("the arrivals reserve their thumbnails' boxes", () => {
     }
   });
 
-  it("gives every slide a card of its own before the image arrives", () => {
+  it("gives every slide a photo frame of its own before the image arrives", () => {
     const { container } = renderArrivals();
-    const cards = [...container.querySelectorAll("#ingresos li article")];
+    const frames = [
+      ...container.querySelectorAll(
+        '#ingresos li article [data-slot="arrival-photo"]',
+      ),
+    ];
 
-    expect(cards).toHaveLength(2);
-    for (const card of cards) {
-      expect(card.className).toContain("aspect-4/3");
+    expect(frames).toHaveLength(2);
+    for (const frame of frames) {
+      expect(frame.className).toContain("aspect-4/3");
     }
   });
 });

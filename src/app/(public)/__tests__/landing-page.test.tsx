@@ -858,7 +858,7 @@ describe("the latest arrivals", () => {
 
     const [amarok] = within(arrivalsSection()).getAllByRole("listitem");
 
-    expect(within(amarok).getByText("2025 · Nafta · 0 km")).toBeTruthy();
+    expect(within(amarok).getByText("2025, Nafta, 0 km")).toBeTruthy();
     expect(
       within(amarok).getByText(
         formatPrice(62000000, "ARS").replace(/\s+/g, " "),

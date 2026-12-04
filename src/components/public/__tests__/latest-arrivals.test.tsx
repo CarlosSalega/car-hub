@@ -88,7 +88,7 @@ describe("the latest arrivals are a slider", () => {
     expect(first?.className).toContain("lg:w-[30%]");
   });
 
-  it("renders each car with the catalogue card, inside the section it belongs to", () => {
+  it("renders each car with the arrivals card, inside the section it belongs to", () => {
     renderArrivals();
 
     const cards = screen.getAllByRole("link", { name: /Volkswagen Taos/ });
@@ -96,6 +96,26 @@ describe("the latest arrivals are a slider", () => {
       "/autos/volkswagen-taos-highline",
     );
     expect(cards[0].querySelector("article")).not.toBeNull();
+  });
+
+  it("reads as Terrazzo: a plate card over an ink rule and a hard offset", () => {
+    const { container } = renderArrivals();
+    const [card] = [
+      ...(container.querySelectorAll("#ingresos li article") ?? []),
+    ];
+
+    expect(card?.className).toContain("bg-plate");
+    expect(card?.className).toContain("border-ink");
+    expect(card?.className).toContain("shadow-card");
+    expect(card?.className).not.toContain("rounded");
+  });
+
+  it("prints the card's own meta line and its published price", () => {
+    const { container } = renderArrivals();
+    const [first] = [...(container.querySelectorAll("#ingresos li") ?? [])];
+
+    expect(first?.textContent).toContain("2025, Nafta, 0 km");
+    expect(first?.textContent).not.toContain("·");
   });
 
   it("closes with the stock copy and a CTA under the track, never above it", () => {

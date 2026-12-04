@@ -3,73 +3,36 @@ import Link from "next/link";
 import { withParam } from "@/lib/catalog/filter-url";
 import { sitePath } from "@/site/paths";
 
+import { Container } from "./ui/Container";
+
 interface BrandMarqueeProps {
   brands: { id: string; name: string }[];
 }
 
-interface BrandItem {
-  id: string;
-  name: string;
-  href: string;
-}
-
-const ITEM =
-  "text-muted-foreground hover:text-foreground font-mono text-[13px] tracking-[0.18em] uppercase transition-colors";
-
-const SECONDS_PER_BRAND = 5;
-
 export function BrandMarquee({ brands }: BrandMarqueeProps) {
   if (brands.length === 0) return null;
-
-  const items: BrandItem[] = brands.map((brand) => ({
-    id: brand.id,
-    name: brand.name,
-    href: sitePath(withParam(new URLSearchParams(), "brand", brand.id)),
-  }));
 
   return (
     <nav
       aria-label="Marcas del catálogo"
-      className="bg-card border-border border-b"
+      className="border-ink bg-paper-2 text-ink border-y-2"
     >
-      <div className="group overflow-hidden">
-        <div
-          data-slot="brand-marquee-track"
-          className="animate-marquee flex w-max group-focus-within:[animation-play-state:paused] group-hover:[animation-play-state:paused] motion-reduce:animate-none"
-          style={{ animationDuration: `${items.length * SECONDS_PER_BRAND}s` }}
-        >
-          <Row items={items} />
-          <Row items={items} duplicate />
-        </div>
-      </div>
+      <Container className="py-4">
+        <ul className="flex flex-wrap items-baseline gap-x-8 gap-y-3">
+          {brands.map((brand) => (
+            <li key={brand.id} className="flex">
+              <Link
+                href={sitePath(
+                  withParam(new URLSearchParams(), "brand", brand.id),
+                )}
+                className="font-body hover:decoration-ember text-sm font-medium tracking-normal underline decoration-1 underline-offset-4 transition-colors duration-150 ease-out motion-reduce:transition-none"
+              >
+                {brand.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Container>
     </nav>
-  );
-}
-
-function Row({
-  items,
-  duplicate = false,
-}: {
-  items: BrandItem[];
-  duplicate?: boolean;
-}) {
-  return (
-    <ul
-      aria-hidden={duplicate || undefined}
-      className="flex min-w-screen shrink-0 items-center justify-around py-4"
-    >
-      {items.map((item) => (
-        <li key={item.id} className="flex items-center">
-          {duplicate ? (
-            <span className={ITEM}>{item.name}</span>
-          ) : (
-            <Link href={item.href} className={ITEM}>
-              {item.name}
-            </Link>
-          )}
-          <span aria-hidden className="bg-border mx-6 h-1 w-1 rounded-full" />
-        </li>
-      ))}
-    </ul>
   );
 }

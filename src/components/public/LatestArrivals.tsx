@@ -1,20 +1,17 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
-import { CarCard } from "@/components/cars/car-card";
-import { Button, buttonVariants } from "@/components/ui/button";
 import { sitePath } from "@/site/paths";
 
+import { ArrivalCard, type ArrivalCar } from "./ArrivalCard";
 import { Container } from "./ui/Container";
 import { SectionIntro } from "./ui/SectionIntro";
 
-type Arrival = Parameters<typeof CarCard>[0]["car"];
-
 interface LatestArrivalsProps {
-  cars: Arrival[];
+  cars: ArrivalCar[];
   totalCars: number;
 }
 
@@ -22,8 +19,9 @@ const PAGE_FRACTION = 0.9;
 
 export function LatestArrivals({ cars, totalCars }: LatestArrivalsProps) {
   const track = useRef<HTMLUListElement>(null);
+  const [ready, setReady] = useState(false);
   const [atStart, setAtStart] = useState(true);
-  const [atEnd, setAtEnd] = useState(true);
+  const [atEnd, setAtEnd] = useState(false);
 
   const measure = useCallback(() => {
     const element = track.current;
@@ -36,6 +34,7 @@ export function LatestArrivals({ cars, totalCars }: LatestArrivalsProps) {
 
   useEffect(() => {
     measure();
+    setReady(true);
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
   }, [measure]);
@@ -65,7 +64,7 @@ export function LatestArrivals({ cars, totalCars }: LatestArrivalsProps) {
     <section
       id="ingresos"
       aria-labelledby="ingresos-title"
-      className="bg-background pt-12 pb-14 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-24"
+      className="bg-paper text-ink pt-12 pb-14 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-24"
     >
       <Container>
         <SectionIntro
@@ -73,35 +72,34 @@ export function LatestArrivals({ cars, totalCars }: LatestArrivalsProps) {
           id="ingresos-title"
           title="Recién llegados al salón"
           action={
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="rounded-lg"
-                aria-label="Ingresos anteriores"
-                disabled={atStart}
-                onClick={() => page(-1)}
-              >
-                <ChevronLeft aria-hidden />
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="rounded-lg"
-                aria-label="Ver más ingresos"
-                disabled={atEnd}
-                onClick={() => page(1)}
-              >
-                <ChevronRight aria-hidden />
-              </Button>
-            </div>
+            ready ? (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label="Ingresos anteriores"
+                  disabled={atStart}
+                  onClick={() => page(-1)}
+                  className="border-ink bg-plate text-ink hover:bg-ink hover:text-paper inline-flex h-11 w-11 items-center justify-center border-2 transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
+                >
+                  <ChevronLeft aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Ver más ingresos"
+                  disabled={atEnd}
+                  onClick={() => page(1)}
+                  className="border-ink bg-plate text-ink hover:bg-ink hover:text-paper inline-flex h-11 w-11 items-center justify-center border-2 transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
+                >
+                  <ChevronRight aria-hidden />
+                </button>
+              </div>
+            ) : undefined
           }
         />
 
         <ul
           ref={track}
+          id="ingresos-track"
           onScroll={measure}
           aria-label="Últimos ingresos"
           className="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] sm:mt-10 [&::-webkit-scrollbar]:hidden"
@@ -111,18 +109,18 @@ export function LatestArrivals({ cars, totalCars }: LatestArrivalsProps) {
               key={car.id}
               className="w-[78%] shrink-0 snap-start sm:w-[46%] lg:w-[30%]"
             >
-              <CarCard car={car} />
+              <ArrivalCard car={car} />
             </li>
           ))}
         </ul>
 
         <div className="mt-8 flex flex-col gap-4 sm:mt-10 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
-          <p className="text-muted-foreground max-w-[52ch] text-[0.9375rem] leading-[1.65] text-pretty">
+          <p className="text-stone max-w-[52ch] text-[0.9375rem] leading-[1.65] text-pretty">
             {stock}
           </p>
           <Link
             href={sitePath("/catalogo")}
-            className={buttonVariants({ className: "shrink-0" })}
+            className="bg-ink text-paper hover:bg-ink-2 inline-flex h-12 shrink-0 items-center px-6 text-sm font-medium tracking-normal transition-colors duration-150 ease-out motion-reduce:transition-none"
           >
             Ver todo el stock
           </Link>

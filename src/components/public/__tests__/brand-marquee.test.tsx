@@ -10,10 +10,6 @@ const BRANDS = [
   { id: "brand-ford", name: "Ford" },
 ];
 
-function trackOf(container: HTMLElement) {
-  return container.querySelector("[data-slot='brand-marquee-track']");
-}
-
 describe("the brand divider", () => {
   it("links every brand to the catalogue filtered by its id", () => {
     render(<BrandMarquee brands={BRANDS} />);
@@ -29,48 +25,28 @@ describe("the brand divider", () => {
     ]);
   });
 
-  it("loops on a second, silent half that adds no focusable links", () => {
+  it("sets the brands in the body face, sentence case and untracked", () => {
     const { container } = render(<BrandMarquee brands={BRANDS} />);
-    const halves = [...(trackOf(container)?.children ?? [])];
+    const links = [
+      ...container.querySelectorAll('[aria-label="Marcas del catálogo"] a'),
+    ];
 
-    expect(halves).toHaveLength(2);
-    expect(halves[0].getAttribute("aria-hidden")).toBeNull();
-    expect(halves[1].getAttribute("aria-hidden")).toBe("true");
-
-    expect(halves[0].querySelectorAll("a")).toHaveLength(BRANDS.length);
-    expect(halves[1].querySelectorAll("a")).toHaveLength(0);
-  });
-
-  it("pauses when the reader reaches it, and stops when motion is reduced", () => {
-    const { container } = render(<BrandMarquee brands={BRANDS} />);
-    const track = trackOf(container);
-
-    expect(track?.className).toContain("animate-marquee");
-    expect(track?.className).toContain(
-      "group-hover:[animation-play-state:paused]",
-    );
-    expect(track?.className).toContain(
-      "group-focus-within:[animation-play-state:paused]",
-    );
-    expect(track?.className).toContain("motion-reduce:animate-none");
-  });
-
-  it("gives each half a full viewport, so the loop never shows a hole", () => {
-    const { container } = render(<BrandMarquee brands={BRANDS} />);
-    const halves = [...(trackOf(container)?.children ?? [])];
-
-    for (const half of halves) {
-      expect(half.className).toContain("min-w-screen");
-      expect(half.className).toContain("justify-around");
+    expect(links).toHaveLength(BRANDS.length);
+    for (const link of links) {
+      expect(link.className).toContain("font-body");
+      expect(link.className).not.toContain("font-mono");
+      expect(link.className).not.toContain("uppercase");
+      expect(link.className).not.toMatch(/tracking-\[/);
     }
   });
 
-  it("scales the loop to the number of brands", () => {
+  it("joins nothing with middle dots and draws no decorative dots", () => {
     const { container } = render(<BrandMarquee brands={BRANDS} />);
 
-    expect(trackOf(container)?.getAttribute("style")).toContain(
-      "animation-duration: 15s",
-    );
+    expect(container.textContent).not.toContain("·");
+    expect(
+      container.querySelector('[aria-label="Marcas del catálogo"] span'),
+    ).toBeNull();
   });
 
   it("renders nothing when the inventory carries no brand", () => {
