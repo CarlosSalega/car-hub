@@ -1,4 +1,4 @@
-import { ArrowUpRight, Facebook, Instagram, Youtube } from "lucide-react";
+import { Facebook, Instagram, Youtube } from "lucide-react";
 
 import { TikTokIcon } from "@/components/ui/tiktok";
 import type { SiteDefinition } from "@/site/contract";
@@ -15,7 +15,7 @@ export const NETWORKS = [
 type NetworkName = (typeof NETWORKS)[number]["key"];
 
 const LINK =
-  "border-border bg-background text-foreground hover:border-primary focus-visible:ring-ring flex min-h-11 items-center gap-2 rounded-lg border px-3.5 text-[0.875rem] leading-none font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none";
+  "text-body inline-flex min-h-11 items-center font-semibold underline underline-offset-4 hover:no-underline";
 
 export function NetworkIcon({ network }: { network: NetworkName }) {
   switch (network) {
@@ -45,41 +45,39 @@ export function SocialBand({ site }: { site: SiteDefinition }) {
     <section
       id="redes"
       aria-labelledby="redes-title"
-      className="bg-card text-card-foreground border-border border-t"
+      className="bg-paper pb-16 sm:pb-20 lg:pb-24"
     >
       <Container>
-        <div className="flex flex-col gap-5 py-9 sm:flex-row sm:items-center sm:justify-between sm:gap-10 sm:py-10">
-          <div className="min-w-0">
+        <div className="grid min-w-0 gap-6 sm:gap-8 lg:grid-cols-12 lg:gap-10">
+          <div className="min-w-0 lg:col-span-5">
             <h2
               id="redes-title"
-              className="text-[clamp(1.25rem,1.1rem+0.6vw,1.5rem)] leading-[1.2] font-bold tracking-[-0.02em] text-balance"
+              className="text-heading max-w-[18ch] text-balance wrap-anywhere"
             >
               Seguinos en nuestras redes
             </h2>
-            <p className="text-muted-foreground mt-2 max-w-[46ch] text-[0.9375rem] leading-[1.65] text-pretty">
-              Los ingresos y las entregas, primero ahí.
-            </p>
           </div>
 
-          <ul className="flex flex-wrap items-center gap-2 sm:justify-end">
-            {networks.map((network) => (
-              <li key={network.key}>
-                <a
-                  href={network.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={LINK}
-                >
-                  <NetworkIcon network={network.key} />
-                  <span className="truncate">{network.name}</span>
-                  <ArrowUpRight
-                    aria-hidden="true"
-                    className="text-muted-foreground size-3.5 shrink-0"
-                  />
-                </a>
-              </li>
-            ))}
-          </ul>
+          <div className="min-w-0 lg:col-span-6 lg:col-start-7">
+            <p className="text-lead text-muted-foreground max-w-[46ch] text-pretty">
+              Los ingresos y las entregas, primero ahí.
+            </p>
+
+            <ul className="mt-6 flex list-none flex-wrap gap-x-10 gap-y-1 p-0">
+              {networks.map((network) => (
+                <li key={network.key}>
+                  <a
+                    href={network.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={LINK}
+                  >
+                    {network.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </Container>
     </section>

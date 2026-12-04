@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -2090,6 +2096,10 @@ describe("the location section", () => {
     state.getPublicCarsCount.mockImplementation(countByFilters);
   });
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("is a section named by its own h2, inside the shared container", async () => {
     await renderLanding();
 
@@ -2102,14 +2112,14 @@ describe("the location section", () => {
     expect(section.id).toBe("ubicacion");
     expect(section.getAttribute("aria-labelledby")).toBe(heading.id);
     expect(heading.id).toBe("ubicacion-title");
-    expect(section.querySelector('[data-slot="container"]')).not.toBeNull();
+    expect(heading.className).toContain("text-heading");
     expect(
-      section.querySelector('[data-slot="section-intro"]')?.firstElementChild
-        ?.firstElementChild,
-    ).toBe(heading);
+      section.querySelector('[data-slot="container"]')?.contains(heading),
+    ).toBe(true);
     expect(
       within(section).queryAllByRole("heading", { level: 1 }),
     ).toHaveLength(0);
+    expect(within(section).getAllByRole("heading")).toHaveLength(1);
   });
 
   it("prints the address, the opening hours and a number that dials", async () => {
@@ -2229,21 +2239,95 @@ describe("the location section", () => {
     expect(document.activeElement).toBe(frame);
   });
 
-  it("rounds the block and lets it take the row's height instead of a fixed one", async () => {
+  it("is a filled surface that carries the address it would show and one action", async () => {
     await renderLanding();
 
-    const block = locationSection().querySelector('[data-slot="map-block"]');
+    const section = locationSection();
+    const block = within(section)
+      .getByText(siteWithPlace.identity.address.display)
+      .closest('[data-slot="map-block"]') as HTMLElement | null;
+
     expect(block).not.toBeNull();
 
     const classes = (block?.getAttribute("class") ?? "").split(/\s+/);
 
-    expect(classes).toContain("rounded-xl");
-    expect(classes).toContain("overflow-hidden");
-    expect(classes).toContain("h-full");
-    expect(classes).toContain("min-h-[320px]");
-
+    expect(classes).toEqual(
+      expect.arrayContaining(["bg-field", "text-field-ink"]),
+    );
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "items-center",
+        "justify-center",
+        "h-full",
+        "min-h-[320px]",
+        "overflow-hidden",
+      ]),
+    );
+    expect(classes).not.toContain("bg-muted");
     expect(classes).not.toContain("h-[320px]");
     expect(classes).not.toContain("lg:h-[420px]");
+
+    const actions = within(block as HTMLElement).getAllByRole("button");
+
+    expect(actions).toHaveLength(1);
+    expect(actions[0].textContent).toBe("Ver el mapa");
+    expect(block?.querySelector("p")?.className).toContain("text-lead");
+    expect(within(section).queryByText("Mapa")).toBeNull();
+    expect(within(section).queryByText("MAPA")).toBeNull();
+  });
+
+  it("wipes the block open on the click, with the reveal carried by the block itself", async () => {
+    const user = userEvent.setup();
+    await renderLanding();
+
+    const section = locationSection();
+    const block = section.querySelector<HTMLElement>('[data-slot="map-block"]');
+
+    expect(block).not.toBeNull();
+    expect(block?.hasAttribute("data-reveal")).toBe(true);
+    expect(block?.className).toContain("transition-[clip-path]");
+    expect(block?.className).toContain("motion-reduce:transition-none");
+    expect(block?.style.clipPath).toBe("inset(0 0 0 0)");
+    expect(block?.style.transitionDuration).toBe("0ms");
+
+    await user.click(
+      within(section).getByRole("button", { name: "Ver el mapa" }),
+    );
+
+    await waitFor(() => {
+      expect(block?.style.clipPath).toBe("inset(0 0 0 0)");
+      expect(block?.style.transitionDuration).toBe("700ms");
+    });
+
+    expect(block?.querySelector("iframe")).not.toBeNull();
+  });
+
+  it("opens the block without the wipe when the visitor asks for less motion", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("prefers-reduced-motion"),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+
+    const user = userEvent.setup();
+    await renderLanding();
+
+    const section = locationSection();
+    const block = section.querySelector<HTMLElement>('[data-slot="map-block"]');
+
+    expect(block?.className).toContain("motion-reduce:transition-none");
+
+    await user.click(
+      within(section).getByRole("button", { name: "Ver el mapa" }),
+    );
+
+    expect(block?.style.clipPath).toBe("inset(0 0 0 0)");
+
+    const frame = section.querySelector("iframe");
+
+    expect(frame).not.toBeNull();
+    expect(document.activeElement).toBe(frame);
   });
 
   it("keeps one box for the block and the embed, so the swap does not move the page", async () => {
@@ -2288,6 +2372,24 @@ describe("the location section", () => {
     ).toHaveLength(0);
     expect(within(section).queryByRole("form")).toBeNull();
   });
+
+  it("carries no monospace, tracked caps, rule, corner or shadow", async () => {
+    await renderLanding();
+
+    const devices = [
+      "font-mono",
+      "uppercase",
+      "tracking-[",
+      "border",
+      "rounded",
+      "shadow",
+      "bg-muted",
+    ];
+
+    for (const device of devices) {
+      expect(locationSection().innerHTML, device).not.toContain(device);
+    }
+  });
 });
 
 describe("the networks band", () => {
@@ -2312,10 +2414,14 @@ describe("the networks band", () => {
 
     expect(section.id).toBe("redes");
     expect(section.getAttribute("aria-labelledby")).toBe(heading.id);
-    expect(section.querySelector('[data-slot="container"]')).not.toBeNull();
+    expect(heading.className).toContain("text-heading");
+    expect(
+      section.querySelector('[data-slot="container"]')?.contains(heading),
+    ).toBe(true);
     expect(
       within(section).queryAllByRole("heading", { level: 1 }),
     ).toHaveLength(0);
+    expect(within(section).getAllByRole("heading")).toHaveLength(1);
     expect(within(section).queryByRole("form")).toBeNull();
     expect(section.outerHTML).not.toContain("text-black");
   });
@@ -2357,6 +2463,42 @@ describe("the networks band", () => {
     expect(links.map((link) => link.getAttribute("rel"))).toEqual(
       links.map(() => "noopener noreferrer"),
     );
+  });
+
+  it("is a plain editorial row: no pill, icon, border, corner or shadow", async () => {
+    await renderLanding();
+
+    const section = networksSection();
+    const devices = [
+      "font-mono",
+      "uppercase",
+      "tracking-[",
+      "border",
+      "rounded",
+      "shadow",
+      "bg-card",
+    ];
+
+    for (const device of devices) {
+      expect(section.innerHTML, device).not.toContain(device);
+    }
+
+    expect(section.querySelectorAll("svg, img")).toHaveLength(0);
+    expect(within(section).getAllByRole("listitem")).toHaveLength(4);
+
+    for (const link of within(section).getAllByRole("link")) {
+      expect(link.className).toContain("underline");
+    }
+  });
+
+  it("is a band, not a second footer", async () => {
+    await renderLanding();
+
+    const section = networksSection();
+
+    expect(section.tagName).toBe("SECTION");
+    expect(section.querySelector("footer, nav")).toBeNull();
+    expect(screen.getAllByRole("contentinfo")).toHaveLength(1);
   });
 
   it("renders nothing at all for a network the site does not carry", async () => {

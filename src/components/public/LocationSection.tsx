@@ -1,9 +1,10 @@
-import { buttonVariants } from "@/components/ui/button";
 import type { SiteDefinition } from "@/site/contract";
 
 import { MapEmbed } from "./MapEmbed";
 import { Container } from "./ui/Container";
-import { SectionIntro } from "./ui/SectionIntro";
+
+const LINK =
+  "text-body inline-flex min-h-11 items-center font-semibold underline underline-offset-4 hover:no-underline";
 
 export function LocationSection({ site }: { site: SiteDefinition }) {
   const { identity, whatsapp } = site;
@@ -13,27 +14,34 @@ export function LocationSection({ site }: { site: SiteDefinition }) {
     <section
       id="ubicacion"
       aria-labelledby="ubicacion-title"
-      className="bg-background pt-12 pb-14 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-20"
+      className="bg-paper pt-16 pb-14 sm:pt-20 sm:pb-16 lg:pt-24 lg:pb-20"
     >
       <Container>
-        <SectionIntro
-          id="ubicacion-title"
-          title="Nuestra ubicación"
-          description="Te esperamos con el salón abierto."
-        />
+        <div className="grid min-w-0 gap-10 lg:grid-cols-12 lg:gap-10">
+          <div className="min-w-0 lg:col-span-5">
+            <h2
+              id="ubicacion-title"
+              className="text-heading max-w-[18ch] text-balance wrap-anywhere"
+            >
+              Nuestra ubicación
+            </h2>
 
-        <div className="mt-8 grid gap-8 sm:mt-10 lg:grid-cols-2 lg:gap-12">
-          <div className="min-w-0">
-            <address className="text-muted-foreground text-[0.9375rem] leading-[1.65] not-italic">
-              <span className="text-foreground block text-lg leading-[1.3] font-bold tracking-[-0.01em] text-balance wrap-anywhere">
+            <p className="text-lead text-muted-foreground mt-5 max-w-[46ch] text-pretty">
+              Te esperamos con el salón abierto.
+            </p>
+
+            <address className="mt-10 not-italic">
+              <span className="text-lead block text-balance wrap-anywhere">
                 {identity.address.street}
               </span>
-              {identity.address.locality}
+              <span className="text-body text-muted-foreground mt-1 block">
+                {identity.address.locality}
+              </span>
 
               {identity.contact.phoneRaw ? (
                 <a
                   href={`tel:${identity.contact.phoneRaw}`}
-                  className="text-foreground focus-visible:ring-ring mt-2 flex min-h-9 w-fit items-center font-mono text-[0.8125rem] tracking-[0.08em] underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                  className={`${LINK} mt-4`}
                 >
                   {identity.contact.phoneDisplay}
                 </a>
@@ -41,24 +49,19 @@ export function LocationSection({ site }: { site: SiteDefinition }) {
             </address>
 
             {identity.hoursDisplay.length > 0 ? (
-              <ul className="border-border text-muted-foreground mt-4 flex list-none flex-col border-t p-0 font-mono text-xs">
+              <ul className="text-body text-muted-foreground mt-8 flex list-none flex-col gap-1.5 p-0">
                 {identity.hoursDisplay.map((line) => (
-                  <li
-                    key={line}
-                    className="border-border border-b py-2.5 tracking-[0.06em]"
-                  >
-                    {line}
-                  </li>
+                  <li key={line}>{line}</li>
                 ))}
               </ul>
             ) : null}
 
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <div className="mt-10 flex flex-wrap gap-x-8 gap-y-1">
               <a
                 href={whatsapp.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={buttonVariants({ size: "lg" })}
+                className={LINK}
               >
                 WhatsApp
               </a>
@@ -66,19 +69,21 @@ export function LocationSection({ site }: { site: SiteDefinition }) {
                 href={identity.mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={buttonVariants({ variant: "outline", size: "lg" })}
+                className={LINK}
               >
                 Cómo llegar
               </a>
             </div>
           </div>
 
-          <MapEmbed
-            latitude={latitude}
-            longitude={longitude}
-            title={`Ubicación de ${identity.name} en ${identity.address.locality}`}
-            address={identity.address.display}
-          />
+          <div className="min-w-0 lg:col-span-6 lg:col-start-7">
+            <MapEmbed
+              latitude={latitude}
+              longitude={longitude}
+              title={`Ubicación de ${identity.name} en ${identity.address.locality}`}
+              address={identity.address.display}
+            />
+          </div>
         </div>
       </Container>
     </section>

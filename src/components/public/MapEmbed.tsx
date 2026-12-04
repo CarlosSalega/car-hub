@@ -2,13 +2,25 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { Button } from "@/components/ui/button";
-
 interface MapEmbedProps {
   latitude: number;
   longitude: number;
   title: string;
   address: string;
+}
+
+const DURATION = 700;
+
+function blockStyle(requested: boolean, opened: boolean) {
+  if (!requested) {
+    return { transitionDuration: "0ms", clipPath: "inset(0 0 0 0)" };
+  }
+
+  if (!opened) {
+    return { transitionDuration: "0ms", clipPath: "inset(0 0 100% 0)" };
+  }
+
+  return { transitionDuration: `${DURATION}ms`, clipPath: "inset(0 0 0 0)" };
 }
 
 export function MapEmbed({
@@ -18,18 +30,35 @@ export function MapEmbed({
   address,
 }: MapEmbedProps) {
   const [requested, setRequested] = useState(false);
+  const [opened, setOpened] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
     if (!requested) return;
 
     frame.current?.focus();
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setOpened(true);
+      return;
+    }
+
+    if (typeof requestAnimationFrame !== "function") {
+      setOpened(true);
+      return;
+    }
+
+    const handle = requestAnimationFrame(() => setOpened(true));
+
+    return () => cancelAnimationFrame(handle);
   }, [requested]);
 
   return (
     <div
       data-slot="map-block"
-      className="border-border bg-muted has-[:focus-visible]:ring-ring flex h-full min-h-[320px] flex-col overflow-hidden rounded-xl border has-[:focus-visible]:ring-2"
+      data-reveal="map"
+      className="bg-field text-field-ink flex h-full min-h-[320px] flex-col items-center justify-center overflow-hidden transition-[clip-path] ease-out motion-reduce:transition-none"
+      style={blockStyle(requested, opened)}
     >
       {requested ? (
         <iframe
@@ -38,32 +67,20 @@ export function MapEmbed({
           title={title}
           loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"
-          className="block w-full flex-1 border-0 focus-visible:outline-none"
+          className="block h-full w-full flex-1 border-0 focus-visible:outline-none"
         />
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col justify-center gap-6 p-5 sm:p-6">
-          <div className="min-w-0">
-            <p className="text-muted-foreground font-mono text-[0.6875rem] tracking-[0.16em] uppercase">
-              Mapa
-            </p>
-            <p className="mt-2 text-[0.9375rem] leading-[1.6] text-pretty wrap-anywhere">
-              {address}
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <Button
-              type="button"
-              size="lg"
-              className="w-full sm:w-auto"
-              onClick={() => setRequested(true)}
-            >
-              Ver el mapa
-            </Button>
-            <p className="text-muted-foreground text-[0.8125rem] leading-[1.5] text-pretty">
-              El mapa lo carga Google cuando lo pedís.
-            </p>
-          </div>
+        <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-7 px-6 py-12 text-center">
+          <p className="text-lead max-w-[26ch] text-balance wrap-anywhere">
+            {address}
+          </p>
+          <button
+            type="button"
+            onClick={() => setRequested(true)}
+            className="text-body inline-flex min-h-11 items-center font-semibold underline underline-offset-4 hover:no-underline"
+          >
+            Ver el mapa
+          </button>
         </div>
       )}
     </div>
