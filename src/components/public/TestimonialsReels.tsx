@@ -1,103 +1,43 @@
 "use client";
 
-import { ArrowUpRight, ChevronLeft, ChevronRight, Play } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import type { PublicReview } from "@/lib/queries/reviews";
+import { CURATED_REVIEWS } from "@/lib/reviews/curated";
 
 import { Container } from "./ui/Container";
-import { SectionIntro } from "./ui/SectionIntro";
 
 const PAGE_FRACTION = 0.9;
+const MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+const FRAMES = CURATED_REVIEWS.slice(0, 5);
 
-const REELS = [
-  {
-    id: "reel-hilux",
-    mark: "R",
-    title: "Ramírez y su Hilux",
-    topic: "Entrega en el salón",
-  },
-  {
-    id: "reel-tasacion",
-    mark: "T",
-    title: "Cómo tasamos tu usado",
-    topic: "El paso a paso",
-  },
-  {
-    id: "reel-cero-km",
-    mark: "0",
-    title: "El 0 km en 48 horas",
-    topic: "BNA y prendario",
-  },
-  {
-    id: "reel-parte-de-pago",
-    mark: "C",
-    title: "Carla cambió el Gol por un Cronos",
-    topic: "Parte de pago",
-  },
-  {
-    id: "reel-service",
-    mark: "S",
-    title: "El primer service, explicado",
-    topic: "Post-venta",
-  },
-] as const;
+function shortLine(text: string): string {
+  const cut = text.lastIndexOf(". ");
 
-const CARD =
-  "border-border bg-card text-card-foreground flex h-full flex-col overflow-hidden rounded-xl border";
-
-const LINKED_CARD =
-  "hover:border-primary focus-visible:ring-ring transition-colors focus-visible:ring-2 focus-visible:outline-none";
-
-type Reel = (typeof REELS)[number];
-
-function SlotPoster({ mark }: { mark: string }) {
-  return (
-    <div className="bg-secondary text-secondary-foreground relative aspect-[4/5] overflow-hidden">
-      <span
-        aria-hidden="true"
-        className="absolute -right-3 -bottom-9 text-[6.5rem] leading-none font-black tracking-[-0.06em] opacity-15 select-none"
-      >
-        {mark}
-      </span>
-      <span className="absolute inset-0 flex items-center justify-center">
-        <span
-          aria-hidden="true"
-          className="border-border bg-background/90 text-foreground flex size-11 items-center justify-center rounded-full border"
-        >
-          <Play className="size-4 translate-x-px fill-current" />
-        </span>
-      </span>
-    </div>
-  );
+  return cut === -1 ? text : text.slice(cut + 2);
 }
 
-function SlotBody({ reel, linked }: { reel: Reel; linked: boolean }) {
+function Frame({ review, linked }: { review: PublicReview; linked: boolean }) {
   return (
-    <>
-      <SlotPoster mark={reel.mark} />
+    <figure
+      data-slot="reel-frame"
+      className="flex aspect-9/16 min-w-0 flex-col justify-end"
+    >
+      <blockquote className="m-0">
+        <p className="text-lead text-field-ink text-pretty wrap-anywhere">
+          {shortLine(review.text)}
+        </p>
+      </blockquote>
 
-      <div className="flex flex-1 flex-col gap-1 p-4">
-        <p className="text-[0.9375rem] leading-snug font-bold text-pretty wrap-anywhere">
-          {reel.title}
-        </p>
-        <p className="text-muted-foreground text-[0.75rem] leading-snug">
-          {reel.topic}
-        </p>
-        <p
-          className={cn(
-            "mt-auto flex items-center gap-1 pt-3 text-[0.8125rem] font-medium",
-            linked ? "text-primary" : "text-muted-foreground",
-          )}
-        >
-          {linked ? "Ver en Instagram" : "Próximamente"}
-          {linked ? (
-            <ArrowUpRight aria-hidden="true" className="size-3.5" />
-          ) : null}
-        </p>
-      </div>
-    </>
+      <figcaption className="text-fine text-field-muted mt-4">
+        <span className="wrap-anywhere">{review.authorName}</span>
+        {linked ? (
+          <span className="text-field-ink mt-1 block underline underline-offset-4">
+            Ver en Instagram
+          </span>
+        ) : null}
+      </figcaption>
+    </figure>
   );
 }
 
@@ -129,9 +69,8 @@ export function TestimonialsReels({ instagramUrl }: TestimonialsReelsProps) {
     const element = track.current;
     if (!element) return;
 
-    const reduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
+    const reduced = window.matchMedia(MOTION_QUERY).matches;
+
     element.scrollBy({
       left: direction * element.clientWidth * PAGE_FRACTION,
       behavior: reduced ? "auto" : "smooth",
@@ -142,66 +81,69 @@ export function TestimonialsReels({ instagramUrl }: TestimonialsReelsProps) {
     <section
       id="reels"
       aria-labelledby="reels-title"
-      className="bg-background pt-12 pb-14 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-20"
+      className="bg-field text-field-ink pt-14 pb-16 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-28"
     >
       <Container>
-        <SectionIntro
-          layout="split"
-          id="reels-title"
-          title="Testimonios de clientes en Reels"
-          description="Los videos completos viven en nuestro perfil de Instagram: acá reservamos los espacios."
-          action={
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="rounded-lg"
-                aria-label="Testimonios anteriores"
-                disabled={atStart}
-                onClick={() => page(-1)}
-              >
-                <ChevronLeft aria-hidden />
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="rounded-lg"
-                aria-label="Ver más testimonios"
-                disabled={atEnd}
-                onClick={() => page(1)}
-              >
-                <ChevronRight aria-hidden />
-              </Button>
-            </div>
-          }
-        />
+        <div className="flex flex-col gap-8 sm:flex-row sm:items-end sm:justify-between sm:gap-12">
+          <div className="min-w-0">
+            <h2
+              id="reels-title"
+              className="text-heading max-w-[22ch] text-balance wrap-anywhere"
+            >
+              Testimonios de clientes en Reels
+            </h2>
+
+            <p className="text-lead text-field-muted mt-5 max-w-[52ch] text-pretty">
+              Los videos completos viven en nuestro perfil de Instagram. Acá, lo
+              que cada cliente contó con sus palabras.
+            </p>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-6">
+            <button
+              type="button"
+              aria-label="Testimonios anteriores"
+              disabled={atStart}
+              onClick={() => page(-1)}
+              className="text-fine inline-flex min-h-11 min-w-11 items-center justify-center font-semibold underline underline-offset-4 hover:no-underline disabled:no-underline disabled:opacity-40"
+            >
+              Anterior
+            </button>
+            <button
+              type="button"
+              aria-label="Ver más testimonios"
+              disabled={atEnd}
+              onClick={() => page(1)}
+              className="text-fine inline-flex min-h-11 min-w-11 items-center justify-center font-semibold underline underline-offset-4 hover:no-underline disabled:no-underline disabled:opacity-40"
+            >
+              Siguiente
+            </button>
+          </div>
+        </div>
 
         <ul
           ref={track}
           onScroll={measure}
-          aria-label="Testimonios en video"
-          className="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] sm:mt-10 [&::-webkit-scrollbar]:hidden"
+          data-slot="reels-rail"
+          aria-label="Testimonios de clientes"
+          className="mt-10 flex snap-x snap-mandatory gap-6 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] sm:mt-14 sm:gap-8 [&::-webkit-scrollbar]:hidden"
         >
-          {REELS.map((reel) => (
+          {FRAMES.map((review) => (
             <li
-              key={reel.id}
-              className="w-[70%] shrink-0 snap-start sm:w-[42%] lg:w-[30%]"
+              key={review.id}
+              className="w-[78%] shrink-0 snap-start sm:w-[46%] lg:w-[30%]"
             >
               {instagramUrl ? (
                 <a
                   href={instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={cn(CARD, LINKED_CARD)}
+                  className="block"
                 >
-                  <SlotBody reel={reel} linked />
+                  <Frame review={review} linked />
                 </a>
               ) : (
-                <div className={CARD}>
-                  <SlotBody reel={reel} linked={false} />
-                </div>
+                <Frame review={review} linked={false} />
               )}
             </li>
           ))}

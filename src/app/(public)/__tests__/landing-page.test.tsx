@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   getPublicLatestCars: vi.fn(async (): Promise<unknown[]> => []),
@@ -45,7 +45,6 @@ vi.mock("@/lib/site/current", () => ({
 }));
 
 import SiteHomePage from "../page";
-import { AVATAR_TONES, avatarFor } from "@/components/public/ReviewAvatar";
 import { FAQS } from "@/lib/faqs/curated";
 import { CURATED_REVIEWS, CURATED_REVIEW_SUMMARY } from "@/lib/reviews/curated";
 import { toSiteDefinition } from "@/lib/site/site-definition";
@@ -1662,7 +1661,13 @@ describe("the reviews section", () => {
     state.getPublicCarsCount.mockImplementation(countByFilters);
   });
 
-  it("is a section named by its own h2, inside the shared container", async () => {
+  function quotes(): HTMLElement[] {
+    return [
+      ...reviewsSection().querySelectorAll<HTMLElement>('[data-slot="review"]'),
+    ];
+  }
+
+  it("is a section named by its own h2, on the dark step, inside the shared container", async () => {
     await renderLanding();
 
     const section = reviewsSection();
@@ -1674,84 +1679,82 @@ describe("the reviews section", () => {
     expect(section.id).toBe("resenas");
     expect(section.getAttribute("aria-labelledby")).toBe(heading.id);
     expect(section.querySelector('[data-slot="container"]')).not.toBeNull();
-    expect(
-      section.querySelector('[data-slot="section-intro"]')?.firstElementChild
-        ?.firstElementChild,
-    ).toBe(heading);
+    expect(section.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["bg-field", "text-field-ink"]),
+    );
     expect(
       within(section).queryAllByRole("heading", { level: 1 }),
     ).toHaveLength(0);
   });
 
-  it("prints every curated quote whole, with its author and its date", async () => {
+  it("sets each curated quote as a blockquote at the lead step, with one line under it", async () => {
     await renderLanding();
 
-    const cards = within(reviewsSection()).getAllByRole("listitem");
-    expect(cards).toHaveLength(CURATED_REVIEWS.length);
+    const items = quotes();
 
-    for (const [index, card] of cards.entries()) {
+    expect(items).toHaveLength(CURATED_REVIEWS.length);
+    expect(within(reviewsSection()).getAllByRole("listitem")).toHaveLength(
+      CURATED_REVIEWS.length,
+    );
+
+    for (const [index, item] of items.entries()) {
       const review = CURATED_REVIEWS[index];
+      const quote = item.querySelector("blockquote");
+      const text = quote?.querySelector("p");
 
-      expect(card.querySelector("blockquote")?.textContent).toBe(review.text);
-      expect(within(card).getByText(review.authorName)).toBeTruthy();
-      expect(within(card).getByText(review.text)).toBeTruthy();
+      expect(quote).not.toBeNull();
+      expect(text?.textContent).toBe(review.text);
+      expect(text?.className.split(/\s+/)).toEqual(
+        expect.arrayContaining(["text-lead", "text-field-ink"]),
+      );
+      expect(item.className).toContain("max-w-[64ch]");
 
-      const time = card.querySelector("time");
+      expect(within(item).getByText(review.authorName)).toBeTruthy();
+
+      const time = item.querySelector("time");
       expect(time?.getAttribute("datetime")).toBe(review.reviewedAt);
       expect(time?.textContent ?? "").toMatch(
         /^hace \d+ (día|días|semana|semanas|mes|meses|año|años)$/,
       );
 
-      expect(card.innerHTML).not.toContain("line-clamp");
+      const meta = item.querySelector('[data-slot="review-meta"]');
+      expect(meta?.className.split(/\s+/)).toEqual(
+        expect.arrayContaining(["text-fine", "text-field-muted"]),
+      );
+      expect(meta?.textContent).toContain(review.authorName);
+      expect(meta?.textContent).toContain(`${review.rating} de 5`);
+
+      expect(item.innerHTML).not.toContain("line-clamp");
     }
   });
 
-  it("announces each rating once, never once per star", async () => {
+  it("announces the rating as text, once per quote, with no star glyph anywhere", async () => {
     await renderLanding();
+
+    for (const [index, item] of quotes().entries()) {
+      const rating = item.querySelectorAll('[data-slot="review-rating"]');
+
+      expect(rating).toHaveLength(1);
+      expect(rating[0]?.textContent).toBe(
+        `${CURATED_REVIEWS[index].rating} de 5`,
+      );
+    }
 
     const section = reviewsSection();
-    const cards = within(section).getAllByRole("listitem");
+    const markup = section.innerHTML;
 
-    for (const [index, card] of cards.entries()) {
-      const rating = CURATED_REVIEWS[index].rating;
-      const announced = within(card).getAllByRole("img");
-
-      expect(announced).toHaveLength(1);
-      expect(announced[0].getAttribute("aria-label")).toBe(
-        `${rating} de 5 estrellas`,
-      );
-      expect(
-        announced[0].querySelector('[aria-hidden="true"]')?.textContent,
-      ).toBe(`${"★".repeat(rating)}${"☆".repeat(5 - rating)}`);
+    for (const glyph of ["★", "☆", "✩", "✪", "⭐", "🌟", "✨"]) {
+      expect(markup, glyph).not.toContain(glyph);
     }
 
-    expect(within(section).getAllByLabelText(/de 5 estrellas/)).toHaveLength(
-      CURATED_REVIEWS.length,
+    expect(markup).not.toMatch(
+      /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/u,
     );
-  });
-
-  it("draws each avatar from the author's name, the same way every time", async () => {
-    await renderLanding();
-
-    const cards = within(reviewsSection()).getAllByRole("listitem");
-
-    for (const [index, card] of cards.entries()) {
-      const name = CURATED_REVIEWS[index].authorName;
-      const avatar = card.querySelector('[data-slot="review-avatar"]');
-      const expected = avatarFor(name);
-
-      expect(avatar?.textContent).toBe(expected.initial);
-      expect(avatar?.getAttribute("aria-hidden")).toBe("true");
-      expect(avatar?.className ?? "").toContain(expected.tone);
-      expect(AVATAR_TONES).toContain(expected.tone);
-      expect(card.querySelector("img")).toBeNull();
-    }
-
-    const [first] = CURATED_REVIEWS;
-    expect(avatarFor(first.authorName)).toEqual(avatarFor(first.authorName));
-    expect(avatarFor("  mariana ferreyra ")).toEqual(
-      avatarFor("Mariana Ferreyra"),
-    );
+    expect(within(section).queryAllByRole("img")).toHaveLength(0);
+    expect(section.querySelectorAll("svg, img")).toHaveLength(0);
+    expect(
+      section.querySelectorAll('[data-slot="review-avatar"]'),
+    ).toHaveLength(0);
   });
 
   it("prints the curated aggregate while the site has published nothing", async () => {
@@ -1810,12 +1813,20 @@ describe("the reviews section", () => {
 });
 
 describe("the reels section", () => {
-  const titles = [
-    "Ramírez y su Hilux",
-    "Cómo tasamos tu usado",
-    "El 0 km en 48 horas",
-    "Carla cambió el Gol por un Cronos",
-    "El primer service, explicado",
+  const LINES = [
+    "Fui con dos dudas, me las contestaron con el auto adelante y no me apuraron nunca.",
+    "La cuota del prendario me la mostraron por escrito antes de firmar nada.",
+    "Tardaron unos días más de lo prometido con la transferencia, pero me avisaron en cada paso.",
+    "Me explicaron el crédito de BNA con números, sin vueltas, y resolví todo en dos visitas.",
+    "Me dejaron probar el auto, revisarlo con mi mecánico y volver al día siguiente para cerrar tranquila.",
+  ];
+
+  const AUTHORS = [
+    "Mariana Ferreyra",
+    "Sebastián Ríos",
+    "Carla Benítez",
+    "Diego Quiroga",
+    "Lucía Sosa",
   ];
 
   beforeEach(() => {
@@ -1826,7 +1837,51 @@ describe("the reels section", () => {
     state.getPublicCarsCount.mockImplementation(countByFilters);
   });
 
-  it("is a section named by its own h2, inside the shared container", async () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function frames(): HTMLElement[] {
+    return [
+      ...reelsSection().querySelectorAll<HTMLElement>(
+        '[data-slot="reel-frame"]',
+      ),
+    ];
+  }
+
+  function rail(): HTMLElement {
+    const element = reelsSection().querySelector<HTMLElement>(
+      '[data-slot="reels-rail"]',
+    );
+
+    if (!element) throw new Error("the rail is not in the reels section");
+
+    return element;
+  }
+
+  function makeScrollable(): ReturnType<typeof vi.fn> {
+    const element = rail();
+    const scrollBy = vi.fn();
+
+    Object.defineProperty(element, "clientWidth", {
+      configurable: true,
+      value: 300,
+    });
+    Object.defineProperty(element, "scrollWidth", {
+      configurable: true,
+      value: 1200,
+    });
+    Object.defineProperty(element, "scrollBy", {
+      configurable: true,
+      value: scrollBy,
+    });
+
+    fireEvent.scroll(element);
+
+    return scrollBy;
+  }
+
+  it("is a section named by its own h2, on the dark step, with its copy and its container", async () => {
     await renderLanding();
 
     const section = reelsSection();
@@ -1838,27 +1893,38 @@ describe("the reels section", () => {
     expect(section.id).toBe("reels");
     expect(section.getAttribute("aria-labelledby")).toBe(heading.id);
     expect(section.querySelector('[data-slot="container"]')).not.toBeNull();
+    expect(section.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["bg-field", "text-field-ink"]),
+    );
+    expect(within(section).getByText(/perfil de Instagram/)).toBeTruthy();
     expect(
-      section.querySelector('[data-slot="section-intro"]')?.firstElementChild
-        ?.firstElementChild,
-    ).toBe(heading);
+      within(section).queryAllByRole("heading", { level: 1 }),
+    ).toHaveLength(0);
   });
 
-  it("reserves a labelled slot for each testimonial", async () => {
+  it("gives every portrait frame a client's own words and their name", async () => {
     await renderLanding();
 
-    const slots = within(reelsSection()).getAllByRole("listitem");
+    const section = reelsSection();
+    const items = frames();
 
-    expect(slots).toHaveLength(titles.length);
-    expect(slots.map((slot) => slot.querySelector("p")?.textContent)).toEqual(
-      titles,
-    );
-    expect(
-      within(reelsSection()).getByText(/perfil de Instagram/),
-    ).toBeTruthy();
+    expect(items).toHaveLength(LINES.length);
+    expect(within(section).getAllByRole("listitem")).toHaveLength(LINES.length);
+
+    for (const [index, frame] of items.entries()) {
+      const line = LINES[index];
+      const quote = frame.querySelector("blockquote");
+
+      expect(frame.closest("li")).not.toBeNull();
+      expect(frame.className).toContain("aspect-9/16");
+      expect(quote?.textContent).toBe(line);
+      expect(quote?.querySelector("p")?.className).toContain("text-lead");
+      expect(CURATED_REVIEWS[index].text).toContain(line);
+      expect(within(frame).getByText(AUTHORS[index])).toBeTruthy();
+    }
   });
 
-  it("links every slot to the profile when the site has one", async () => {
+  it("links every frame to the profile, and says so, when the site has one", async () => {
     state.getSiteDefinition.mockResolvedValue(
       siteWithProfile satisfies SiteDefinition,
     );
@@ -1867,53 +1933,149 @@ describe("the reels section", () => {
 
     const links = within(reelsSection()).getAllByRole("link");
 
-    expect(links).toHaveLength(titles.length);
+    expect(links).toHaveLength(LINES.length);
     expect(links.map((link) => link.getAttribute("href"))).toEqual(
-      titles.map(() => INSTAGRAM_URL),
+      LINES.map(() => INSTAGRAM_URL),
     );
     expect(links.map((link) => link.getAttribute("target"))).toEqual(
-      titles.map(() => "_blank"),
+      LINES.map(() => "_blank"),
     );
     expect(links.map((link) => link.getAttribute("rel"))).toEqual(
-      titles.map(() => "noopener noreferrer"),
+      LINES.map(() => "noopener noreferrer"),
     );
 
-    for (const link of links) {
+    for (const [index, link] of links.entries()) {
       expect(within(link).getByText("Ver en Instagram")).toBeTruthy();
+      expect(within(link).getByText(AUTHORS[index])).toBeTruthy();
     }
   });
 
-  it("leaves the slots inert when the site has no profile", async () => {
+  it("leaves the frames unlinked and unlabelled when the site has no profile", async () => {
     await renderLanding();
 
     const section = reelsSection();
 
     expect(section.querySelectorAll("a")).toHaveLength(0);
     expect(within(section).queryAllByRole("link")).toHaveLength(0);
+    expect(within(section).queryAllByText("Ver en Instagram")).toHaveLength(0);
     expect(section.querySelectorAll("[class*='cursor-pointer']")).toHaveLength(
       0,
     );
-    expect(within(section).getAllByText("Próximamente")).toHaveLength(
-      titles.length,
-    );
+    expect(frames()).toHaveLength(LINES.length);
   });
 
-  it("is a teaser: no player, no embed, no autoplay", async () => {
+  it("is a teaser: no player, no embed, no play glyph, no poster", async () => {
     await renderLanding();
 
     const section = reelsSection();
 
     expect(
-      section.querySelectorAll("video, iframe, embed, object"),
+      section.querySelectorAll("video, iframe, embed, object, [autoplay]"),
     ).toHaveLength(0);
-    expect(section.querySelectorAll("[autoplay]")).toHaveLength(0);
-    expect(
-      [...section.querySelectorAll("*")].filter(
-        (element) =>
-          (element.getAttribute("class") ?? "").includes("max-w-[1320px]") &&
-          element.getAttribute("data-slot") !== "container",
-      ),
-    ).toHaveLength(0);
+    expect(section.querySelectorAll("svg, img")).toHaveLength(0);
+    expect(section.querySelectorAll('[data-slot="reel-poster"]')).toHaveLength(
+      0,
+    );
+
+    for (const glyph of ["▶", "▷", "►", "⏵"]) {
+      expect(section.innerHTML, glyph).not.toContain(glyph);
+    }
+
+    expect(section.innerHTML).not.toMatch(
+      /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/u,
+    );
+    expect(section.innerHTML).not.toMatch(/\b\d+:\d{2}\b/);
+  });
+
+  it("scrolls the rail inside its own box, so the page never moves sideways", async () => {
+    await renderLanding();
+
+    const section = reelsSection();
+    const element = rail();
+
+    expect(element.tagName).toBe("UL");
+    expect(element.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["flex", "overflow-x-auto", "snap-x"]),
+    );
+    expect(element.parentElement?.getAttribute("data-slot")).toBe("container");
+    expect(section.querySelectorAll("[class*='overflow-x-auto']")).toHaveLength(
+      1,
+    );
+
+    for (const slot of within(section).getAllByRole("listitem")) {
+      expect(slot.className.split(/\s+/)).toEqual(
+        expect.arrayContaining(["shrink-0", "snap-start"]),
+      );
+      expect(slot.className).not.toMatch(/w-\[\d+px\]/);
+    }
+  });
+
+  it("pages the rail smoothly when nothing asks for less motion", async () => {
+    const user = userEvent.setup();
+
+    await renderLanding();
+
+    const scrollBy = makeScrollable();
+
+    await user.click(
+      within(reelsSection()).getByRole("button", {
+        name: "Ver más testimonios",
+      }),
+    );
+
+    expect(scrollBy).toHaveBeenCalledWith({ left: 270, behavior: "smooth" });
+  });
+
+  it("jumps instead of sliding under reduced motion, with every frame still there", async () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      media: "(prefers-reduced-motion: reduce)",
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+
+    const user = userEvent.setup();
+
+    await renderLanding();
+
+    const scrollBy = makeScrollable();
+
+    await user.click(
+      within(reelsSection()).getByRole("button", {
+        name: "Ver más testimonios",
+      }),
+    );
+
+    expect(scrollBy).toHaveBeenCalledWith({ left: 270, behavior: "auto" });
+    expect(frames()).toHaveLength(LINES.length);
+    expect(within(reelsSection()).getAllByRole("listitem")).toHaveLength(
+      LINES.length,
+    );
+  });
+
+  it("carries no card, rule, corner, shadow or monospace in either proof section", async () => {
+    await renderLanding();
+
+    const devices = [
+      "border",
+      "rounded",
+      "shadow",
+      "font-mono",
+      "uppercase",
+      "tracking-[",
+      "divide-",
+      "bg-card",
+      "bg-secondary",
+      "bg-accent",
+    ];
+
+    for (const section of [reviewsSection(), reelsSection()]) {
+      for (const device of devices) {
+        expect(section.innerHTML, `${section.id}: ${device}`).not.toContain(
+          device,
+        );
+      }
+    }
   });
 });
 

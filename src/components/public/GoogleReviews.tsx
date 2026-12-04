@@ -1,33 +1,14 @@
-import { buttonVariants } from "@/components/ui/button";
 import type { PublishedReviewSummary } from "@/lib/queries/reviews";
 import { formatRelativeReviewDate } from "@/lib/reviews";
 import { CURATED_REVIEWS, visibleReviewSummary } from "@/lib/reviews/curated";
 
-import { ReviewAvatar } from "./ReviewAvatar";
 import { Container } from "./ui/Container";
-import { SectionIntro } from "./ui/SectionIntro";
 
 const STARS = 5;
 
 interface GoogleReviewsProps {
   summary: PublishedReviewSummary | null;
   reviewUrl?: string;
-}
-
-function RatingRow({ rating }: { rating: number }) {
-  const filled = Math.min(Math.max(rating, 0), STARS);
-
-  return (
-    <p
-      role="img"
-      aria-label={`${rating} de ${STARS} estrellas`}
-      className="text-warning m-0 text-[0.9375rem] leading-none tracking-[0.08em]"
-    >
-      <span aria-hidden="true">
-        {`${"★".repeat(filled)}${"☆".repeat(STARS - filled)}`}
-      </span>
-    </p>
-  );
 }
 
 export function GoogleReviews({ summary, reviewUrl }: GoogleReviewsProps) {
@@ -37,73 +18,82 @@ export function GoogleReviews({ summary, reviewUrl }: GoogleReviewsProps) {
     <section
       id="resenas"
       aria-labelledby="resenas-title"
-      className="bg-background pt-12 pb-14 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-20"
+      className="bg-field text-field-ink pt-16 pb-14 sm:pt-20 sm:pb-16 lg:pt-24 lg:pb-20"
     >
       <Container>
-        <SectionIntro
-          layout="split"
+        <h2
           id="resenas-title"
-          title="Reseñas de Google"
-          description="Lo que cuentan los que ya se fueron con su auto, sin resumir ni recortar."
-          action={
-            reviewUrl ? (
+          className="text-heading max-w-[22ch] text-balance wrap-anywhere"
+        >
+          Reseñas de Google
+        </h2>
+
+        <p className="text-lead text-field-muted mt-5 max-w-[52ch] text-pretty">
+          Lo que cuentan los que ya se fueron con su auto, sin resumir ni
+          recortar.
+        </p>
+
+        <div className="mt-12 grid min-w-0 gap-12 sm:mt-16 lg:grid-cols-12 lg:gap-10">
+          <div className="min-w-0 lg:col-span-3">
+            <p
+              data-slot="reviews-aggregate"
+              className="flex flex-wrap items-baseline gap-x-6 gap-y-2"
+            >
+              <span className="flex items-baseline gap-2">
+                <span className="text-heading tabular-nums">
+                  {aggregate.average}
+                </span>
+                <span className="text-fine">de {STARS}</span>
+              </span>
+
+              <span className="text-fine text-field-muted">
+                {aggregate.count} {aggregate.count === 1 ? "reseña" : "reseñas"}
+              </span>
+            </p>
+
+            {reviewUrl ? (
               <a
                 href={reviewUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={buttonVariants({ variant: "outline", size: "lg" })}
+                className="text-fine mt-6 inline-flex min-h-11 items-center font-semibold underline underline-offset-4 hover:no-underline"
               >
                 Dejar una reseña
               </a>
-            ) : null
-          }
-        />
+            ) : null}
+          </div>
 
-        <div className="border-border mt-7 border-t pt-5 sm:mt-9">
-          <p className="text-muted-foreground flex flex-wrap items-baseline text-sm leading-none">
-            <span className="text-foreground mr-1.5 text-[1.375rem] leading-none font-bold tabular-nums">
-              {aggregate.average}
-            </span>
-            <span>de {STARS}</span>
-            <span
-              aria-hidden="true"
-              className="bg-border mx-2.5 h-3 w-px self-center"
-            />
-            <span>{`${aggregate.count} ${
-              aggregate.count === 1 ? "reseña" : "reseñas"
-            }`}</span>
-          </p>
-        </div>
-
-        <ul className="mt-6 grid gap-4 sm:mt-8 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
-          {CURATED_REVIEWS.map((review) => (
-            <li key={review.id} className="min-w-0">
-              <figure className="border-border bg-card text-card-foreground flex h-full flex-col gap-3 rounded-xl border p-5 sm:p-6">
-                <figcaption className="flex items-center gap-3">
-                  <ReviewAvatar name={review.authorName} />
-                  <span className="min-w-0">
-                    <span className="block text-[0.9375rem] leading-snug font-bold wrap-anywhere">
-                      {review.authorName}
-                    </span>
-                    <span className="text-muted-foreground mt-0.5 block text-[0.75rem] leading-snug">
-                      <time dateTime={review.reviewedAt}>
-                        {formatRelativeReviewDate(review.reviewedAt)}
-                      </time>
-                    </span>
-                  </span>
-                </figcaption>
-
-                <RatingRow rating={review.rating} />
-
-                <blockquote className="m-0 flex-1">
-                  <p className="text-foreground text-[0.9375rem] leading-[1.65] text-pretty">
+          <ul className="flex min-w-0 list-none flex-col gap-10 sm:gap-12 lg:col-span-8 lg:col-start-5">
+            {CURATED_REVIEWS.map((review) => (
+              <li
+                key={review.id}
+                data-slot="review"
+                className="max-w-[64ch] min-w-0"
+              >
+                <blockquote className="m-0">
+                  <p className="text-lead text-field-ink text-pretty wrap-anywhere">
                     {review.text}
                   </p>
                 </blockquote>
-              </figure>
-            </li>
-          ))}
-        </ul>
+
+                <p
+                  data-slot="review-meta"
+                  className="text-fine text-field-muted mt-3 flex flex-wrap items-baseline gap-x-2"
+                >
+                  <span className="wrap-anywhere">{review.authorName}</span>
+                  <span aria-hidden="true">·</span>
+                  <time dateTime={review.reviewedAt}>
+                    {formatRelativeReviewDate(review.reviewedAt)}
+                  </time>
+                  <span aria-hidden="true">·</span>
+                  <span data-slot="review-rating" className="text-field-ink">
+                    {review.rating} de {STARS}
+                  </span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
       </Container>
     </section>
   );
