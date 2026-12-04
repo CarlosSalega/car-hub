@@ -1690,7 +1690,7 @@ describe("the networks band", () => {
       links.map(() => "_blank"),
     );
     expect(links.map((link) => link.getAttribute("rel"))).toEqual(
-      links.map(() => "noopener noreferrer"),
+      links.map(() => "noreferrer noopener"),
     );
   });
 
@@ -1714,8 +1714,8 @@ describe("the networks band", () => {
         link.getAttribute("rel"),
       ]),
     ).toEqual([
-      ["_blank", "noopener noreferrer"],
-      ["_blank", "noopener noreferrer"],
+      ["_blank", "noreferrer noopener"],
+      ["_blank", "noreferrer noopener"],
     ]);
 
     expect(within(section).queryByText("Facebook")).toBeNull();

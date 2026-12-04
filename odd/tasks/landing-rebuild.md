@@ -1,3 +1,13 @@
+- **L14** (evidence, slice boundary) — T2 is one commit on `feat/landing-rebuild`: the two scaffolded
+  stylesheets, the masthead and its skeleton twin, the shared search form, the layout's fonts and the
+  guard, so the slice can be read and reverted as a unit. No part of T3 is in it. Slice boundaries are
+  named, never hashed: an amend rewrites the sha and a stale hash in this document has already misled one
+  verifier.
+- **L13** (open, unchanged) — Still owed: the `--render` tier of sloplint and the HTTP pass, both blocked
+  on the owner's dev server, and the 48 FAIL / 9 REFLEX that sloplint reports on the pre-existing palette
+  block in `public.css`. Those findings are literal `oklch()` values that `palette-source.test.ts` and L3
+  require, so they are a design decision about the old block, not T2 debt.
+
 # Landing rebuild — fresh start
 
 Branch `feat/landing-rebuild`, cut from `main` at `ef64a89`. Three earlier attempts are kept only as
@@ -200,15 +210,6 @@ tracking-normal`, because `body` sits outside the scope.
   it did nothing and is gone. `src/styles/__tests__/surface-scope.test.ts` now pins all three, 24 tests,
   each proved by reverting the fix and watching it fail; the guard also had a vacuous `:root` regex that
   Tailwind's `:root, :host` slipped past, found and fixed in the same round.
-- **L14** (evidence, slice boundary) — T2 is one commit on `feat/landing-rebuild`: the two scaffolded
-  stylesheets, the masthead and its skeleton twin, the shared search form, the layout's fonts and the
-  guard, so the slice can be read and reverted as a unit. No part of T3 is in it. Slice boundaries are
-  named, never hashed: an amend rewrites the sha and a stale hash in this document has already misled one
-  verifier.
-- **L13** (open, unchanged) — Still owed: the `--render` tier of sloplint and the HTTP pass, both blocked
-  on the owner's dev server, and the 48 FAIL / 9 REFLEX that sloplint reports on the pre-existing palette
-  block in `public.css`. Those findings are literal `oklch()` values that `palette-source.test.ts` and L3
-  require, so they are a design decision about the old block, not T2 debt.
 - **L15** (evidence, T2) — The rendered page found what no test could: the hero's primary action computed dark ink over its own navy fill, so "Ver los autos" was an empty-looking block. The cause was `src/styles/base.css:29`, `[data-surface="public"] a { color: inherit }`, **unlayered**, and an unlayered rule beats everything in `@layer utilities` — `.text-primary-foreground` was in the served CSS and lost. Third instance of the same class after the `[data-slot]` wash: the scaffold's element defaults fighting Tailwind. Every element default that sets colour, background, border or a text metric now lives in `@layer base`, where a utility wins by design; the surface's own paint stays unlayered as the owner of background and ink, with T1's wrapper classes left as a progressive fallback. Measured at 1280x800 before and after: CTA `color` `lab(7.78 1.59 -14.29)` → `lab(100 0 0)`, fill, header paper, 2px ink rule and `scrollWidth == innerWidth` unchanged. The guard now fails on any unlayered rule in `base.css` that paints, and pins one owner for the surface paint.
 - **L16** (evidence, T3) — The hero is the Ledge posture: the showroom photograph spans the field as an inset card on the paper, the head sits under it — `Encontrá tu próximo auto` in Syne 700 at 64px, one sentence of real stock (`18 unidades publicadas: precio final y forma de pago a la vista.`) and one action into the catalogue. The carousel is gone; the newest units belong to T4. Measured in the browser at 1280x800: headline bottom 558, sentence 600, action 676, all under the fold, `scrollWidth == innerWidth`, the photograph `naturalWidth` 1920, the action's label paper on ink at about 17:1. At 375x812 the same three bottoms are 490/551/623 with no sideways scroll.
 - **L17** (evidence) — `public/hero.jpg` was **not** in the working tree: the branch reset had dropped it and the material list above had gone stale. It was restored from `f0b4c6b` ("start round two and take the hero photograph"), the owner's own photograph of the showroom, 1920x1080. The fallback is the mechanism the project already had (`FALLBACK_IMAGE`, `/placeholder.webp`, the one `CarImage` uses) triggered on error, and a test now fails if the hero loses it. The image keeps its reserved box at every breakpoint, eager and high priority.
@@ -228,3 +229,5 @@ tracking-normal`, because `body` sits outside the scope.
 - **L31** (evidence, T9) — Location reads the `Site` row and nothing else: the street and city, the phone as a `tel:` link, the hours from the row's JSON through `hoursDisplay`, "cómo llegar" to its `mapsUrl`, and WhatsApp. The map is on request: zero third-party requests in the document until the visitor clicks, one embed after it, focus moved into it, and the section's height identical before and after (581px).
 - **L32** (evidence, T9) — The dev row has no geo, and the embed was asking Google for `q=0,0`, which centres the Atlantic. That is faithful to a column and useless to a visitor, so the embed now uses the coordinates only when the row carries a real pair and falls back to its own address otherwise, URL-encoded; `map-embed.test.tsx` pins both branches. `/admin`'s surfaces are untouched.
 - **L33** (evidence, slice boundary) — T9 is one commit: the section, the embed and its new test, the landing test's card assertion and this log.
+- **L34** (evidence, T10) — The social band renders exactly the four profiles the `Site` row carries — Instagram, Facebook, TikTok and YouTube, each with the row's own href, `target="_blank"` and `rel="noreferrer noopener"`, a drawn icon and an accessible name that says the platform. No handle was typed, no follower count, no promise about what is posted, and the phone and WhatsApp stay in the location section instead of being duplicated here. With no profiles the band does not render, and the landing test keeps both cases.
+- **L35** (evidence, slice boundary) — T10 is one commit: the band, the landing test's `rel` and this log.
