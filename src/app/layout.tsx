@@ -10,8 +10,6 @@ import { MetaPixelProvider } from "@/lib/meta-pixel";
 import { getSiteDefinition } from "@/lib/site/current";
 import { buildProductMetadata } from "@/site/product";
 
-import "./globals.css";
-
 /**
  * Fonts come from the community theme. The previous pair was Geist Sans and
  * Geist Mono via the `geist` package, which is no longer referenced by

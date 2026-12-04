@@ -2,7 +2,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import GlobalLoading from "../loading";
+import PublicLoading from "../(public)/loading";
 import NotFound from "../not-found";
 import { demo } from "@/site/demo";
 
@@ -31,9 +31,9 @@ const identityMarkers = [
   demo.identity.address.street,
 ].filter(Boolean);
 
-describe("the global loading screen", () => {
+describe("the public loading screen", () => {
   it("names no dealership", () => {
-    const { container } = render(<GlobalLoading />);
+    const { container } = render(<PublicLoading />);
     const text = container.textContent ?? "";
 
     for (const marker of identityMarkers) {

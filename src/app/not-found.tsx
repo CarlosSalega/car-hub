@@ -3,6 +3,8 @@
 import { useEffect, useReducer } from "react";
 import Link from "next/link";
 
+import "@/styles/public.css";
+
 /**
  * The 404, product surface (S7/T7).
  *
@@ -94,7 +96,10 @@ export default function NotFound() {
   }, []);
 
   return (
-    <section className="bg-background relative flex min-h-svh w-full items-center justify-center overflow-hidden py-32">
+    <section
+      data-surface="public"
+      className="bg-background text-foreground relative flex min-h-svh w-full items-center justify-center overflow-hidden py-32 tracking-normal"
+    >
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.04]"
         style={{

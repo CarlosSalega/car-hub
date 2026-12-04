@@ -58,6 +58,10 @@ imports it for the whole app, so every public route inherits it. Steps:
 4. Keep `/catalogo` and `/autos/<slug>` rendering correctly through whichever stylesheet they end up on,
    and run their page tests.
 
+**Status** — done in one slice (both sheets, the public layout, the layout imports, the moved loading
+fallback, the 404's scope, and three guards). No part of T2 is in it, and the HTTP pass L5 owes is the
+only check still open; the slice boundary is that commit, recorded in L7.
+
 ## The rest of the tasks
 
 | ID  | Section          | Notes                                                                               |
@@ -122,3 +126,45 @@ pictures beyond the fold.
   restricciones explicitas que dije en el prompt, globals.css solo contiene variables de entorno de
   shadcn ui que solo se utilizaran en el path /admin, lo demas lo dejamos libre para utilizar el criterio
   de los skills. Prepara todo para que iniciemos en otra sesion con un nuevo contexto».
+- **L3** (decision) — The public palette is declared on `[data-surface="public"]`, not on `:root`.
+  Next.js never removes a stylesheet when navigating between routes, so two `:root` palettes would
+  fight over the same variable names in an order decided by load time. Scoping each palette to its own
+  subtree removes the question: the element carries the values its descendants read.
+  `src/app/(public)/layout.tsx` (new) holds the attribute and paints `bg-background text-foreground
+tracking-normal`, because `body` sits outside the scope.
+  `src/app/globals.css` keeps its content untouched and is now imported by `admin/layout.tsx` and
+  `(auth)/layout.tsx`. The auth screens are the product's own surface (they are what the reset and
+  verification flows render, and they paint with shadcn tokens), so "the `/admin` path" is read as "the
+  product surfaces"; no public route imports it.
+- **L4** (decision) — `src/app/loading.tsx` stays in the root segment and imports no stylesheet: the
+  sheet of the route being loaded paints it, and moving it into `(public)` would have changed what
+  `admin/login` and the auth screens show while loading. `src/app/not-found.tsx` does import
+  `public.css`, because an unmatched URL is wrapped by the root layout alone and would otherwise render
+  unstyled. Fonts are deliberately not re-declared inside the public scope: next/font publishes hashed
+  family names, and a literal `Afacad` there would shadow the real face for the whole subtree.
+- **L5** (evidence) — T1: focused vitest green (`palette-source`, `landing-resilience`, the three
+  `(public)` page suites, `product-chrome`, `dead-css-classes`, `site/package`), `tsc --noEmit` clean,
+  prettier clean on `src` and `odd`. Both sheets were compiled in isolation through
+  `@tailwindcss/postcss`: `public.css` emits `[data-surface="public"]` with the oklch palette and every
+  probed utility resolves (`bg-primary`, `bg-muted`, `text-warning-foreground`, `shadow-md`,
+  `animate-marquee`, `bg-sidebar`); `globals.css` still emits its palette at `:root`. Owed: the owner's
+  dev server on `:3000` was down (connection refused) when T1 closed, so the HTTP pass over `/`,
+  `/catalogo`, `/autos/<slug>`, `/admin/login` and a 404 has not run. `pnpm lint` cannot run in this
+  checkout either — `eslint-plugin-react-hooks` is missing from `eslint-config-next` — which predates
+  this task.
+- **L6** (evidence, independent verifier) — The verifier rejected two assumptions from L4 and was
+  right on both. A root-level `loading.tsx` wraps _nested_ layouts but not the layout of its own
+  segment (this Next's `loading.md`), so while the fallback rendered, `(public)/layout.tsx` — the thing
+  that carries `data-surface="public"` — had not rendered yet and the skeleton painted with no palette.
+  And the 404 renders inside the root layout alone, so importing `public.css` gave it utilities but no
+  values: `bg-background`, `text-primary`, `text-muted-foreground` and `bg-primary` computed invalid and
+  the way-back button lost its fill. Fixed by moving the fallback to `src/app/(public)/loading.tsx`,
+  where the public layout is its parent, and by wrapping the 404's section in `data-surface="public"`.
+  `/admin/login` and the auth screens stop flashing a showroom skeleton, which was the wrong shape for
+  them anyway; the panel keeps `(panel)/loading.tsx`. Two guards came out of it: any root-segment screen
+  that paints with a token and does not declare the scope now fails `palette-source.test.ts`, and the
+  `--primary` declaration is read from the light block only, so the unused `.dark` palette can no longer
+  satisfy it.
+- **L7** (evidence, slice boundary) — T1 is one commit on `feat/landing-rebuild`, cut from `main` at
+  `ef64a89`: the palette split plus the verifier's fixes, in one reviewable unit so no bisect can land
+  on the half-fixed state. No T2 work is in it.

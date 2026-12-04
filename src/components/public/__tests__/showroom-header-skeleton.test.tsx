@@ -80,7 +80,7 @@ describe("the loading skeleton is the masthead's twin", () => {
   });
 
   it("is what `loading.tsx` renders where the header goes", () => {
-    const loading = code(path.join(APP, "loading.tsx"));
+    const loading = code(path.join(APP, "(public)", "loading.tsx"));
 
     expect(loading).toContain(
       'from "@/components/public/ShowroomHeaderSkeleton"',

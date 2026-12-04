@@ -12,7 +12,14 @@ import { SectionIntro } from "../ui/SectionIntro";
  * The rendering contract the markup alone cannot assert: no sideways scroll, a
  * reserved box for every photograph, and type that survives its container.
  */
-const PALETTE = path.resolve(__dirname, "..", "..", "..", "app", "globals.css");
+const PALETTE = path.resolve(
+  __dirname,
+  "..",
+  "..",
+  "..",
+  "styles",
+  "public.css",
+);
 
 function code(source: string): string {
   return source
