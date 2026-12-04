@@ -7,11 +7,6 @@ import { sitePath } from "@/site/paths";
 
 import { useSectionNavigation } from "./site-nav";
 
-/**
- * The mobile header actions. Both toggles share one `open` state, so two panels
- * can never stack and one Escape closes whichever is open.
- */
-
 type Panel = "search" | "menu";
 
 export function MobileHeaderActions({
@@ -62,10 +57,8 @@ export function MobileHeaderActions({
     setOpen((current) => (current === panel ? null : panel));
 
   const buttonClass = (active: boolean) =>
-    `flex size-10 shrink-0 cursor-pointer items-center justify-center border transition-[transform,background-color,border-color] duration-150 ease-out active:scale-95 motion-reduce:transition-none ${
-      active
-        ? "border-primary bg-accent text-foreground"
-        : "border-border text-foreground hover:bg-accent"
+    `border-ink text-ink flex size-10 shrink-0 cursor-pointer items-center justify-center border transition-colors duration-150 ease-out motion-reduce:transition-none ${
+      active ? "bg-ink text-paper" : "hover:bg-paper-2"
     }`;
 
   return (
@@ -126,7 +119,7 @@ export function MobileHeaderActions({
         <div
           ref={panelRef}
           id="mobile-panel"
-          className="border-border bg-background absolute top-full right-0 z-50 w-full max-w-[22rem] border-b border-l xl:hidden"
+          className="border-ink bg-paper absolute top-full right-0 z-50 w-full max-w-[22rem] border-b border-l"
         >
           {open === "search" ? (
             <div className="p-4">
@@ -146,12 +139,9 @@ export function MobileHeaderActions({
                     setOpen(null);
                     onNavigate(event, section.href.slice(1));
                   }}
-                  className="border-border text-muted-foreground hover:text-foreground flex items-center justify-between border-b py-3.5 font-mono text-[12px] tracking-[0.16em] uppercase transition-colors last:border-b-0"
+                  className="border-rule text-ink hover:bg-paper-2 font-body flex items-center justify-between border-b py-3.5 text-sm last:border-b-0"
                 >
                   {section.label}
-                  <span aria-hidden="true" className="text-primary">
-                    →
-                  </span>
                 </a>
               ))}
             </nav>
@@ -162,7 +152,6 @@ export function MobileHeaderActions({
   );
 }
 
-/** The form both headers use, so the behaviour cannot drift between them. */
 export function SearchForm({
   id,
   inputRef,
@@ -176,7 +165,7 @@ export function SearchForm({
     <form
       role="search"
       action={catalogHref}
-      className="border-border bg-card focus-within:border-primary flex w-full items-center overflow-hidden rounded-lg border transition-colors duration-150 ease-out"
+      className="border-ink bg-plate flex w-full items-center overflow-hidden rounded-none border transition-colors duration-150 ease-out motion-reduce:transition-none"
     >
       <label htmlFor={id} className="sr-only">
         Buscar en el catálogo
@@ -187,11 +176,11 @@ export function SearchForm({
         type="search"
         name="q"
         placeholder="Marca, modelo o versión"
-        className="text-foreground placeholder:text-muted-foreground h-[38px] w-full min-w-0 flex-1 border-0 bg-transparent px-3 font-sans text-sm focus:outline-none"
+        className="text-ink placeholder:text-stone font-body h-[38px] w-full min-w-0 flex-1 border-0 bg-transparent px-3 text-sm"
       />
       <button
         type="submit"
-        className="border-border bg-secondary text-foreground hover:text-primary h-[38px] shrink-0 cursor-pointer border-0 border-l px-3.5 font-mono text-[10px] tracking-[0.16em] uppercase transition-[color,background-color] duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none"
+        className="border-ink text-ink hover:bg-ink hover:text-paper active:bg-ink active:text-paper font-body h-[38px] shrink-0 cursor-pointer border-0 border-l px-3.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-55 motion-reduce:transition-none"
       >
         Buscar
       </button>

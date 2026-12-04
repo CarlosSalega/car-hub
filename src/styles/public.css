@@ -1,5 +1,9 @@
+/* Hallmark · shape: Feature Stack · genre: editorial · theme: Terrazzo (deal 1/3, seed used-car-dealership-argentina-real-057f·b0726825·2026-12-04·r0) · job: visit · draw: ea49dc · hero: Ledge · nav: slab · footer: letter close · imagery: none · signature: the wordmark set in Syne over a two-pixel ink rule · terrazzo: off-white · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V4 · weakest: S, the masthead carries no facts of its own so it lends the catalogue its voice and invents none */
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./tokens.css";
+@import "./base.css";
 
 @custom-variant dark (&:is(.dark *));
 

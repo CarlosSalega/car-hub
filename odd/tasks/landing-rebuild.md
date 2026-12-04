@@ -168,3 +168,45 @@ tracking-normal`, because `body` sits outside the scope.
 - **L7** (evidence, slice boundary) — T1 is one commit on `feat/landing-rebuild`, cut from `main` at
   `ef64a89`: the palette split plus the verifier's fixes, in one reviewable unit so no bisect can land
   on the half-fixed state. No T2 work is in it.
+- **L8** (decision, owner) — Design authority: **hallmark 2.0.0**, chosen by the owner after T1. Genre
+  `editorial`, silently mapped (a consumer page, not a tool). `theme.mjs deal` returned Terrazzo,
+  Hedgerow and Editorial, with `halftone` cleared because round three had already burned it; the pick is
+  **Terrazzo** — `light/geometric-sans/warm`, off-white paper, wide Syne heads over Onest, JetBrains Mono
+  for codes, rust as the one signal, hero posture Ledge, sample composition Sample Drawer. Deck:
+  `used-car-dealership-argentina-real-057f·b0726825·2026-12-04·r0`.
+  Reading of hallmark's own text, as the brief asked: it is for new pages and for `redesign <path>` only
+  when named, and this rebuild is counted as a new page.
+- **L9** (decision, owner) — The no-comments rule keeps binding everywhere except the Hallmark stamp:
+  `src/styles/public.css` may carry the Floor-required stamp and critique line as its first non-empty
+  lines, and nothing else in the repo may. Every `.ts`/`.tsx` stays comment-free.
+- **L10** (constraint) — The scaffold's tokens and base stay scoped to `[data-surface="public"]`, the way
+  L3 left the palette. Hallmark's Floor allows a declared theme block in place of `:root`, and this is
+  that block; a `:root` palette would reintroduce the collision L3 removed.
+- **L11** (evidence, T2) — The header is built in Terrazzo: tokens and base scaffolded by hallmark into
+  `src/styles/tokens.css` and `src/styles/base.css`, scoped to `[data-surface="public"]` per L10, with the
+  stamp and critique as the first two lines of `public.css` per L9. The masthead keeps the old geometry
+  (wordmark row, then the nav row) so `ShowroomHeaderSkeleton` stays its honest twin: the `Site`'s own
+  wordmark or name, a two-pixel ink rule, the three destinations that exist, and a search that submits
+  `q` to `/catalogo`, which is what the catalogue already reads.
+- **L12** (evidence, independent verifier, two rounds) — The first round blocked the commit on two real
+  defects and one dead rule. The scaffold's image-slot rule (`[data-surface="public"] [data-slot]`) was
+  unlayered and painted a wash over _every_ `data-slot` in the project — `Container`, `Button`, `Card`,
+  `Input`, `Skeleton` — so the masthead interiors, the catalogue's filter buttons and the loading bars
+  would have lost their colours on all three surfaces; it is now gated to `[data-slot]:has(> img)`.
+  Seven scale keys (`--text-xs/lg/xl/2xl/3xl`, `--ease-out`, `--ease-in-out`) were emitted at `:root` by
+  `@theme static` while `globals.css` emits its own values for the same names, which is the load-order
+  collision L3 and L10 exist to prevent; they now live in the scoped block and are reached by cascade.
+  `html { scroll-padding-top: var(--space-3xl) }` read a variable that only exists inside the scope, so
+  it did nothing and is gone. `src/styles/__tests__/surface-scope.test.ts` now pins all three, 24 tests,
+  each proved by reverting the fix and watching it fail; the guard also had a vacuous `:root` regex that
+  Tailwind's `:root, :host` slipped past, found and fixed in the same round.
+- **L14** (evidence, slice boundary) — T2 is one commit on `feat/landing-rebuild`: the two scaffolded
+  stylesheets, the masthead and its skeleton twin, the shared search form, the layout's fonts and the
+  guard, so the slice can be read and reverted as a unit. No part of T3 is in it. Slice boundaries are
+  named, never hashed: an amend rewrites the sha and a stale hash in this document has already misled one
+  verifier.
+- **L13** (open, unchanged) — Still owed: the `--render` tier of sloplint and the HTTP pass, both blocked
+  on the owner's dev server, and the 48 FAIL / 9 REFLEX that sloplint reports on the pre-existing palette
+  block in `public.css`. Those findings are literal `oklch()` values that `palette-source.test.ts` and L3
+  require, so they are a design decision about the old block, not T2 debt.
+- **L15** (evidence, T2) — The rendered page found what no test could: the hero's primary action computed dark ink over its own navy fill, so "Ver los autos" was an empty-looking block. The cause was `src/styles/base.css:29`, `[data-surface="public"] a { color: inherit }`, **unlayered**, and an unlayered rule beats everything in `@layer utilities` — `.text-primary-foreground` was in the served CSS and lost. Third instance of the same class after the `[data-slot]` wash: the scaffold's element defaults fighting Tailwind. Every element default that sets colour, background, border or a text metric now lives in `@layer base`, where a utility wins by design; the surface's own paint stays unlayered as the owner of background and ink, with T1's wrapper classes left as a progressive fallback. Measured at 1280x800 before and after: CTA `color` `lab(7.78 1.59 -14.29)` → `lab(100 0 0)`, fill, header paper, 2px ink rule and `scrollWidth == innerWidth` unchanged. The guard now fails on any unlayered rule in `base.css` that paints, and pins one owner for the surface paint.

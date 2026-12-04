@@ -52,7 +52,7 @@ const STRUCTURE: Array<[string, string[]]> = [
   ["search block", ["min-w-0 sm:w-full sm:max-w-[20rem]", "h-[38px]"]],
   [
     "nav row",
-    ["border-border mt-3 border-t", "-ml-2 flex flex-wrap gap-x-4 sm:gap-x-6"],
+    ["border-rule mt-3 border-t", "-ml-2 flex flex-wrap gap-x-4 sm:gap-x-6"],
   ],
 ];
 
