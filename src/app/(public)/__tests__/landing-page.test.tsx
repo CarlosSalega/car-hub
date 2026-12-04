@@ -1199,9 +1199,14 @@ describe("the reviews section", () => {
       expect(announced[0].getAttribute("aria-label")).toBe(
         `${rating} de 5 estrellas`,
       );
+
+      const stars = announced[0].querySelectorAll("svg");
+      expect(stars).toHaveLength(5);
       expect(
-        announced[0].querySelector('[aria-hidden="true"]')?.textContent,
-      ).toBe(`${"★".repeat(rating)}${"☆".repeat(5 - rating)}`);
+        [...stars].filter(
+          (star) => star.getAttribute("fill") === "currentColor",
+        ),
+      ).toHaveLength(rating);
     }
 
     expect(within(section).getAllByLabelText(/de 5 estrellas/)).toHaveLength(
