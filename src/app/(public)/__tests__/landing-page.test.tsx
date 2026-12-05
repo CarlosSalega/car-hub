@@ -563,7 +563,7 @@ describe("the trade-in", () => {
     return screen.getByRole("region", { name: "Tu usado como parte de pago" });
   }
 
-  it("lists every available unit with its price and no balance yet", async () => {
+  it("lists every available unit and tags its price up front", async () => {
     render(await SiteHomePage());
 
     const trade = tradeSection();
@@ -573,7 +573,14 @@ describe("the trade-in", () => {
 
     expect(select.options.length).toBe(6);
     expect(select.options[0].text).toContain("Volkswagen Taos 2025");
-    expect(select.options[0].text).toContain(formatPrice(39500000, "ARS"));
+    expect(select.options[0].text).toContain(
+      formatPrice(39500000, "ARS").replace(/\u00a0/g, " "),
+    );
+
+    const tag = trade.querySelector(".sr-balance") as HTMLElement;
+
+    expect(normalized(tag)).toContain("$ 39.500.000");
+    expect(normalized(tag)).toContain("precio final");
     expect(within(trade).queryByText(/Te quedan|Cubrís/)).toBeNull();
     expect(
       within(trade)
@@ -606,7 +613,7 @@ describe("the trade-in", () => {
     expect(normalized(trade)).toContain("Cubrís el precio final");
   });
 
-  it("stays silent without a number", async () => {
+  it("falls back to the price tag without a number", async () => {
     const user = userEvent.setup();
     render(await SiteHomePage());
 
@@ -615,6 +622,7 @@ describe("the trade-in", () => {
 
     await user.type(input, "no es un número");
     expect(within(trade).queryByText(/Te quedan|Cubrís/)).toBeNull();
+    expect(normalized(trade)).toContain("precio final");
   });
 
   function normalized(section: HTMLElement): string {

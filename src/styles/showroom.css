@@ -520,7 +520,41 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--sr-gap);
-  max-width: 880px;
+}
+
+.sr-trade__unit {
+  display: grid;
+  align-content: start;
+  gap: 24px;
+}
+
+.sr-trade__calc .sr-field select {
+  min-height: 60px;
+  font-size: 1.125rem;
+}
+
+.sr-trade__calc .sr-field input {
+  min-height: 64px;
+  font-size: 1.25rem;
+}
+
+.sr-trade__price {
+  margin: 0;
+}
+
+.sr-trade__figure {
+  display: block;
+  font-size: clamp(1.5rem, 1.2rem + 1.6vw, 2.25rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+.sr-trade__caption {
+  display: block;
+  margin-top: 4px;
+  color: var(--sr-muted);
+  font-size: 0.875rem;
 }
 
 .sr-field {
@@ -590,7 +624,7 @@
 .sr-radio__hint {
   display: block;
   color: var(--sr-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .sr-check {
@@ -605,29 +639,28 @@
 .sr-error {
   margin: 0;
   color: var(--sr-error);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.4;
 }
 
 .sr-balance {
   grid-column: 1 / -1;
-  max-width: 520px;
   margin: 8px 0 0;
-  padding: 14px 18px;
+  padding: 24px 28px;
   background: var(--sr-paper);
 }
 
 .sr-balance__figure {
   display: block;
-  font-size: var(--sr-step-lead);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
+  font-size: clamp(2.5rem, 1.8rem + 3vw, 4rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1;
 }
 
 .sr-balance__meta {
   display: block;
-  margin-top: 2px;
+  margin-top: 8px;
   color: var(--sr-muted);
   font-size: 0.875rem;
 }
@@ -921,7 +954,7 @@
 .sr-reviews__lead {
   grid-column: 7 / 13;
   grid-row: 1;
-  margin-top: 120px;
+  margin-top: 80px;
 }
 
 .sr-quote {
@@ -940,8 +973,8 @@
 
 .sr-reviews__item blockquote p {
   max-width: 40ch;
-  font-size: var(--sr-step-body);
-  line-height: 1.55;
+  font-size: 1.125rem;
+  line-height: 1.6;
 }
 
 .sr-quote figcaption {
@@ -969,7 +1002,7 @@
 
 .sr-reviews__item {
   grid-column: 2 / 9;
-  margin-top: 72px;
+  margin-top: 48px;
 }
 
 .sr-reviews__item--offset {
@@ -1122,7 +1155,7 @@
 
 .sr-visit__note {
   color: var(--sr-ink);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .sr-visit__placeholder button {

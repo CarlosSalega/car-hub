@@ -28,6 +28,10 @@ function parseTrade(raw: string): number | null {
   return Number.isSafeInteger(value) ? value : null;
 }
 
+function spaceless(value: string): string {
+  return value.replace(/ /g, " ");
+}
+
 export function TradeCalculator({ units, consultHref }: TradeCalculatorProps) {
   const [slug, setSlug] = useState(units[0]?.slug ?? "");
   const [trade, setTrade] = useState("");
@@ -37,21 +41,31 @@ export function TradeCalculator({ units, consultHref }: TradeCalculatorProps) {
 
   return (
     <div className="sr-trade__calc">
-      <div className="sr-field">
-        <label htmlFor="trade-unit">La unidad que te interesa</label>
-        <select
-          id="trade-unit"
-          name="unit"
-          value={slug}
-          onChange={(event) => setSlug(event.target.value)}
-        >
-          {units.map((candidate) => (
-            <option key={candidate.slug} value={candidate.slug}>
-              {candidate.title} ·{" "}
-              {formatPrice(candidate.price, candidate.currency)}
-            </option>
-          ))}
-        </select>
+      <div className="sr-trade__unit">
+        <div className="sr-field">
+          <label htmlFor="trade-unit">La unidad que te interesa</label>
+          <select
+            id="trade-unit"
+            name="unit"
+            value={slug}
+            onChange={(event) => setSlug(event.target.value)}
+          >
+            {units.map((candidate) => (
+              <option key={candidate.slug} value={candidate.slug}>
+                {candidate.title} ·{" "}
+                {spaceless(formatPrice(candidate.price, candidate.currency))}
+              </option>
+            ))}
+          </select>
+        </div>
+        {unit ? (
+          <p className="sr-trade__price">
+            <span className="sr-trade__figure">
+              {spaceless(formatPrice(unit.price, unit.currency))}
+            </span>
+            <span className="sr-trade__caption">precio final</span>
+          </p>
+        ) : null}
       </div>
       <div className="sr-field">
         <label htmlFor="trade-value">Cuánto vale tu usado</label>
@@ -65,17 +79,19 @@ export function TradeCalculator({ units, consultHref }: TradeCalculatorProps) {
           onChange={(event) => setTrade(event.target.value)}
         />
       </div>
-      {balance !== null && unit ? (
+      {unit ? (
         <p className="sr-balance" aria-live="polite">
           <span className="sr-balance__figure">
-            {balance > 0
-              ? `Te quedan ${formatPrice(balance, unit.currency)}`
-              : "Cubrís el precio final"}
+            {balance === null
+              ? spaceless(formatPrice(unit.price, unit.currency))
+              : balance > 0
+                ? `Te quedan ${spaceless(formatPrice(balance, unit.currency))}`
+                : "Cubrís el precio final"}
           </span>
           <span className="sr-balance__meta">
-            {balance > 0
-              ? `por financiar · ${unit.title}`
-              : `${unit.title} · ${formatPrice(unit.price, unit.currency)}`}
+            {balance === null || balance <= 0
+              ? `precio final · ${unit.title}`
+              : `por financiar · ${unit.title}`}
           </span>
         </p>
       ) : null}
