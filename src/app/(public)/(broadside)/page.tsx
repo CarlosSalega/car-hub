@@ -2,16 +2,54 @@ import type { Metadata } from "next";
 
 import { BroadsideHeader } from "@/components/broadside/BroadsideHeader";
 import { BroadsideSearch } from "@/components/broadside/BroadsideSearch";
+import { PriceList, type PriceRow } from "@/components/broadside/PriceList";
 import { ProofBand } from "@/components/broadside/ProofBand";
+import { TradeBlock, type TradeUnit } from "@/components/broadside/TradeBlock";
+import { FALLBACK_IMAGE, fuelLabels } from "@/lib/constants/constants";
+import { resolveImageUrl } from "@/lib/images/resolve-image-url";
 import { getStockBrands } from "@/lib/queries/brands";
-import { getPublicCarsCount } from "@/lib/queries/cars";
+import { getPublicCarsCount, getPublicLatestCars } from "@/lib/queries/cars";
 import { getPublishedReviewSummary } from "@/lib/queries/reviews";
 import { CURATED_REVIEWS, visibleReviewSummary } from "@/lib/reviews/curated";
 import { withReviewStructuredData } from "@/lib/reviews";
 import { getSiteDefinition } from "@/lib/site/current";
+import { safeJsonParse } from "@/lib/utils";
 import { buildPageMetadata } from "@/site/contract";
 import { sitePath } from "@/site/paths";
 import { whatsappHref } from "@/site/whatsapp";
+
+const LIST_COUNT = 8;
+type LatestCar = Awaited<ReturnType<typeof getPublicLatestCars>>[number];
+function firstImageKey(images: unknown): string | null {
+  const list = Array.isArray(images)
+    ? images
+    : safeJsonParse<string[]>((images as string | null) ?? "", []);
+  return (list[0] as string | undefined) ?? null;
+}
+function toPriceRow(car: LatestCar): PriceRow {
+  const key = firstImageKey(car.images);
+  return {
+    id: car.id,
+    slug: car.slug,
+    title: car.title,
+    version: car.version ?? "",
+    year: car.year,
+    kilometers: car.kilometers,
+    fuel: fuelLabels[car.fuelType] ?? car.fuelType,
+    price: car.price,
+    currency: car.currency,
+    image: key ? resolveImageUrl(key, "card") : FALLBACK_IMAGE,
+  };
+}
+function toTradeUnit(car: LatestCar): TradeUnit {
+  return {
+    slug: car.slug,
+    title: car.title,
+    year: car.year,
+    price: car.price,
+    currency: car.currency,
+  };
+}
 
 export const revalidate = 300;
 
@@ -49,15 +87,24 @@ function dealerJsonLd(
 }
 
 export default async function BroadsideHomePage() {
-  const [site, totalCars, brands, reviewSummary] = await Promise.all([
-    getSiteDefinition(),
-    getPublicCarsCount({}),
-    getStockBrands(),
-    getPublishedReviewSummary(),
-  ]);
+  const [site, totalCars, zeroKmCars, latestCars, brands, reviewSummary] =
+    await Promise.all([
+      getSiteDefinition(),
+      getPublicCarsCount({}),
+      getPublicCarsCount({ maxKm: 0 }),
+      getPublicLatestCars(LIST_COUNT),
+      getStockBrands(),
+      getPublishedReviewSummary(),
+    ]);
   const summary = visibleReviewSummary(reviewSummary);
   const quotes = CURATED_REVIEWS.slice(0, 4);
-  const sellHref = whatsappHref(
+  const available = (latestCars as LatestCar[]).filter(
+    (car) => car.status === "AVAILABLE",
+  );
+  const rows = available.map(toPriceRow);
+  const units = available.map(toTradeUnit);
+  const sellHref = "#permuta";
+  const tradeWhatsapp = whatsappHref(
     site.whatsapp.digits,
     "Quiero vender mi auto. ¿Coordinamos una tasación?",
   );
@@ -112,6 +159,29 @@ export default async function BroadsideHomePage() {
           count={summary.count}
           quotes={quotes}
         />
+        <section aria-labelledby="lista-title" className="bs-list">
+          <div className="bs-container">
+            <h2 id="lista-title">El aviso de precios</h2>
+            <PriceList
+              rows={rows}
+              totalCars={totalCars}
+              zeroKmCars={zeroKmCars}
+            />
+          </div>
+        </section>
+        <section
+          id="permuta"
+          aria-labelledby="permuta-title"
+          className="bs-trade"
+        >
+          <div className="bs-container">
+            <h2 id="permuta-title">Tu usado vale</h2>
+            <p className="bs-lead">
+              Elegí la unidad, escribí cuánto vale el tuyo y leé lo que queda.
+            </p>
+            <TradeBlock units={units} whatsappHref={tradeWhatsapp} />
+          </div>
+        </section>
       </main>
       <footer className="bs-colophon">
         <div className="bs-container bs-colophon-row">
