@@ -21,7 +21,11 @@ export function HowWeWork({
   papers,
 }: HowWeWorkProps) {
   return (
-    <section aria-labelledby="trabajo-title" className="sr-how">
+    <section
+      id="como-trabajamos"
+      aria-labelledby="trabajo-title"
+      className="sr-how"
+    >
       <div className="sr-how__grid">
         <h2 id="trabajo-title" className="sr-how__heading" data-reveal>
           Cómo trabajamos

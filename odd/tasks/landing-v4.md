@@ -41,7 +41,7 @@ ahí vive el rediseño Terrazzo de las trece slices, con su documento y su histo
 | --- | --------------------------------------------------------------------------------------------------------------- | ------ |
 | V1  | Superficie nueva (`showroom`): hoja, tokens, tipo, layout, cabecera, hero y la pared de stock con sus etiquetas | hecho  |
 | V2  | La cosa viva: tu usado como parte de pago, y cómo trabajamos                                                    | hecho  |
-| V3  | Reseñas, prueba, ubicación, FAQs y cierre                                                                       |        |
+| V3  | Reseñas, prueba, ubicación, FAQs y cierre                                                                       | hecho  |
 | V4  | Barrido final: el inspector de tasteskill, medidas en los tres anchos, y el informe                             |        |
 
 ## Log
@@ -74,3 +74,4 @@ ahí vive el rediseño Terrazzo de las trece slices, con su documento y su histo
 - **L10** (V2) — Correcciones L7 y L8 más las secciones vivas: wordmark a texto (Archivo 600), print vertical capado a 52svh y rail reordenado (sub en fila 1); `TradeSection` (aritmética sobre precio real, sin tasa/cuota, resultado como etiqueta, fallback sin balance), `HowWeWork` (diagonal de fotos, claims Tasamos/BNA/prendario/papeles, `<ol>` con run-ins, links a `#consulta`), `ConsultSection` + `ConsultForm` (`useLeadSubmission`, mismos tres intents y cuerpos que `LeadRequestForm`, markup propio en tokens showroom, sin tocar validación del servidor). Header y hero apuntan a `#consulta`; WhatsApp queda secundario. Inspector: 0 FAIL.
 - **L11** (evidence, V2) — La consulta archiva de verdad: `POST /api/leads` con el cuerpo de la sección devuelve `201` y un id, y el mismo endpoint rechaza con `400` y el error de campo cuando falta el consentimiento. Esa segunda respuesta es la prueba de que la validación del servidor sigue siendo la que decide, no el cliente. La fila de prueba se borró después.
 - **L12** (evidence, slice boundary) — V2 es un commit: el wordmark en texto (L7), el hero recompuesto (L8), la cosa viva, cómo trabajamos y la sección de consulta con su hook compartido, más el test de landing y este log.
+- **L13** (V3) — La página completa en el orden que el argumento pide (consulta al final): reseñas con las seis curadas y el agregado de `visibleReviewSummary` (+ `withReviewStructuredData` igual a lo visible), fila de las 8 marcas en tipo, ubicación con mapa a pedido y fallback a dirección, FAQs nativas con `FAQPage` igual al DOM, y cierre con datos de la fila `Site` y solo rutas que existen. Inspector: 0 FAIL.

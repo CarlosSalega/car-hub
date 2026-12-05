@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 
 import { ConsultSection } from "@/components/showroom/ConsultSection";
 import type { ConsultUnit } from "@/components/showroom/ConsultForm";
+import { Faqs } from "@/components/showroom/Faqs";
 import { HowWeWork, type WorkPhoto } from "@/components/showroom/HowWeWork";
+import { Proof } from "@/components/showroom/Proof";
+import { Reviews } from "@/components/showroom/Reviews";
+import { SiteFooter } from "@/components/showroom/SiteFooter";
+import { VisitSection } from "@/components/showroom/VisitSection";
 import { SiteHeader } from "@/components/showroom/SiteHeader";
 import { SiteHero, type HeroPrint } from "@/components/showroom/SiteHero";
 import { StockWall, type WallCar } from "@/components/showroom/StockWall";
@@ -12,8 +17,16 @@ import {
 } from "@/components/showroom/TradeSection";
 import { FALLBACK_IMAGE } from "@/lib/constants/constants";
 import { resolveImageUrl } from "@/lib/images/resolve-image-url";
+import { getStockBrands } from "@/lib/queries/brands";
 import { getPublicCarsCount, getPublicLatestCars } from "@/lib/queries/cars";
+import {
+  getPublishedReviews,
+  getPublishedReviewSummary,
+} from "@/lib/queries/reviews";
 import { getSiteDefinition } from "@/lib/site/current";
+import { faqPageJsonLd } from "@/lib/faqs/structured-data";
+import { CURATED_REVIEWS, visibleReviewSummary } from "@/lib/reviews/curated";
+import { withReviewStructuredData } from "@/lib/reviews";
 import { safeJsonParse } from "@/lib/utils";
 import type { SiteDefinition } from "@/site/contract";
 import { buildPageMetadata } from "@/site/contract";
@@ -113,11 +126,15 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SiteHomePage() {
   const site = await getSiteDefinition();
 
-  const [latestCars, totalCars, zeroKmCars] = await Promise.all([
-    getPublicLatestCars(LATEST_WINDOW),
-    getPublicCarsCount({}),
-    getPublicCarsCount({ maxKm: 0 }),
-  ]);
+  const [latestCars, totalCars, zeroKmCars, reviews, reviewSummary, brands] =
+    await Promise.all([
+      getPublicLatestCars(LATEST_WINDOW),
+      getPublicCarsCount({}),
+      getPublicCarsCount({ maxKm: 0 }),
+      getPublishedReviews(),
+      getPublishedReviewSummary(),
+      getStockBrands(),
+    ]);
 
   const available = (latestCars as PublicCar[]).filter(
     (car) => car.status === "AVAILABLE",
@@ -168,17 +185,28 @@ export default async function SiteHomePage() {
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(dealerJsonLd(site)),
-        }}
-      />
       <SiteHeader
         site={site}
         totalCars={totalCars}
         actionHref={CONSULT_HREF}
         actionLabel="Consultar"
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            withReviewStructuredData(dealerJsonLd(site), {
+              summary: visibleReviewSummary(reviewSummary),
+              reviews: CURATED_REVIEWS,
+            }),
+          ),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(faqPageJsonLd()),
+        }}
       />
       <main id="main-content">
         <SiteHero
@@ -205,12 +233,21 @@ export default async function SiteHomePage() {
           salon={{ ...wide, alt: "El salón por dentro" }}
           papers={photoFor(available[5], wide)}
         />
+        <Reviews
+          summary={reviewSummary}
+          reviewUrl={site.identity.reviewUrl}
+          salonSrc="/hero.jpg"
+        />
+        <Proof brands={brands} />
+        <VisitSection site={site} />
+        <Faqs />
         <ConsultSection
           units={consultUnits}
           dealerName={site.identity.name}
           whatsappHref={site.whatsapp.href}
           visitLine={`${site.identity.address.display} · ${site.identity.contact.phoneDisplay}`}
         />
+        <SiteFooter site={site} />
       </main>
     </>
   );
