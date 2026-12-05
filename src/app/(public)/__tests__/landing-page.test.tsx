@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
@@ -7,6 +8,8 @@ const state = vi.hoisted(() => ({
   getPublicCarsCount: vi.fn(async (_filters: unknown): Promise<number> => 0),
   getSiteDefinition: vi.fn(),
 }));
+
+const fetchMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/queries/cars", () => ({
   getPublicLatestCars: state.getPublicLatestCars,
@@ -121,6 +124,15 @@ const STOCK_POOL = [
     images: ["ford_focus_1"],
   }),
   car({
+    id: "car-vento",
+    slug: "volkswagen-vento-2019",
+    title: "Volkswagen Vento 2019",
+    price: 27500000,
+    year: 2019,
+    kilometers: 84000,
+    images: ["volkswagen_vento_1"],
+  }),
+  car({
     id: "car-ranger",
     slug: "ford-ranger-2021",
     title: "Ford Ranger 2021",
@@ -151,7 +163,7 @@ const STOCK_POOL = [
   }),
 ];
 
-const TOTAL_CARS = 6;
+const TOTAL_CARS = 7;
 const ZERO_KM_CARS = 2;
 
 function mockStock() {
@@ -193,15 +205,14 @@ describe("the showroom header", () => {
     expect(wordmark.textContent).toBe("Autos del Sur");
   });
 
-  it("draws the logo the site uploaded instead of the text wordmark", async () => {
+  it("prints the name in text even when the site uploaded a bitmap logo", async () => {
     state.getSiteDefinition.mockResolvedValue(siteWithLogo);
     render(await SiteHomePage());
 
     const wordmark = screen.getByRole("link", { name: "Autos del Sur" });
-    const logo = wordmark.querySelector("img");
 
-    expect(logo?.getAttribute("src") ?? "").toContain("autos-del-sur.svg");
-    expect(wordmark.textContent).toBe("");
+    expect(wordmark.textContent).toBe("Autos del Sur");
+    expect(wordmark.querySelector("img")).toBeNull();
   });
 
   it("counts the published stock in three words, next to the one action", async () => {
@@ -209,11 +220,11 @@ describe("the showroom header", () => {
 
     const header = screen.getByRole("banner");
 
-    expect(within(header).getByText("6 unidades publicadas")).not.toBeNull();
+    expect(within(header).getByText("7 unidades publicadas")).not.toBeNull();
 
     const action = within(header).getByRole("link", { name: "Consultar" });
 
-    expect(action.getAttribute("href")).toBe(site.whatsapp.href);
+    expect(action.getAttribute("href")).toBe("#consulta");
   });
 
   it("carries no search and no second navigation", async () => {
@@ -237,7 +248,7 @@ describe("the hero", () => {
     expect(headings[0].textContent).toBe("Usados y 0 km");
   });
 
-  it("says concesionaria, counts the stock and offers the catalogue", async () => {
+  it("says concesionaria, counts the stock and sends to the consultation", async () => {
     render(await SiteHomePage());
 
     const hero = screen
@@ -245,11 +256,13 @@ describe("the hero", () => {
       .closest("section") as HTMLElement;
 
     expect(within(hero).getByText(/Somos una concesionaria/)).not.toBeNull();
-    expect(within(hero).getByText(/6 unidades publicadas/)).not.toBeNull();
+    expect(within(hero).getByText(/7 unidades publicadas/)).not.toBeNull();
 
-    const action = within(hero).getByRole("link", { name: "Ver los autos" });
+    const action = within(hero).getByRole("link", {
+      name: "Consultar por un auto",
+    });
 
-    expect(action.getAttribute("href")).toBe("/catalogo");
+    expect(action.getAttribute("href")).toBe("#consulta");
     expect(within(hero).getAllByRole("link")).toHaveLength(1);
   });
 
@@ -275,9 +288,9 @@ describe("the hero", () => {
     expect(within(hero).getByText(/Estamos cargando el stock/)).not.toBeNull();
     expect(
       within(hero)
-        .getByRole("link", { name: "Ver los autos" })
+        .getByRole("link", { name: "Consultar por un auto" })
         .getAttribute("href"),
-    ).toBe("/catalogo");
+    ).toBe("#consulta");
   });
 });
 
@@ -365,7 +378,7 @@ describe("the stock wall", () => {
     const wall = wallSection();
     const zeroKm = within(wall).getByRole("link", { name: /0 km \(2\)/ });
     const all = within(wall).getByRole("link", {
-      name: /Todos \(6\) · Usados \(4\)/,
+      name: /Todos \(7\) · Usados \(5\)/,
     });
 
     expect(zeroKm.getAttribute("href")).toBe("/catalogo?maxKm=0");
@@ -451,5 +464,280 @@ describe("the page around the wall", () => {
     for (const unit of units) {
       expect(unit.getAttribute("href")).toMatch(/^\/autos\/[a-z0-9-]+$/);
     }
+  });
+});
+
+describe("the trade-in", () => {
+  function tradeSection(): HTMLElement {
+    return screen.getByRole("region", { name: "Tu usado como parte de pago" });
+  }
+
+  it("lists every available unit with its price and no balance yet", async () => {
+    render(await SiteHomePage());
+
+    const trade = tradeSection();
+    const select = within(trade).getByLabelText(
+      "La unidad que te interesa",
+    ) as HTMLSelectElement;
+
+    expect(select.options.length).toBe(6);
+    expect(select.options[0].text).toContain("Volkswagen Taos 2025");
+    expect(select.options[0].text).toContain(formatPrice(39500000, "ARS"));
+    expect(within(trade).queryByText(/Te quedan|Cubrís/)).toBeNull();
+    expect(
+      within(trade)
+        .getByRole("link", { name: "Consultar por esta unidad" })
+        .getAttribute("href"),
+    ).toBe("#consulta");
+  });
+
+  it("reads the balance off the real price, three ways", async () => {
+    const user = userEvent.setup();
+    render(await SiteHomePage());
+
+    const trade = tradeSection();
+    await user.selectOptions(
+      within(trade).getByLabelText("La unidad que te interesa"),
+      "toyota-hilux-2022",
+    );
+    const input = within(trade).getByLabelText("Cuánto vale tu usado");
+
+    await user.type(input, "30000000");
+    expect(normalized(trade)).toContain("Te quedan $ 15.000.000");
+    expect(normalized(trade)).toContain("por financiar · Toyota Hilux 2022");
+
+    await user.clear(input);
+    await user.type(input, "45000000");
+    expect(normalized(trade)).toContain("Cubrís el precio final");
+
+    await user.clear(input);
+    await user.type(input, "100000000");
+    expect(normalized(trade)).toContain("Cubrís el precio final");
+  });
+
+  it("stays silent without a number", async () => {
+    const user = userEvent.setup();
+    render(await SiteHomePage());
+
+    const trade = tradeSection();
+    const input = within(trade).getByLabelText("Cuánto vale tu usado");
+
+    await user.type(input, "no es un número");
+    expect(within(trade).queryByText(/Te quedan|Cubrís/)).toBeNull();
+  });
+
+  function normalized(section: HTMLElement): string {
+    return (section.textContent ?? "").replace(/\s/g, " ");
+  }
+});
+
+describe("how we work", () => {
+  function howSection(): HTMLElement {
+    return screen.getByRole("region", { name: "Cómo trabajamos" });
+  }
+
+  it("names the three steps the repo stands behind", async () => {
+    render(await SiteHomePage());
+
+    const how = howSection();
+    const steps = within(how).getAllByRole("listitem");
+
+    expect(steps).toHaveLength(3);
+
+    const text = how.textContent ?? "";
+
+    for (const claim of [
+      "tasamos tu usado",
+      "+Autos",
+      "BNA",
+      "prendario",
+      "evaluación crediticia",
+      "Verificación del automotor",
+      "informe de dominio",
+      "transferencia",
+    ]) {
+      expect(text).toContain(claim);
+    }
+
+    for (const step of steps) {
+      expect(step.querySelector("a")?.getAttribute("href")).toBe("#consulta");
+    }
+  });
+
+  it("walks three real photos down with their own boxes", async () => {
+    render(await SiteHomePage());
+
+    const photos = within(howSection()).getAllByRole("img");
+
+    expect(photos).toHaveLength(3);
+
+    for (const photo of photos) {
+      expect(photo.getAttribute("width")).toMatch(/^[1-9]\d*$/);
+      expect(photo.getAttribute("height")).toMatch(/^[1-9]\d*$/);
+      expect(photo.getAttribute("alt")).not.toBe("");
+    }
+  });
+});
+
+describe("the consultation", () => {
+  function consultSection(): HTMLElement {
+    return screen.getByRole("region", {
+      name: "Consultá por tu auto",
+    });
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockReset();
+  });
+
+  it("offers the three intents with the unit select first", async () => {
+    render(await SiteHomePage());
+
+    const consult = consultSection();
+    const intents = within(consult).getAllByRole("radio");
+
+    expect(intents).toHaveLength(3);
+    expect(consult.textContent).toContain("Quiero reservar un auto");
+    expect(consult.textContent).toContain("Busco un auto que no veo");
+    expect(consult.textContent).toContain("Quiero consultar financiación");
+
+    const select = within(consult).getByLabelText(
+      "¿Qué unidad te interesa?",
+    ) as HTMLSelectElement;
+
+    expect(select.options.length).toBe(8);
+    expect(
+      within(consult).getByRole("button", { name: "Pedir reserva" }),
+    ).not.toBeNull();
+  });
+
+  it("keeps WhatsApp as the secondary route", async () => {
+    render(await SiteHomePage());
+
+    const consult = consultSection();
+    const whatsapp = within(consult).getByRole("link", {
+      name: "escribinos por WhatsApp",
+    });
+
+    expect(whatsapp.getAttribute("href")).toBe(site.whatsapp.href);
+  });
+
+  it("complains about every empty field and keeps what was typed", async () => {
+    const user = userEvent.setup();
+    render(await SiteHomePage());
+
+    const consult = consultSection();
+    await user.type(within(consult).getByLabelText("Tu nombre"), "Juan");
+    await user.type(within(consult).getByLabelText("Tu teléfono"), "12ab34");
+    await user.click(
+      within(consult).getByRole("button", { name: "Pedir reserva" }),
+    );
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(consult.textContent).toContain("Elegí una unidad");
+    expect(consult.textContent).toContain("al menos 6 dígitos");
+    expect(consult.textContent).toContain("permiso para contactarte");
+    expect(
+      (within(consult).getByLabelText("Tu nombre") as HTMLInputElement).value,
+    ).toBe("Juan");
+  });
+
+  it("files a real lead through the one endpoint", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ ok: true }),
+    });
+    render(await SiteHomePage());
+
+    const consult = consultSection();
+    await user.selectOptions(
+      within(consult).getByLabelText("¿Qué unidad te interesa?"),
+      "volkswagen-taos-2025",
+    );
+    await user.type(within(consult).getByLabelText("Tu nombre"), "Juan Pérez");
+    await user.type(
+      within(consult).getByLabelText("Tu teléfono"),
+      "3425551234",
+    );
+    await user.click(within(consult).getByLabelText(/Acepto que me contacten/));
+    await user.click(
+      within(consult).getByRole("button", { name: "Pedir reserva" }),
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(init.body as string);
+
+    expect(url).toBe("/api/leads");
+    expect(init.method).toBe("POST");
+    expect(body.carSlug).toBe("volkswagen-taos-2025");
+    expect(body.name).toBe("Juan Pérez");
+    expect(body.consent).toBe(true);
+    expect(body).toHaveProperty("attribution");
+
+    const confirmation = await within(consult).findByRole("status");
+
+    expect(confirmation.textContent).toContain("Recibimos tu pedido.");
+    expect(document.activeElement).toBe(confirmation);
+  });
+
+  it("leaves what was typed when the server rejects the send", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockResolvedValue({
+      ok: false,
+      json: async () => ({
+        error: { fieldErrors: { phone: ["El teléfono no es válido"] } },
+      }),
+    });
+    render(await SiteHomePage());
+
+    const consult = consultSection();
+    await user.selectOptions(
+      within(consult).getByLabelText("¿Qué unidad te interesa?"),
+      "volkswagen-taos-2025",
+    );
+    await user.type(within(consult).getByLabelText("Tu nombre"), "Juan Pérez");
+    await user.type(within(consult).getByLabelText("Tu teléfono"), "123456");
+    await user.click(within(consult).getByLabelText(/Acepto que me contacten/));
+    await user.click(
+      within(consult).getByRole("button", { name: "Pedir reserva" }),
+    );
+
+    expect(
+      within(consult).getByText("El teléfono no es válido"),
+    ).not.toBeNull();
+    expect(
+      (within(consult).getByLabelText("Tu nombre") as HTMLInputElement).value,
+    ).toBe("Juan Pérez");
+    expect(within(consult).queryByRole("status")).toBeNull();
+  });
+
+  it("reaches every control and the submit by keyboard alone", async () => {
+    const user = userEvent.setup();
+    render(await SiteHomePage());
+
+    const consult = consultSection();
+    const stops: string[] = [];
+
+    (
+      within(consult).getByLabelText("¿Qué unidad te interesa?") as HTMLElement
+    ).focus();
+
+    for (let step = 0; step < 4; step++) {
+      await user.tab();
+      const active = document.activeElement as HTMLElement | null;
+      stops.push(active?.id ?? active?.textContent?.slice(0, 24) ?? "nothing");
+    }
+
+    expect(stops[0]).toBe("consulta-nombre");
+    expect(stops[1]).toBe("consulta-telefono");
+    expect(stops[2]).toBe("consulta-consentimiento");
+    expect((document.activeElement as HTMLButtonElement).tagName).toBe(
+      "BUTTON",
+    );
+    expect((document.activeElement as HTMLButtonElement).type).toBe("submit");
   });
 });

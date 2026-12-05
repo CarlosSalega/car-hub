@@ -1,18 +1,21 @@
-import Image from "next/image";
 import Link from "next/link";
 
 import type { SiteDefinition } from "@/site/contract";
 import { sitePath } from "@/site/paths";
-import { productDefaults } from "@/site/product";
 
 interface SiteHeaderProps {
   site: SiteDefinition;
   totalCars: number;
+  actionHref: string;
+  actionLabel: string;
 }
 
-export function SiteHeader({ site, totalCars }: SiteHeaderProps) {
-  const logo = site.assets.wordmark;
-  const hasOwnLogo = logo.src !== productDefaults.assets.wordmark.src;
+export function SiteHeader({
+  site,
+  totalCars,
+  actionHref,
+  actionLabel,
+}: SiteHeaderProps) {
   const count =
     totalCars === 0
       ? "Sin unidades publicadas"
@@ -25,22 +28,12 @@ export function SiteHeader({ site, totalCars }: SiteHeaderProps) {
         aria-label={site.identity.name}
         className="sr-wordmark"
       >
-        {hasOwnLogo ? (
-          <Image
-            src={logo.src}
-            alt=""
-            width={logo.width}
-            height={logo.height}
-            priority
-          />
-        ) : (
-          site.identity.name
-        )}
+        {site.identity.name}
       </Link>
       <div className="sr-header__side">
         <p className="sr-header__count">{count}</p>
-        <a href={site.whatsapp.href} className="sr-action">
-          Consultar
+        <a href={actionHref} className="sr-action">
+          {actionLabel}
         </a>
       </div>
     </header>

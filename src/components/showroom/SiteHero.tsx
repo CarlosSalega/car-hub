@@ -15,9 +15,18 @@ interface SiteHeroProps {
   small: HeroPrint;
   tall: HeroPrint;
   wide: HeroPrint;
+  actionHref: string;
+  actionLabel: string;
 }
 
-export function SiteHero({ totalCars, small, tall, wide }: SiteHeroProps) {
+export function SiteHero({
+  totalCars,
+  small,
+  tall,
+  wide,
+  actionHref,
+  actionLabel,
+}: SiteHeroProps) {
   const sentence =
     totalCars === 0
       ? "Estamos cargando el stock. Escribinos y te avisamos."
@@ -31,8 +40,8 @@ export function SiteHero({ totalCars, small, tall, wide }: SiteHeroProps) {
       <div className="sr-rail">
         <div className="sr-sub">
           <p className="sr-sub__text">{sentence}</p>
-          <Link href={sitePath("/catalogo")} className="sr-action">
-            Ver los autos
+          <Link href={actionHref} className="sr-action">
+            {actionLabel}
           </Link>
         </div>
         <figure className="sr-print sr-print--small">
