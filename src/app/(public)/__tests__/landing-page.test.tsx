@@ -5,15 +5,36 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const fetchMock = vi.hoisted(() => vi.fn());
 
+const STOCK_BRANDS = [
+  { id: "brand-1", name: "Volkswagen" },
+  { id: "brand-2", name: "Toyota" },
+  { id: "brand-3", name: "Ford" },
+  { id: "brand-4", name: "Chevrolet" },
+  { id: "brand-5", name: "Fiat" },
+  { id: "brand-6", name: "Peugeot" },
+  { id: "brand-7", name: "Renault" },
+  { id: "brand-8", name: "Nissan" },
+];
+
 const state = vi.hoisted(() => ({
   getPublicLatestCars: vi.fn(async (): Promise<unknown[]> => []),
   getPublicCarsCount: vi.fn(async (_filters: unknown): Promise<number> => 0),
   getSiteDefinition: vi.fn(),
+  getPublishedReviewSummary: vi.fn(async (): Promise<unknown> => null),
+  getStockBrands: vi.fn(async (): Promise<unknown[]> => []),
 }));
 
 vi.mock("@/lib/queries/cars", () => ({
   getPublicLatestCars: state.getPublicLatestCars,
   getPublicCarsCount: state.getPublicCarsCount,
+}));
+
+vi.mock("@/lib/queries/reviews", () => ({
+  getPublishedReviewSummary: state.getPublishedReviewSummary,
+}));
+
+vi.mock("@/lib/queries/brands", () => ({
+  getStockBrands: state.getStockBrands,
 }));
 
 vi.mock("@/lib/site/current", () => ({
@@ -214,6 +235,8 @@ function panelLinks(): HTMLElement[] {
 beforeEach(() => {
   vi.resetAllMocks();
   state.getSiteDefinition.mockResolvedValue(site);
+  state.getPublishedReviewSummary.mockResolvedValue(null);
+  state.getStockBrands.mockResolvedValue(STOCK_BRANDS);
   mockStock();
 });
 
@@ -474,6 +497,37 @@ describe("the page around the panel", () => {
 
     expect(sede?.textContent).toContain("San Martín 100, Santa Fe");
     expect(sede?.textContent).toContain(site.identity.contact.phoneDisplay);
+
+    const aggregate = dealer["aggregateRating"] as Record<string, unknown>;
+    const nodes = dealer["review"] as Array<Record<string, unknown>>;
+    const quotes = document.querySelectorAll(".cs-quote blockquote");
+
+    expect(aggregate["ratingValue"]).toBe(4.8);
+    expect(aggregate["reviewCount"]).toBe(6);
+    expect(nodes).toHaveLength(6);
+    expect(quotes).toHaveLength(6);
+    expect((nodes[0]["author"] as Record<string, unknown>)["name"]).toBe(
+      "Mariana Ferreyra",
+    );
+    expect(quotes[0].textContent).toContain("Compré un Corolla usado");
+    expect(
+      (nodes[0]["reviewRating"] as Record<string, unknown>)["ratingValue"],
+    ).toBe(5);
+  });
+
+  it("prefers the published summary when it has rows", async () => {
+    state.getPublishedReviewSummary.mockResolvedValue({
+      count: 10,
+      average: 4.9,
+    });
+    render(await ConsoleHomePage());
+
+    const dealer = dealerScript();
+    const aggregate = dealer["aggregateRating"] as Record<string, unknown>;
+
+    expect(aggregate["ratingValue"]).toBe(4.9);
+    expect(aggregate["reviewCount"]).toBe(10);
+    expect(screen.getByText(/10 reseñas/)).not.toBeNull();
   });
 
   it("sends every unit to the page that already holds its lead form", async () => {
@@ -786,5 +840,258 @@ describe("the consultation", () => {
       "BUTTON",
     );
     expect((document.activeElement as HTMLButtonElement).type).toBe("submit");
+  });
+});
+
+describe("the reviews", () => {
+  function reviewsSection(): HTMLElement {
+    return screen.getByRole("region", { name: "Lo que dicen" });
+  }
+
+  it("prints the six curated quotes whole, with author, stars and date", async () => {
+    render(await ConsoleHomePage());
+
+    const reviews = reviewsSection();
+    const quotes = within(reviews).getAllByRole("figure");
+
+    expect(quotes.length).toBeGreaterThanOrEqual(6);
+
+    const text = reviews.textContent ?? "";
+
+    for (const author of [
+      "Mariana Ferreyra",
+      "Sebastián Ríos",
+      "Carla Benítez",
+      "Diego Quiroga",
+      "Lucía Sosa",
+      "Martín Etcheverry",
+    ]) {
+      expect(text).toContain(author);
+    }
+
+    const stars = within(reviews).getAllByRole("img", {
+      name: /de 5 estrellas/,
+    });
+
+    expect(stars).toHaveLength(6);
+    expect(within(reviews).getAllByText(/hace/).length).toBeGreaterThanOrEqual(
+      6,
+    );
+  });
+
+  it("shows no invented face next to a quote", async () => {
+    render(await ConsoleHomePage());
+
+    expect(reviewsSection().querySelector("img")).toBeNull();
+  });
+
+  it("counts the curated aggregate the module computes", async () => {
+    render(await ConsoleHomePage());
+
+    const reviews = reviewsSection();
+
+    expect(reviews.textContent).toContain("4,8");
+    expect(reviews.textContent).toContain("6 reseñas");
+  });
+
+  it("offers no review link when the site has no review page", async () => {
+    render(await ConsoleHomePage());
+
+    expect(
+      within(reviewsSection()).queryByRole("link", {
+        name: "Dejar una reseña",
+      }),
+    ).toBeNull();
+  });
+
+  it("offers the review page when the site has one", async () => {
+    state.getSiteDefinition.mockResolvedValue(
+      toSiteDefinition({
+        ...SITE_ROW,
+        reviewUrl: "https://g.page/r/autos-del-sur/review",
+      } as unknown as Site),
+    );
+    render(await ConsoleHomePage());
+
+    const action = within(reviewsSection()).getByRole("link", {
+      name: "Dejar una reseña",
+    });
+
+    expect(action.getAttribute("href")).toBe(
+      "https://g.page/r/autos-del-sur/review",
+    );
+  });
+});
+
+describe("the brand row", () => {
+  it("names the stock's brands in type, with nothing drawn", async () => {
+    render(await ConsoleHomePage());
+
+    const proof = screen.getByRole("region", { name: "Las marcas del stock" });
+    const text = proof.textContent ?? "";
+
+    for (const brand of STOCK_BRANDS) {
+      expect(text).toContain(brand.name);
+    }
+
+    expect(within(proof).queryByRole("img")).toBeNull();
+  });
+
+  it("renders nothing when the catalogue carries no brand", async () => {
+    state.getStockBrands.mockResolvedValue([]);
+    render(await ConsoleHomePage());
+
+    expect(
+      screen.queryByRole("region", { name: "Las marcas del stock" }),
+    ).toBeNull();
+  });
+});
+
+describe("the visit", () => {
+  function visitSection(): HTMLElement {
+    return screen.getByRole("region", { name: "La sede" });
+  }
+
+  it("prints the address, the phone, the hours and the two ways out", async () => {
+    render(await ConsoleHomePage());
+
+    const visit = visitSection();
+    const text = visit.textContent ?? "";
+
+    expect(text).toContain("San Martín 100");
+    expect(text).toContain("Santa Fe");
+    expect(text).toContain(site.identity.contact.phoneDisplay);
+    expect(text).toContain("Lun a Vie");
+
+    const phone = within(visit).getByRole("link", {
+      name: site.identity.contact.phoneDisplay,
+    });
+
+    expect(phone.getAttribute("href")).toBe(site.whatsapp.telHref);
+    expect(
+      within(visit)
+        .getByRole("link", { name: "Cómo llegar" })
+        .getAttribute("href"),
+    ).toBe(site.identity.mapsUrl);
+  });
+
+  it("loads no map before the visitor asks for it", async () => {
+    render(await ConsoleHomePage());
+
+    expect(within(visitSection()).queryByTitle(/Ubicación de/)).toBeNull();
+  });
+
+  it("loads one embed on request and moves focus into it", async () => {
+    const user = userEvent.setup();
+    render(await ConsoleHomePage());
+
+    const visit = visitSection();
+    await user.click(
+      within(visit).getByRole("button", { name: "Ver el mapa" }),
+    );
+
+    const frame = await within(visit).findByTitle(/Ubicación de/);
+    const src = frame.getAttribute("src") ?? "";
+
+    expect(src).toContain("https://maps.google.com/maps");
+    expect(src).not.toContain("0,0");
+    expect(src).toContain(encodeURIComponent(site.identity.address.display));
+    expect(document.activeElement).toBe(frame);
+    expect(
+      within(visit).queryByRole("button", { name: "Ver el mapa" }),
+    ).toBeNull();
+  });
+});
+
+describe("the answers", () => {
+  function faqSection(): HTMLElement {
+    return screen.getByRole("region", { name: "Preguntas frecuentes" });
+  }
+
+  function faqScript(): Record<string, unknown> {
+    const scripts = document.querySelectorAll(
+      'script[type="application/ld+json"]',
+    );
+    const faqs = [...scripts]
+      .map((element) => JSON.parse(element.textContent ?? "{}"))
+      .filter((payload) => payload["@type"] === "FAQPage");
+
+    expect(faqs).toHaveLength(1);
+
+    return faqs[0];
+  }
+
+  it("answers the same six questions its structured data names", async () => {
+    const { FAQS } = await import("@/lib/faqs/curated");
+    render(await ConsoleHomePage());
+
+    const faq = faqScript();
+    const entities = faq["mainEntity"] as Array<Record<string, unknown>>;
+    const questions = faqSection().querySelectorAll("summary");
+
+    expect(entities).toHaveLength(6);
+    expect(entities).toHaveLength(FAQS.length);
+    expect(questions).toHaveLength(FAQS.length);
+
+    for (const [index, entity] of entities.entries()) {
+      expect(entity["name"]).toBe(FAQS[index].question);
+      expect(
+        (entity["acceptedAnswer"] as Record<string, unknown>)["text"],
+      ).toBe(FAQS[index].answer);
+      expect(questions[index].textContent).toContain(FAQS[index].question);
+    }
+  });
+
+  it("opens each question natively, one at a time or all at once", async () => {
+    const user = userEvent.setup();
+    render(await ConsoleHomePage());
+
+    const faqs = faqSection();
+    const summaries = faqs.querySelectorAll("summary");
+
+    expect(summaries).toHaveLength(6);
+    expect(faqs.textContent).toContain("¿Toman mi usado como parte de pago?");
+
+    const first = summaries[0].closest("details") as HTMLDetailsElement;
+
+    expect(first.open).toBe(false);
+    summaries[0].focus();
+    expect(document.activeElement).toBe(summaries[0]);
+    await user.click(summaries[0]);
+    expect(first.open).toBe(true);
+    await user.click(summaries[0]);
+    expect(first.open).toBe(false);
+  });
+});
+
+describe("the close", () => {
+  it("signs with the site's name, facts, hours and the routes that exist", async () => {
+    render(await ConsoleHomePage());
+
+    const footer = screen.getByRole("contentinfo");
+    const text = footer.textContent ?? "";
+
+    expect(text).toContain("Autos del Sur");
+    expect(text).toContain("San Martín 100, Santa Fe");
+    expect(text).toContain(site.identity.contact.phoneDisplay);
+    expect(text).toContain("Lun a Vie");
+    expect(text).toContain(String(new Date().getFullYear()));
+    expect(text).not.toMatch(/CUIT|S\.A\.|SRL/i);
+
+    const hrefs = within(footer)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"));
+
+    for (const href of [
+      "/",
+      "/catalogo",
+      "/catalogo?maxKm=0",
+      "#permuta",
+      "#como-trabajamos",
+      "#consulta",
+      "/admin",
+    ]) {
+      expect(hrefs).toContain(href);
+    }
   });
 });
