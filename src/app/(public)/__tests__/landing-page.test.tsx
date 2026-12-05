@@ -465,6 +465,25 @@ describe("the stock panel", () => {
     ).not.toBeNull();
     expect(panelLinks()).toHaveLength(0);
   });
+
+  it("says so when the filter matches no row", async () => {
+    const user = userEvent.setup();
+    state.getPublicLatestCars.mockResolvedValue(STOCK_POOL.slice(0, 1));
+    render(await ConsoleHomePage());
+
+    const panel = panelSection();
+
+    expect(
+      within(panel).getByRole("button", { name: "Usadas (0)" }),
+    ).not.toBeNull();
+
+    await user.click(within(panel).getByRole("button", { name: "Usadas (0)" }));
+
+    expect(
+      within(panel).getByText(/Ninguna unidad en este estado por ahora/),
+    ).not.toBeNull();
+    expect(panelLinks()).toHaveLength(0);
+  });
 });
 
 describe("the page around the panel", () => {
