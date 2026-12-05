@@ -23,7 +23,7 @@ export function ConsoleHeader({
           {siteName}
         </a>
         <p className="cs-header__meta">{countLine(totalCars)}</p>
-        <a className="cs-action" href={actionHref}>
+        <a className="cs-action cs-action--quiet" href={actionHref}>
           {actionLabel}
         </a>
       </div>

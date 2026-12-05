@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 
 import { ConsoleHeader } from "@/components/console/ConsoleHeader";
 import { ConsoleHero } from "@/components/console/ConsoleHero";
+import { ConsultSection } from "@/components/console/ConsultSection";
+import type { ConsultUnit } from "@/components/console/ConsultForm";
+import { HowWeWork } from "@/components/console/HowWeWork";
 import { StockPanel, type ConsoleRow } from "@/components/console/StockPanel";
+import { TradeSection } from "@/components/console/TradeSection";
+import type { TradeUnit } from "@/components/console/TradeCalculator";
 import { FALLBACK_IMAGE, fuelLabels } from "@/lib/constants/constants";
 import { resolveImageUrl } from "@/lib/images/resolve-image-url";
 import { getPublicCarsCount, getPublicLatestCars } from "@/lib/queries/cars";
@@ -77,15 +82,29 @@ export default async function ConsoleHomePage() {
     .filter((car) => car.status === "AVAILABLE")
     .map(toRow);
 
-  const leadHref =
-    rows.length > 0 ? `/autos/${rows[0].slug}` : site.whatsapp.href;
+  const tradeUnits: TradeUnit[] = rows.map((row) => ({
+    slug: row.slug,
+    title: row.title,
+    year: row.year,
+    price: row.price,
+    currency: row.currency,
+  }));
+
+  const consultUnits: ConsultUnit[] = rows.map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    year: row.year,
+    price: row.price,
+    currency: row.currency,
+  }));
 
   return (
     <>
       <ConsoleHeader
         siteName={site.identity.name}
         totalCars={totalCars}
-        actionHref={leadHref}
+        actionHref="#consulta"
         actionLabel={CONSULT_LABEL}
       />
       <script
@@ -97,7 +116,7 @@ export default async function ConsoleHomePage() {
       <main id="main-content">
         <ConsoleHero
           totalCars={totalCars}
-          actionHref={leadHref}
+          actionHref="#consulta"
           actionLabel={HERO_ACTION_LABEL}
           photoSrc="/hero.jpg"
         />
@@ -109,6 +128,15 @@ export default async function ConsoleHomePage() {
           phoneDisplay={site.identity.contact.phoneDisplay}
           telHref={site.whatsapp.telHref}
           mapsUrl={site.identity.mapsUrl}
+        />
+        <TradeSection units={tradeUnits} consultHref="#consulta" />
+        <HowWeWork consultHref="#consulta" />
+        <ConsultSection
+          units={consultUnits}
+          dealerName={site.identity.name}
+          phoneDisplay={site.identity.contact.phoneDisplay}
+          telHref={site.whatsapp.telHref}
+          whatsappHref={site.whatsapp.href}
         />
       </main>
     </>
