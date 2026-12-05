@@ -1,52 +1,28 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   getPublicLatestCars: vi.fn(async (): Promise<unknown[]> => []),
-  getPublicCarsList: vi.fn(async (): Promise<unknown[]> => []),
-  getPublicCarsCount: vi.fn(async (): Promise<number> => 0),
-  getPublishedReviews: vi.fn(async (): Promise<PublicReview[]> => []),
-  getPublishedReviewSummary: vi.fn(
-    async (): Promise<PublishedReviewSummary | null> => null,
-  ),
+  getPublicCarsCount: vi.fn(async (_filters: unknown): Promise<number> => 0),
   getSiteDefinition: vi.fn(),
-  getStockBrands: vi.fn(async (): Promise<unknown[]> => []),
 }));
 
 vi.mock("@/lib/queries/cars", () => ({
   getPublicLatestCars: state.getPublicLatestCars,
-  getPublicCarsList: state.getPublicCarsList,
   getPublicCarsCount: state.getPublicCarsCount,
 }));
-vi.mock("@/lib/queries/brands", () => ({
-  getStockBrands: state.getStockBrands,
-}));
-vi.mock("@/lib/queries/reviews", () => ({
-  getPublishedReviews: state.getPublishedReviews,
-  getPublishedReviewSummary: state.getPublishedReviewSummary,
-}));
+
 vi.mock("@/lib/site/current", () => ({
   getSiteDefinition: state.getSiteDefinition,
   SITE_MISSING_MESSAGE: "No hay ningún sitio configurado",
 }));
 
-import SiteHomePage from "../page";
-import { AVATAR_TONES, avatarFor } from "@/components/public/ReviewAvatar";
-import { FAQS } from "@/lib/faqs/curated";
-import { CURATED_REVIEWS, CURATED_REVIEW_SUMMARY } from "@/lib/reviews/curated";
+import SiteHomePage from "../(showroom)/page";
 import { toSiteDefinition } from "@/lib/site/site-definition";
-import { formatPrice } from "@/lib/utils";
-import type {
-  PublicReview,
-  PublishedReviewSummary,
-} from "@/lib/queries/reviews";
-import type { SiteDefinition } from "@/site/contract";
-import { demo } from "@/site/demo";
+import { formatKm, formatPrice } from "@/lib/utils";
 import type { Site } from "@generated/prisma/client";
 
-/** A site that is not the demo pack, so a fallback is visible. */
 const SITE_ROW = {
   id: "site-1",
   name: "Autos del Sur",
@@ -85,175 +61,40 @@ const siteWithLogo = toSiteDefinition({
   logoPath: "/logos/autos-del-sur.svg",
 } as unknown as Site);
 
-const REVIEW_URL = "https://g.page/r/autos-del-sur/review";
-const INSTAGRAM_URL = "https://www.instagram.com/autosdelsur/";
-
-const siteWithProfile = toSiteDefinition({
-  ...SITE_ROW,
-  reviewUrl: REVIEW_URL,
-  instagramUrl: INSTAGRAM_URL,
-} as unknown as Site);
-
-const MAPS_URL =
-  "https://www.google.com/maps/dir/?api=1&destination=San+Mart%C3%ADn+100";
-
-const FACEBOOK_URL = "https://www.facebook.com/autosdelsur";
-const TIKTOK_URL = "https://www.tiktok.com/@autosdelsur";
-const YOUTUBE_URL = "https://www.youtube.com/@autosdelsur";
-
-const siteWithAllNetworks = toSiteDefinition({
-  ...SITE_ROW,
-  instagramUrl: INSTAGRAM_URL,
-  facebookUrl: FACEBOOK_URL,
-  tiktokUrl: TIKTOK_URL,
-  youtubeUrl: YOUTUBE_URL,
-} as unknown as Site);
-
-const siteWithTwoNetworks = toSiteDefinition({
-  ...SITE_ROW,
-  instagramUrl: INSTAGRAM_URL,
-  youtubeUrl: YOUTUBE_URL,
-} as unknown as Site);
-
-const siteWithPlace = toSiteDefinition({
-  ...SITE_ROW,
-  geoLat: -31.6107,
-  geoLng: -60.6973,
-  mapsUrl: MAPS_URL,
-} as unknown as Site);
-
-async function renderLanding() {
-  const ui = await SiteHomePage();
-  return render(ui);
-}
-
-/** The hero's section, through the one `h1` it owns. */
-function heroSection(): HTMLElement {
-  const heading = screen.getByRole("heading", { level: 1 });
-  const section = heading.closest("section");
-
-  if (!section) throw new Error("the h1 is not inside a section");
-
-  return section;
-}
-
-/** The latest arrivals' section. */
-function arrivalsSection(): HTMLElement {
-  return screen.getByRole("region", { name: "Recién llegados al salón" });
-}
-
-/** The lead block: one form, three intents. */
-function reserveSection(): HTMLElement {
-  return screen.getByRole("region", { name: "Dejanos tus datos" });
-}
-
-function howItWorksSection(): HTMLElement {
-  return screen.getByRole("region", { name: "¿Cómo funciona?" });
-}
-
-function reviewsSection(): HTMLElement {
-  return screen.getByRole("region", { name: "Reseñas de Google" });
-}
-
-function reelsSection(): HTMLElement {
-  return screen.getByRole("region", {
-    name: "El catálogo, en vertical",
-  });
-}
-
-/** The zero-kilometre band. */
-function zeroKmSection(): HTMLElement {
-  return screen.getByRole("region", { name: "¿Buscás 0 km?" });
-}
-
-/** The location block. */
-function locationSection(): HTMLElement {
-  return screen.getByRole("region", { name: "Nuestra ubicación" });
-}
-
-function networksSection(): HTMLElement {
-  return screen.getByRole("region", { name: "Seguinos en nuestras redes" });
-}
-
-function faqsSection(): HTMLElement {
-  return screen.getByRole("region", { name: "Preguntas frecuentes" });
-}
-
-const CAR_DEFAULTS = {
-  version: null as string | null,
-  year: 2025,
-  kilometers: 0,
-  type: "SUV",
-  fuelType: "GASOLINE",
-  transmission: "AUTOMATIC",
-  currency: "ARS",
-  status: "AVAILABLE",
-  paymentMethods: [] as string[],
-  images: [] as string[],
-  createdAt: new Date("2026-03-01T00:00:00.000Z"),
-};
-
-type CarFixture = typeof CAR_DEFAULTS & {
+type CarFixture = {
   id: string;
   title: string;
   slug: string;
   price: number;
+  year: number;
+  kilometers: number;
+  currency: string;
+  status: string;
+  images: string[];
 };
 
 function car(
   overrides: Partial<CarFixture> &
     Pick<CarFixture, "id" | "title" | "slug" | "price">,
 ): CarFixture {
-  return { ...CAR_DEFAULTS, ...overrides };
+  return {
+    year: 2025,
+    kilometers: 0,
+    currency: "ARS",
+    status: "AVAILABLE",
+    images: [],
+    ...overrides,
+  };
 }
 
-/**
- * The order `getPublicLatestCars` guarantees (`createdAt` descending): the page takes
- * the column from that order, so a mock handing back an unsorted pool would test an
- * input production never produces.
- */
-function newestFirst(cars: CarFixture[]): CarFixture[] {
-  return [...cars].sort(
-    (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
-  );
-}
-
-/** Three 0 km units, deliberately not in price order in the read. */
-const ZERO_KM = [
-  car({
-    id: "car-amarok",
-    slug: "volkswagen-amarok-2025",
-    title: "Volkswagen Amarok 2025",
-    version: "V6 Highline",
-    price: 62000000,
-    images: ["volkswagen_amarok_2025_2"],
-    paymentMethods: ["CONTADO", "CREDITO_PRENDARIO", "PERMUTA"],
-    createdAt: new Date("2026-02-10T00:00:00.000Z"),
-  }),
+const STOCK_POOL = [
   car({
     id: "car-taos",
     slug: "volkswagen-taos-2025",
     title: "Volkswagen Taos 2025",
-    version: "Highline",
     price: 39500000,
     images: ["volkswagen_taos_2025_1"],
-    paymentMethods: ["CONTADO", "BNA_MAS"],
-    createdAt: new Date("2026-02-01T00:00:00.000Z"),
   }),
-  car({
-    id: "car-tracker",
-    slug: "chevrolet-tracker-2025",
-    title: "Chevrolet Tracker 2025",
-    version: "LTZ",
-    price: 39900000,
-    images: ["chevrolet_tracker_2025_1"],
-    paymentMethods: ["CONTADO", "BNA_MAS", "TARJETA_CREDITO"],
-    createdAt: new Date("2026-02-05T00:00:00.000Z"),
-  }),
-];
-
-const STOCK_POOL = [
-  ...ZERO_KM,
   car({
     id: "car-hilux",
     slug: "toyota-hilux-2022",
@@ -261,30 +102,14 @@ const STOCK_POOL = [
     price: 45000000,
     year: 2022,
     kilometers: 60000,
-    type: "PICKUP",
     images: ["toyota_hilux_3"],
-    createdAt: new Date("2026-01-20T00:00:00.000Z"),
   }),
   car({
-    id: "car-corolla-cross",
-    slug: "toyota-corolla-cross-2023",
-    title: "Toyota Corolla Cross 2023",
-    price: 41000000,
-    year: 2023,
-    kilometers: 32000,
-    images: ["toyota_corollacross_1"],
-    createdAt: new Date("2026-01-18T00:00:00.000Z"),
-  }),
-  car({
-    id: "car-ranger",
-    slug: "ford-ranger-2021",
-    title: "Ford Ranger 2021",
-    price: 38000000,
-    year: 2021,
-    kilometers: 78000,
-    type: "PICKUP",
-    images: ["ford_ranger_1"],
-    createdAt: new Date("2026-01-15T00:00:00.000Z"),
+    id: "car-tracker",
+    slug: "chevrolet-tracker-2025",
+    title: "Chevrolet Tracker 2025",
+    price: 39900000,
+    images: ["chevrolet_tracker_2025_1"],
   }),
   car({
     id: "car-focus",
@@ -294,9 +119,16 @@ const STOCK_POOL = [
     year: 2018,
     kilometers: 96000,
     images: ["ford_focus_1"],
-    createdAt: new Date("2026-01-12T00:00:00.000Z"),
   }),
-  // Newer than three of the rows above, and still not an arrival: it is not for sale.
+  car({
+    id: "car-ranger",
+    slug: "ford-ranger-2021",
+    title: "Ford Ranger 2021",
+    price: 38000000,
+    year: 2021,
+    kilometers: 78000,
+    images: ["ford_ranger_1"],
+  }),
   car({
     id: "car-reserved",
     slug: "fiat-cronos-2022",
@@ -306,7 +138,6 @@ const STOCK_POOL = [
     kilometers: 45000,
     status: "RESERVED",
     images: ["fiat_cronos_1"],
-    createdAt: new Date("2026-01-25T00:00:00.000Z"),
   }),
   car({
     id: "car-sold",
@@ -317,1559 +148,308 @@ const STOCK_POOL = [
     kilometers: 91000,
     status: "SOLD",
     images: ["peugeot_208_1"],
-    createdAt: new Date("2026-01-22T00:00:00.000Z"),
   }),
 ];
 
-describe("the landing at /", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
-    state.getPublicCarsList.mockResolvedValue(ZERO_KM);
-    state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
-    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
-  });
+const TOTAL_CARS = 6;
+const ZERO_KM_CARS = 2;
 
-  it("renders the header, the page's blocks and the footer, in that order", async () => {
-    state.getSiteDefinition.mockResolvedValue(
-      siteWithAllNetworks satisfies SiteDefinition,
-    );
+function mockStock() {
+  state.getPublicLatestCars.mockResolvedValue(STOCK_POOL);
+  state.getPublicCarsCount.mockImplementation(async (filters: unknown) =>
+    (filters as { maxKm?: number }).maxKm === 0 ? ZERO_KM_CARS : TOTAL_CARS,
+  );
+}
 
-    const { container } = await renderLanding();
+function dealerScript(): Record<string, unknown> {
+  const scripts = document.querySelectorAll(
+    'script[type="application/ld+json"]',
+  );
+  const dealers = [...scripts]
+    .map((element) => JSON.parse(element.textContent ?? "{}"))
+    .filter((payload) => payload["@type"] === "AutoDealer");
 
-    const root = container.firstElementChild as HTMLElement;
-    expect([...root.children].map((element) => element.tagName)).toEqual([
-      "SCRIPT",
-      "SCRIPT",
-      "HEADER",
-      "MAIN",
-      "FOOTER",
-    ]);
+  expect(dealers).toHaveLength(1);
 
-    const sections = within(screen.getByRole("main")).getAllByRole("region");
-    expect(sections).toHaveLength(10);
-    expect(sections[0]).toBe(heroSection());
-    expect(sections[1]).toBe(arrivalsSection());
-    expect(sections[2]).toBe(reserveSection());
-    expect(sections[3]).toBe(howItWorksSection());
-    expect(sections[4]).toBe(zeroKmSection());
-    expect(sections[5]).toBe(reviewsSection());
-    expect(sections[6]).toBe(reelsSection());
-    expect(sections[7]).toBe(locationSection());
-    expect(sections[8]).toBe(networksSection());
-    expect(sections[9]).toBe(faqsSection());
-  });
+  return dealers[0];
+}
 
-  it("puts the 0 km band right after the process block, then the reviews, the reels and the location", async () => {
-    await renderLanding();
-
-    const zeroKm = zeroKmSection();
-    const reviews = reviewsSection();
-    const reels = reelsSection();
-
-    expect(howItWorksSection().compareDocumentPosition(zeroKm)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    expect(zeroKm.compareDocumentPosition(reviews)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    expect(reviews.compareDocumentPosition(reels)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    expect(reels.compareDocumentPosition(locationSection())).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-  });
-
-  it("puts the brand divider between the hero and the arrivals", async () => {
-    state.getStockBrands.mockResolvedValue([
-      { id: "brand-vw", name: "Volkswagen" },
-      { id: "brand-toyota", name: "Toyota" },
-    ]);
-
-    await renderLanding();
-
-    const divider = within(screen.getByRole("main")).getByRole("navigation", {
-      name: "Marcas del catálogo",
-    });
-
-    expect(heroSection().compareDocumentPosition(divider)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    expect(divider.compareDocumentPosition(arrivalsSection())).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    expect(
-      within(divider)
-        .getAllByRole("link")
-        .map((link) => link.getAttribute("href")),
-    ).toEqual(["/catalogo?brand=brand-vw", "/catalogo?brand=brand-toyota"]);
-  });
-
-  it("leaves the showroom and the later sections off the page for now", async () => {
-    const { container } = await renderLanding();
-
-    expect(
-      screen.queryByRole("region", { name: "Ofertas de 0 km" }),
-    ).toBeNull();
-    expect(
-      screen.queryByRole("complementary", {
-        name: "Los seis autos del playón",
-      }),
-    ).toBeNull();
-    expect(screen.queryByText("Por qué te conviene hacerlo acá")).toBeNull();
-    expect(container.querySelector("#contacto")).toBeNull();
-    expect(container.querySelector("#porque")).toBeNull();
-    expect(container.querySelector("#pago")).toBeNull();
-    expect(
-      screen.queryByRole("link", { name: "Escribinos por WhatsApp" }),
-    ).toBeNull();
-  });
-
-  it("closes with the one public footer, after the main content", async () => {
-    await renderLanding();
-
-    const footer = screen.getByRole("contentinfo");
-    const main = screen.getByRole("main");
-
-    expect(footer.tagName).toBe("FOOTER");
-    expect(main.compareDocumentPosition(footer)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    expect(footer.parentElement).toBe(main.parentElement);
-    expect(
-      within(footer).getByRole("navigation", { name: "Sitio" }),
-    ).toBeTruthy();
-
-    const hrefs = within(footer)
-      .getAllByRole("link")
-      .map((link) => link.getAttribute("href") ?? "");
-
-    expect(hrefs.filter((href) => /#(porque|pago)/.test(href))).toEqual([]);
-  });
-
-  it("reads its inventory inside the site the URL names", async () => {
-    await renderLanding();
-
-    expect(state.getPublicCarsList).not.toHaveBeenCalled();
-    expect(state.getPublicLatestCars).toHaveBeenCalledWith(12);
-    expect(state.getPublicCarsCount).toHaveBeenCalledWith({});
-  });
-
-  it("reads the site's testimonials, with no scope to resolve", async () => {
-    await renderLanding();
-
-    expect(state.getPublishedReviews).toHaveBeenCalledWith();
-    expect(state.getPublishedReviewSummary).toHaveBeenCalledWith();
-  });
-
-  it("publishes the site the URL names in its structured data", async () => {
-    const { container } = await renderLanding();
-
-    const script = container.querySelector(
-      'script[type="application/ld+json"]',
-    );
-    expect(script).not.toBeNull();
-
-    const jsonLd = JSON.parse(script?.textContent ?? "{}");
-
-    expect(jsonLd["@type"]).toBe("AutoDealer");
-    expect(jsonLd.name).toBe("Autos del Sur");
-    expect(jsonLd.url).toBe(`${site.url}/`);
-    expect(JSON.stringify(jsonLd)).not.toContain(demo.identity.name);
-  });
-
-  it("carries the scoped review summary into the structured data", async () => {
-    state.getPublishedReviews.mockResolvedValueOnce([]);
-    state.getPublishedReviewSummary.mockResolvedValueOnce(null);
-
-    const { container } = await renderLanding();
-    const first = JSON.parse(
-      container.querySelector('script[type="application/ld+json"]')
-        ?.textContent ?? "{}",
-    );
-    // No published rows, no rating claim: absent, not zero.
-    expect(first).not.toHaveProperty("aggregateRating");
-
-    vi.clearAllMocks();
-    state.getSiteDefinition.mockResolvedValue(site);
-    state.getPublishedReviewSummary.mockResolvedValueOnce({
-      count: 2,
-      average: 4.5,
-    });
-    state.getPublishedReviews.mockResolvedValueOnce([
-      {
-        id: "r1",
-        authorName: "Ana",
-        rating: 5,
-        text: "Excelente",
-        reviewedAt: "2026-08-01T12:00:00.000Z",
-        photoPath: null,
-        sortOrder: 1,
-      },
-      {
-        id: "r2",
-        authorName: "Diego",
-        rating: 4,
-        text: "Muy bien",
-        reviewedAt: "2026-07-01T12:00:00.000Z",
-        photoPath: null,
-        sortOrder: 2,
-      },
-    ]);
-
-    const { container: second } = await renderLanding();
-    const jsonLd = JSON.parse(
-      second.querySelector('script[type="application/ld+json"]')?.textContent ??
-        "{}",
-    );
-
-    expect(jsonLd.aggregateRating).toMatchObject({
-      ratingValue: 4.5,
-      reviewCount: 2,
-    });
-  });
-
-  it("fails loudly when the site row is missing, never with somebody's page", async () => {
-    // The one failure left is an empty table: it must stop the page before it reads
-    // inventory.
-    state.getSiteDefinition.mockRejectedValue(
-      new Error("No hay ningún sitio configurado"),
-    );
-
-    await expect(renderLanding()).rejects.toThrow("No hay ningún sitio");
-
-    expect(state.getPublicCarsList).not.toHaveBeenCalled();
-    expect(state.getPublicLatestCars).not.toHaveBeenCalled();
-  });
-
-  it("renders the site's own name, not the demo pack's", async () => {
-    await renderLanding();
-
-    expect(screen.getByRole("link", { name: "Autos del Sur" })).toBeTruthy();
-    expect(screen.queryByText(demo.identity.name)).toBeNull();
-  });
+beforeEach(() => {
+  vi.resetAllMocks();
+  state.getSiteDefinition.mockResolvedValue(site);
+  mockStock();
 });
 
-/**
- * The header: the site's own masthead, with only the destinations this landing has.
- */
 describe("the showroom header", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
-  });
-
-  it("prints the site's name as a two-line wordmark", async () => {
-    await renderLanding();
+  it("prints the site's own name as the only wordmark", async () => {
+    render(await SiteHomePage());
 
     const header = screen.getByRole("banner");
-    const mark = within(header).getByRole("link", { name: "Autos del Sur" });
-    expect(mark.getAttribute("href")).toBe("/");
-
-    const lines = [...mark.querySelectorAll("span")].map(
-      (line) => line.textContent,
-    );
-    expect(lines).toEqual(["Autos", "del Sur"]);
-  });
-
-  it("keeps the masthead to the wordmark, the search and the nav", async () => {
-    await renderLanding();
-
-    const banner = screen.getByRole("banner");
-    const header = within(banner);
-
-    // The owner's call: no contact units. The wordmark and the three
-    // destinations are the only links, the search is the only field, and the
-    // phone, the address and the hours are gone rather than emptied.
-    expect(
-      header.getAllByRole("link").map((link) => link.getAttribute("href")),
-    ).toEqual(["/", "/", "#ingresos", "/catalogo"]);
-    expect(header.queryByText("Ventas")).toBeNull();
-    expect(header.queryByText("Service")).toBeNull();
-    expect(header.queryByText("Repuestos")).toBeNull();
-    expect(header.queryByText("Cómo llegar")).toBeNull();
-    expect(header.queryByText("San Martín 100, Santa Fe")).toBeNull();
-    expect(header.queryByText("Lun a Vie 9–18 hs")).toBeNull();
-
-    // One list left: the nav's row, with no contact wrapper beside it.
-    expect(banner.querySelectorAll("ul")).toHaveLength(1);
-  });
-
-  it("links only the destinations the landing has", async () => {
-    await renderLanding();
-
-    const nav = screen.getByRole("navigation", { name: "Principal" });
-
-    expect(
-      within(nav)
-        .getAllByRole("link")
-        .map((link) => link.getAttribute("href")),
-    ).toEqual(["/", "#ingresos", "/catalogo"]);
-
-    expect(within(nav).getAllByRole("listitem")).toHaveLength(3);
-  });
-
-  it("searches from the masthead with the catalogue's own field", async () => {
-    await renderLanding();
-
-    const form = within(screen.getByRole("banner")).getByRole("search");
-
-    // `/catalogo` reads `q` for the header search. Another parameter name would
-    // land the visitor on the full stock with nothing filtered.
-    expect(form.getAttribute("action")).toBe("/catalogo");
-
-    const field = within(form).getByRole("searchbox", {
-      name: "Buscar en el catálogo",
+    const wordmark = within(header).getByRole("link", {
+      name: "Autos del Sur",
     });
-    expect(field.getAttribute("name")).toBe("q");
-    expect(field.getAttribute("placeholder")).toBe("Marca, modelo o versión");
 
-    expect(within(form).getByRole("button", { name: "Buscar" })).toBeTruthy();
-  });
-
-  it("leaves the nav's row to the nav", async () => {
-    await renderLanding();
-
-    const nav = screen.getByRole("navigation", { name: "Principal" });
-
-    expect(within(nav).queryByRole("search")).toBeNull();
-    expect(within(nav).getAllByRole("listitem")).toHaveLength(3);
+    expect(wordmark.getAttribute("href")).toBe("/");
+    expect(wordmark.textContent).toBe("Autos del Sur");
   });
 
   it("draws the logo the site uploaded instead of the text wordmark", async () => {
-    state.getSiteDefinition.mockResolvedValue(
-      siteWithLogo satisfies SiteDefinition,
-    );
+    state.getSiteDefinition.mockResolvedValue(siteWithLogo);
+    render(await SiteHomePage());
 
-    await renderLanding();
+    const wordmark = screen.getByRole("link", { name: "Autos del Sur" });
+    const logo = wordmark.querySelector("img");
 
-    const header = within(screen.getByRole("banner"));
-    const mark = header.getByRole("link", { name: "Autos del Sur" });
-    expect(mark.getAttribute("href")).toBe("/");
+    expect(logo?.getAttribute("src") ?? "").toContain("autos-del-sur.svg");
+    expect(wordmark.textContent).toBe("");
+  });
 
-    // `next/image` routes a local path through the optimiser: `src` holds the path.
-    const logo = mark.querySelector("img");
-    expect(logo).not.toBeNull();
-    expect(decodeURIComponent(logo?.getAttribute("src") ?? "")).toContain(
-      "/logos/autos-del-sur.svg",
-    );
+  it("counts the published stock in three words, next to the one action", async () => {
+    render(await SiteHomePage());
 
-    expect(mark.querySelectorAll("span")).toHaveLength(0);
+    const header = screen.getByRole("banner");
+
+    expect(within(header).getByText("6 unidades publicadas")).not.toBeNull();
+
+    const action = within(header).getByRole("link", { name: "Consultar" });
+
+    expect(action.getAttribute("href")).toBe(site.whatsapp.href);
+  });
+
+  it("carries no search and no second navigation", async () => {
+    render(await SiteHomePage());
+
+    const header = screen.getByRole("banner");
+
+    expect(within(header).queryByRole("searchbox")).toBeNull();
+    expect(within(header).queryByRole("navigation")).toBeNull();
+    expect(within(header).getAllByRole("link")).toHaveLength(2);
   });
 });
 
-/**
- * The hero slice: one invitation, one `h1` (S9), and the house photograph
- * above it, with the placeholder as the always-fallback.
- */
 describe("the hero", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
-    state.getPublicCarsList.mockResolvedValue(ZERO_KM);
-    state.getPublicLatestCars.mockResolvedValue(newestFirst(ZERO_KM));
-    state.getPublicCarsCount.mockResolvedValue(18);
-  });
-
-  it("owns the page's only h1, and its section is named by it", async () => {
-    await renderLanding();
+  it("owns the page's only h1, in one line about the two inventories", async () => {
+    render(await SiteHomePage());
 
     const headings = screen.getAllByRole("heading", { level: 1 });
+
     expect(headings).toHaveLength(1);
-    expect(headings[0].textContent).toBe("Encontrá tu próximo auto");
-    expect(headings[0].id).toBeTruthy();
-
-    // S9: the section is named by its own title, not by an unlabelled landmark.
-    expect(heroSection().getAttribute("aria-labelledby")).toBe(headings[0].id);
-
-    const intro = heroSection().querySelector('[data-slot="section-intro"]');
-    expect(intro?.firstElementChild?.firstElementChild).toBe(headings[0]);
+    expect(headings[0].textContent).toBe("Usados y 0 km");
   });
 
-  it("invites the visitor into the catalogue and counts the stock it read", async () => {
-    await renderLanding();
+  it("says concesionaria, counts the stock and offers the catalogue", async () => {
+    render(await SiteHomePage());
 
-    const hero = heroSection();
+    const hero = screen
+      .getByRole("heading", { level: 1 })
+      .closest("section") as HTMLElement;
+
+    expect(within(hero).getByText(/Somos una concesionaria/)).not.toBeNull();
+    expect(within(hero).getByText(/6 unidades publicadas/)).not.toBeNull();
+
     const action = within(hero).getByRole("link", { name: "Ver los autos" });
-    expect(action.getAttribute("href")).toBe("/catalogo");
 
-    expect(
-      within(hero).getByText(
-        "18 unidades publicadas: precio final y forma de pago a la vista.",
-      ),
-    ).toBeTruthy();
+    expect(action.getAttribute("href")).toBe("/catalogo");
+    expect(within(hero).getAllByRole("link")).toHaveLength(1);
   });
 
-  it("prints the house photograph with its own size on it", async () => {
-    await renderLanding();
+  it("prints the showroom photograph with its own size on it", async () => {
+    render(await SiteHomePage());
 
-    const hero = heroSection();
-    const photo = within(hero).getByRole("img", {
-      name: "El salón con los autos del stock",
-    });
+    const photo = screen.getByAltText("El salón con los autos del stock");
 
     expect(photo.getAttribute("src")).toBe("/hero.jpg");
     expect(photo.getAttribute("width")).toBe("1920");
     expect(photo.getAttribute("height")).toBe("1080");
-    expect(photo.getAttribute("loading")).toBe("eager");
-    expect(photo.getAttribute("fetchpriority")).toBe("high");
-  });
-
-  it("swaps the house photograph for the placeholder when it fails", async () => {
-    await renderLanding();
-
-    const hero = heroSection();
-    const photo = within(hero).getByRole("img", {
-      name: "El salón con los autos del stock",
-    });
-
-    fireEvent.error(photo);
-
-    expect(
-      within(hero)
-        .getByRole("img", {
-          name: "El salón con los autos del stock",
-        })
-        .getAttribute("src"),
-    ).toBe("/placeholder.webp");
-  });
-
-  it("carries nothing but the invitation: one action and no second control", async () => {
-    await renderLanding();
-
-    const hero = heroSection();
-
-    expect(within(hero).getAllByRole("link")).toHaveLength(1);
-    expect(within(hero).queryAllByRole("button")).toHaveLength(0);
   });
 
   it("keeps its invitation when the site has published no car", async () => {
-    state.getPublicCarsList.mockResolvedValue([]);
     state.getPublicLatestCars.mockResolvedValue([]);
     state.getPublicCarsCount.mockResolvedValue(0);
+    render(await SiteHomePage());
 
-    await renderLanding();
+    const hero = screen
+      .getByRole("heading", { level: 1 })
+      .closest("section") as HTMLElement;
 
-    const hero = heroSection();
-
+    expect(within(hero).getByText(/Estamos cargando el stock/)).not.toBeNull();
     expect(
-      within(hero).getByRole("link", { name: "Ver los autos" }),
-    ).toBeTruthy();
-    expect(
-      within(hero).getByText(
-        "Estamos cargando el stock. Escribinos y te avisamos.",
-      ),
-    ).toBeTruthy();
-
-    expect(within(hero).queryAllByRole("button")).toHaveLength(0);
-    expect(
-      within(hero).getByRole("img", {
-        name: "El salón con los autos del stock",
-      }),
-    ).toBeTruthy();
+      within(hero)
+        .getByRole("link", { name: "Ver los autos" })
+        .getAttribute("href"),
+    ).toBe("/catalogo");
   });
 });
 
-/** The arrivals slice (S7): the latest units, from the catalogue `/catalogo` reads. */
-describe("the latest arrivals", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
-    state.getPublicCarsList.mockResolvedValue(ZERO_KM);
-    state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
-    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
+describe("the stock wall", () => {
+  function wallSection(): HTMLElement {
+    return screen.getByRole("region", { name: "El stock del salón" });
+  }
+
+  it("is a section named by its own h2, with the hero still the only h1", async () => {
+    render(await SiteHomePage());
+
+    const wall = wallSection();
+    const heading = within(wall).getByRole("heading", { level: 2 });
+
+    expect(heading.textContent).toBe("El stock del salón");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
-  it("prints the six most recent available units, in the read's order", async () => {
-    await renderLanding();
+  it("prints the first four available units, in the read's order", async () => {
+    render(await SiteHomePage());
 
-    const rows = within(arrivalsSection()).getAllByRole("listitem");
+    const wall = wallSection();
+    const links = within(wall)
+      .getAllByRole("link")
+      .filter((link) =>
+        (link.getAttribute("href") ?? "").startsWith("/autos/"),
+      );
 
-    expect(rows).toHaveLength(6);
-    expect(
-      rows.map((row) => row.querySelector("a")?.getAttribute("href")),
-    ).toEqual([
-      "/autos/volkswagen-amarok-2025",
-      "/autos/chevrolet-tracker-2025",
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/autos/volkswagen-taos-2025",
       "/autos/toyota-hilux-2022",
-      "/autos/toyota-corolla-cross-2023",
-      "/autos/ford-ranger-2021",
+      "/autos/chevrolet-tracker-2025",
+      "/autos/ford-focus-2018",
     ]);
   });
 
   it("leaves out a reserved or a sold unit", async () => {
-    await renderLanding();
+    render(await SiteHomePage());
 
-    const arrivals = within(arrivalsSection());
+    const wall = wallSection();
 
-    expect(arrivals.queryByText("Fiat Cronos 2022")).toBeNull();
-    expect(arrivals.queryByText("Peugeot 208 2021")).toBeNull();
+    expect(
+      within(wall).queryByRole("link", { name: /Fiat Cronos/ }),
+    ).toBeNull();
+    expect(
+      within(wall).queryByRole("link", { name: /Peugeot 208/ }),
+    ).toBeNull();
   });
 
-  it("names the catalogue action and how many units are left", async () => {
-    await renderLanding();
+  it("tags every panel with the row's price, year and kilometres", async () => {
+    render(await SiteHomePage());
 
-    const arrivals = arrivalsSection();
-    const heading = within(arrivals).getByRole("heading", {
-      level: 2,
-      name: "Recién llegados al salón",
+    const wall = wallSection();
+
+    for (const row of STOCK_POOL.slice(0, 4)) {
+      const panel = within(wall).getByRole("link", {
+        name: new RegExp(row.title.split(" ")[0]),
+      });
+      const kmLabel =
+        row.kilometers === 0 ? "0 km" : `${formatKm(row.kilometers)} km`;
+
+      expect(panel.textContent).toContain(
+        formatPrice(row.price, row.currency).replace(/\u00a0/g, " "),
+      );
+      expect(panel.textContent).toContain(String(row.year));
+      expect(panel.textContent).toContain(kmLabel);
+    }
+  });
+
+  it("marks 0 km apart from usado on the tag itself", async () => {
+    render(await SiteHomePage());
+
+    const wall = wallSection();
+    const zeroKm = within(wall).getByRole("link", { name: /Taos/ });
+    const used = within(wall).getByRole("link", { name: /Hilux/ });
+
+    expect(zeroKm.textContent).toContain("0 km");
+    expect(zeroKm.textContent).not.toContain("Usado");
+    expect(used.textContent).toContain("Usado");
+  });
+
+  it("lets the visitor act on the distinction through the catalogue's own filter", async () => {
+    render(await SiteHomePage());
+
+    const wall = wallSection();
+    const zeroKm = within(wall).getByRole("link", { name: /0 km \(2\)/ });
+    const all = within(wall).getByRole("link", {
+      name: /Todos \(6\) · Usados \(4\)/,
     });
 
-    expect(arrivals.getAttribute("aria-labelledby")).toBe(heading.id);
-
-    expect(
-      arrivals.querySelector('[data-slot="section-intro"]')?.firstElementChild
-        ?.firstElementChild,
-    ).toBe(heading);
-
-    expect(
-      within(arrivals).getByText(
-        "Estas son las 6 más recientes. En el catálogo está el stock completo, con filtros por marca, año y precio.",
-      ),
-    ).toBeTruthy();
-
-    const action = within(arrivals).getByRole("link", {
-      name: "Ver todo el stock",
-    });
-    expect(action.getAttribute("href")).toBe("/catalogo");
-
-    const track = arrivals.querySelector("ul");
-    expect(track?.compareDocumentPosition(action)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
+    expect(zeroKm.getAttribute("href")).toBe("/catalogo?maxKm=0");
+    expect(all.getAttribute("href")).toBe("/catalogo");
   });
 
-  it("says so when the catalogue holds nothing else", async () => {
-    state.getPublicCarsCount.mockResolvedValue(6);
-
-    await renderLanding();
-
-    expect(
-      within(arrivalsSection()).getByText(
-        "Estas son todas las unidades publicadas.",
-      ),
-    ).toBeTruthy();
-  });
-
-  it("prints each card's own year, fuel, kilometres and published price", async () => {
-    await renderLanding();
-
-    const [amarok] = within(arrivalsSection()).getAllByRole("listitem");
-
-    expect(within(amarok).getByText("2025, Nafta, 0 km")).toBeTruthy();
-    expect(
-      within(amarok).getByText(
-        formatPrice(62000000, "ARS").replace(/\s+/g, " "),
-      ),
-    ).toBeTruthy();
-  });
-
-  it("renders nothing, and no dead anchor, when the inventory is empty", async () => {
-    state.getPublicCarsList.mockResolvedValue([]);
+  it("says so, with no dead anchor, when the inventory is empty", async () => {
     state.getPublicLatestCars.mockResolvedValue([]);
     state.getPublicCarsCount.mockResolvedValue(0);
+    render(await SiteHomePage());
 
-    const { container } = await renderLanding();
-
-    expect(
-      screen.queryByRole("region", { name: "Recién llegados al salón" }),
-    ).toBeNull();
-    expect(container.querySelector("#ingresos")).toBeNull();
-  });
-});
-
-/**
- * A cached read is what `unstable_cache` stored, `JSON.parse`d back, so every `Date`
- * column arrives as an ISO string. The mocks elsewhere hand back real `Date`s, which
- * is why this shape is built by hand: the day it changed, the page threw.
- */
-describe("the landing when the data cache answers JSON", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
-    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
-  });
-
-  it("renders the hero and the arrivals when both reads arrive serialised", async () => {
-    state.getPublicCarsList.mockResolvedValue(
-      JSON.parse(JSON.stringify(ZERO_KM)),
-    );
-    state.getPublicLatestCars.mockResolvedValue(
-      JSON.parse(JSON.stringify(newestFirst(STOCK_POOL))),
-    );
-
-    await renderLanding();
-
-    expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
-    expect(within(arrivalsSection()).getAllByRole("listitem")).toHaveLength(6);
-  });
-
-  it("keeps the house photograph when the cached rows carry string dates", async () => {
-    state.getPublicCarsList.mockResolvedValue(
-      JSON.parse(JSON.stringify([ZERO_KM[1]])),
-    );
-    state.getPublicLatestCars.mockResolvedValue(
-      JSON.parse(JSON.stringify(newestFirst(STOCK_POOL))),
-    );
-
-    await renderLanding();
+    const wall = wallSection();
 
     expect(
-      within(heroSection()).getByRole("img", {
-        name: "El salón con los autos del stock",
-      }),
-    ).toBeTruthy();
-  });
-});
-
-describe("the blocks after the arrivals", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
-    state.getPublicCarsList.mockResolvedValue(ZERO_KM);
-    state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
-    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
-  });
-
-  it("gives each block a second-level heading that names its section", async () => {
-    await renderLanding();
-
-    const blocks: [HTMLElement, string][] = [
-      [reserveSection(), "Dejanos tus datos"],
-      [howItWorksSection(), "¿Cómo funciona?"],
-      [zeroKmSection(), "¿Buscás 0 km?"],
-    ];
-
-    for (const [block, title] of blocks) {
-      const heading = within(block).getByRole("heading", { level: 2 });
-      expect(heading.textContent).toBe(title);
-      expect(heading.id).toBeTruthy();
-      expect(block.getAttribute("aria-labelledby")).toBe(heading.id);
-    }
-
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-  });
-
-  it("asks the reserve block which unit, with every latest unit and its price", async () => {
-    await renderLanding();
-
-    const reserve = reserveSection();
-    const select = within(reserve).getByLabelText(
-      /¿Qué unidad te interesa\?/,
-    ) as HTMLSelectElement;
-
-    expect(select.hasAttribute("required")).toBe(true);
-    expect([...select.options].map((option) => option.textContent)).toEqual([
-      "Elegí una unidad",
-      `Volkswagen Amarok 2025 · ${formatPrice(62000000, "ARS")}`,
-      `Chevrolet Tracker 2025 · ${formatPrice(39900000, "ARS")}`,
-      `Volkswagen Taos 2025 · ${formatPrice(39500000, "ARS")}`,
-      `Toyota Hilux 2022 · ${formatPrice(45000000, "ARS")}`,
-      `Toyota Corolla Cross 2023 · ${formatPrice(41000000, "ARS")}`,
-      `Ford Ranger 2021 · ${formatPrice(38000000, "ARS")}`,
-      "No la encontré: busco otra cosa",
-    ]);
-    expect(select.options[0].value).toBe("");
-    expect(select.options[1].value).toBe("volkswagen-amarok-2025");
-    expect(select.options[7].value).not.toBe("");
-
+      within(wall).getByText(/Sin unidades publicadas por ahora/),
+    ).not.toBeNull();
     expect(
-      within(reserve)
-        .queryAllByRole("link")
-        .map((link) => link.getAttribute("href")),
-    ).not.toContain("#consulta");
-  });
-
-  it("carries one lead form, with no second block to choose between", async () => {
-    const { container } = await renderLanding();
-
-    expect(container.querySelectorAll("main form")).toHaveLength(1);
-    expect(
-      within(reserveSection()).getByLabelText(/¿Qué unidad te interesa\?/),
-    ).toBeTruthy();
-
-    expect(
-      screen.queryByRole("region", { name: "¿No ves el vehículo que buscás?" }),
-    ).toBeNull();
-    expect(container.querySelector("#consulta")).toBeNull();
-  });
-
-  it("points the zero-km band at the catalogue's own filter, with nothing else", async () => {
-    await renderLanding();
-
-    const band = zeroKmSection();
-    const action = within(band).getByRole("link", { name: "Ver los 0 km" });
-
-    expect(action.getAttribute("href")).toBe("/catalogo?maxKm=0");
-    expect(within(band).queryByRole("form")).toBeNull();
-    expect(within(band).queryAllByRole("listitem")).toHaveLength(0);
-  });
-});
-
-describe("the process block", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
-    state.getPublicCarsList.mockResolvedValue(ZERO_KM);
-    state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
-    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
-  });
-
-  it("prints the three steps, in order, as one numbered sequence", async () => {
-    await renderLanding();
-
-    const section = howItWorksSection();
-    const list = section.querySelector("ol");
-    const steps = within(section).getAllByRole("listitem");
-
-    expect(list).not.toBeNull();
-    expect(steps).toHaveLength(3);
-    expect(steps.every((step) => list?.contains(step))).toBe(true);
-
-    expect(steps.map((step) => step.querySelector("p")?.textContent)).toEqual([
-      "Paso 1",
-      "Paso 2",
-      "Paso 3",
-    ]);
-
-    expect(steps.map((step) => step.querySelector("h3")?.textContent)).toEqual([
-      "Tasamos tu usado",
-      "El saldo lo financiás",
-      "Y los papeles los resolvemos nosotros",
-    ]);
-
-    expect(
-      steps.map((step) => step.querySelectorAll("p")[1]?.textContent),
-    ).toEqual([
-      "Traés el vehículo al salón, lo revisamos y te decimos cuánto vale como parte de pago: autos, motos, camionetas y utilitarios. Ese valor se descuenta del precio de la unidad que te llevás.",
-      "Lo que queda después de tu parte de pago va a crédito: +Autos con BNA, prendario o una combinación de los dos. Te mostramos la cuota por escrito antes de firmar. Montos, plazos y tasas los define cada banco según la evaluación crediticia.",
-      "Verificación del automotor, informe de dominio y revisión mecánica los coordinamos desde acá. La transferencia también la hacemos nosotros: te vas con el auto y con los papeles.",
-    ]);
-  });
-
-  it("routes every step to the form, with no invented rate, term or amount", async () => {
-    await renderLanding();
-
-    const section = howItWorksSection();
-    const steps = within(section).getAllByRole("listitem");
-    const links = steps.map((step) => within(step).getByRole("link"));
-
-    expect(links).toHaveLength(3);
-    expect(links.map((link) => link.textContent)).toEqual([
-      "Contanos qué usado querés entregar",
-      "Consultá la financiación",
-      "Dejanos tus datos y coordinamos",
-    ]);
-
-    for (const link of links) {
-      expect(link.getAttribute("href")).toBe("#reserva");
-    }
-
-    const text = section.textContent ?? "";
-    expect(text).not.toMatch(/\$\s?[\d.]+/);
-    expect(text).not.toMatch(/\d+\s?(cuotas|meses)/i);
-    expect(text).not.toContain("Tasa fija");
-    expect(text).not.toContain("Llave por llave");
-  });
-
-  it("is a section named by its own h2, with the hero still the only h1", async () => {
-    await renderLanding();
-
-    const section = howItWorksSection();
-    const heading = within(section).getByRole("heading", {
-      level: 2,
-      name: "¿Cómo funciona?",
-    });
-
-    expect(section.id).toBe("como-funciona");
-    expect(section.getAttribute("aria-labelledby")).toBe(heading.id);
-    expect(
-      within(section).queryAllByRole("heading", { level: 1 }),
-    ).toHaveLength(0);
-    expect(section.querySelector('[data-slot="container"]')).not.toBeNull();
-    expect(
-      section.querySelector('[data-slot="section-intro"]')?.firstElementChild
-        ?.firstElementChild,
-    ).toBe(heading);
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-  });
-
-  it("offers the way back to the reserve form, once per step plus the intro", async () => {
-    const { container } = await renderLanding();
-
-    const section = howItWorksSection();
-    const links = within(section).getAllByRole("link");
-
-    expect(links).toHaveLength(4);
-    expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      "#reserva",
-      "#reserva",
-      "#reserva",
-      "#reserva",
-    ]);
-    expect(links[0].textContent).toBe("Reservar vehículo");
-
-    expect(within(section).queryByRole("form")).toBeNull();
-    expect(container.querySelectorAll("main form")).toHaveLength(1);
-  });
-
-  it("keeps to the tokens and the shared container, with none of the old idioms", async () => {
-    await renderLanding();
-
-    const section = howItWorksSection();
-
-    expect(section.outerHTML).not.toContain("text-black");
-
-    const handwritten = [...section.querySelectorAll("*")].filter(
-      (element) =>
-        (element.getAttribute("class") ?? "").includes("max-w-[1320px]") &&
-        element.getAttribute("data-slot") !== "container",
-    );
-
-    expect(handwritten).toHaveLength(0);
-  });
-});
-
-describe("the reviews section", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
-    state.getPublicCarsList.mockResolvedValue(ZERO_KM);
-    state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
-    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
-  });
-
-  it("is a section named by its own h2, inside the shared container", async () => {
-    await renderLanding();
-
-    const section = reviewsSection();
-    const heading = within(section).getByRole("heading", {
-      level: 2,
-      name: "Reseñas de Google",
-    });
-
-    expect(section.id).toBe("resenas");
-    expect(section.getAttribute("aria-labelledby")).toBe(heading.id);
-    expect(section.querySelector('[data-slot="container"]')).not.toBeNull();
-    expect(
-      section.querySelector('[data-slot="section-intro"]')?.firstElementChild
-        ?.firstElementChild,
-    ).toBe(heading);
-    expect(
-      within(section).queryAllByRole("heading", { level: 1 }),
-    ).toHaveLength(0);
-  });
-
-  it("prints every curated quote whole, with its author and its date", async () => {
-    await renderLanding();
-
-    const cards = within(reviewsSection()).getAllByRole("listitem");
-    expect(cards).toHaveLength(CURATED_REVIEWS.length);
-
-    for (const [index, card] of cards.entries()) {
-      const review = CURATED_REVIEWS[index];
-
-      expect(card.querySelector("blockquote")?.textContent).toBe(review.text);
-      expect(within(card).getByText(review.authorName)).toBeTruthy();
-      expect(within(card).getByText(review.text)).toBeTruthy();
-
-      const time = card.querySelector("time");
-      expect(time?.getAttribute("datetime")).toBe(review.reviewedAt);
-      expect(time?.textContent ?? "").toMatch(
-        /^hace \d+ (día|días|semana|semanas|mes|meses|año|años)$/,
-      );
-
-      expect(card.innerHTML).not.toContain("line-clamp");
-    }
-  });
-
-  it("announces each rating once, never once per star", async () => {
-    await renderLanding();
-
-    const section = reviewsSection();
-    const cards = within(section).getAllByRole("listitem");
-
-    for (const [index, card] of cards.entries()) {
-      const rating = CURATED_REVIEWS[index].rating;
-      const announced = within(card).getAllByRole("img");
-
-      expect(announced).toHaveLength(1);
-      expect(announced[0].getAttribute("aria-label")).toBe(
-        `${rating} de 5 estrellas`,
-      );
-
-      const stars = announced[0].querySelectorAll("svg");
-      expect(stars).toHaveLength(5);
-      expect(
-        [...stars].filter(
-          (star) => star.getAttribute("fill") === "currentColor",
+      within(wall)
+        .getAllByRole("link")
+        .filter((link) =>
+          (link.getAttribute("href") ?? "").startsWith("/autos/"),
         ),
-      ).toHaveLength(rating);
-    }
-
-    expect(within(section).getAllByLabelText(/de 5 estrellas/)).toHaveLength(
-      CURATED_REVIEWS.length,
-    );
-  });
-
-  it("draws each avatar from the author's name, the same way every time", async () => {
-    await renderLanding();
-
-    const cards = within(reviewsSection()).getAllByRole("listitem");
-
-    for (const [index, card] of cards.entries()) {
-      const name = CURATED_REVIEWS[index].authorName;
-      const avatar = card.querySelector('[data-slot="review-avatar"]');
-      const expected = avatarFor(name);
-
-      expect(avatar?.textContent).toBe(expected.initial);
-      expect(avatar?.getAttribute("aria-hidden")).toBe("true");
-      expect(avatar?.className ?? "").toContain(expected.tone);
-      expect(AVATAR_TONES).toContain(expected.tone);
-      expect(card.querySelector("img")).toBeNull();
-    }
-
-    const [first] = CURATED_REVIEWS;
-    expect(avatarFor(first.authorName)).toEqual(avatarFor(first.authorName));
-    expect(avatarFor("  mariana ferreyra ")).toEqual(
-      avatarFor("Mariana Ferreyra"),
-    );
-  });
-
-  it("prints the curated aggregate while the site has published nothing", async () => {
-    await renderLanding();
-
-    const section = reviewsSection();
-
-    expect(
-      within(section).getByText(String(CURATED_REVIEW_SUMMARY.average)),
-    ).toBeTruthy();
-    expect(within(section).getByText("de 5")).toBeTruthy();
-    expect(
-      within(section).getByText(`${CURATED_REVIEW_SUMMARY.count} reseñas`),
-    ).toBeTruthy();
-  });
-
-  it("prefers the published aggregate when it has rows", async () => {
-    state.getPublishedReviewSummary.mockResolvedValue({
-      count: 12,
-      average: 4.4,
-    });
-
-    await renderLanding();
-
-    const section = reviewsSection();
-
-    expect(within(section).getByText("4.4")).toBeTruthy();
-    expect(within(section).getByText("12 reseñas")).toBeTruthy();
-    expect(
-      within(section).queryByText(String(CURATED_REVIEW_SUMMARY.average)),
-    ).toBeNull();
-    expect(
-      within(section).queryByText(`${CURATED_REVIEW_SUMMARY.count} reseñas`),
-    ).toBeNull();
-  });
-
-  it("offers one link out to the review page", async () => {
-    state.getSiteDefinition.mockResolvedValue(
-      siteWithProfile satisfies SiteDefinition,
-    );
-
-    await renderLanding();
-
-    const links = within(reviewsSection()).getAllByRole("link");
-    expect(links).toHaveLength(1);
-    expect(links[0].getAttribute("href")).toBe(REVIEW_URL);
-    expect(links[0].getAttribute("target")).toBe("_blank");
-    expect(links[0].getAttribute("rel")).toBe("noopener noreferrer");
-  });
-
-  it("renders no link at all when the site has no review page", async () => {
-    await renderLanding();
-
-    expect(within(reviewsSection()).queryAllByRole("link")).toHaveLength(0);
+    ).toHaveLength(0);
   });
 });
 
-describe("the reels section", () => {
-  const titles = [
-    "Volkswagen Amarok 2025",
-    "Chevrolet Tracker 2025",
-    "Volkswagen Taos 2025",
-    "Toyota Hilux 2022",
-    "Toyota Corolla Cross 2023",
-    "Ford Ranger 2021",
-  ];
+describe("the page around the wall", () => {
+  it("reserves every picture's box before it loads", async () => {
+    render(await SiteHomePage());
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-    state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
-    state.getPublicCarsList.mockResolvedValue(ZERO_KM);
-    state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
-    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
-  });
+    const images = document.querySelectorAll("main img");
 
-  it("is a section named by its own h2, inside the shared container", async () => {
-    await renderLanding();
+    expect(images.length).toBeGreaterThanOrEqual(4);
 
-    const section = reelsSection();
-    const heading = within(section).getByRole("heading", {
-      level: 2,
-      name: "El catálogo, en vertical",
-    });
-
-    expect(section.id).toBe("reels");
-    expect(section.getAttribute("aria-labelledby")).toBe(heading.id);
-    expect(section.querySelector('[data-slot="container"]')).not.toBeNull();
-    expect(
-      section.querySelector('[data-slot="section-intro"]')?.firstElementChild
-        ?.firstElementChild,
-    ).toBe(heading);
-  });
-
-  it("fills every vertical frame with a catalogue photo, labelled as such", async () => {
-    await renderLanding();
-
-    const section = reelsSection();
-    const slots = within(section).getAllByRole("listitem");
-
-    expect(slots).toHaveLength(titles.length);
-    expect(slots.map((slot) => slot.querySelector("p")?.textContent)).toEqual(
-      titles,
-    );
-
-    for (const slot of slots) {
-      expect(within(slot).getByText("Del catálogo")).toBeTruthy();
-    }
-
-    const frames = section.querySelectorAll('[data-slot="reel-frame"]');
-    expect(frames).toHaveLength(titles.length);
-    for (const frame of frames) {
-      expect(frame.className).toContain("aspect-[9/16]");
-    }
-
-    const photos = section.querySelectorAll('[data-slot="reel-frame"] img');
-    expect(photos).toHaveLength(titles.length);
-    for (const [index, photo] of [...photos].entries()) {
-      expect(photo.getAttribute("alt")).toBe(titles[index]);
-      expect(photo.getAttribute("loading")).toBe("lazy");
-      expect(photo.getAttribute("decoding")).toBe("async");
+    for (const image of images) {
+      expect(image.getAttribute("width")).toMatch(/^[1-9]\d*$/);
+      expect(image.getAttribute("height")).toMatch(/^[1-9]\d*$/);
+      expect(image.getAttribute("alt")).not.toBe("");
     }
   });
 
-  it("names no client and links nowhere: T10 owns the profiles", async () => {
-    state.getSiteDefinition.mockResolvedValue(
-      siteWithProfile satisfies SiteDefinition,
-    );
+  it("publishes the site the page shows in its structured data", async () => {
+    render(await SiteHomePage());
 
-    await renderLanding();
+    const dealer = dealerScript();
+    const address = dealer["address"] as Record<string, string>;
 
-    const section = reelsSection();
+    expect(dealer["name"]).toBe("Autos del Sur");
+    expect(dealer["telephone"]).toBe(site.identity.contact.phoneRaw);
+    expect(address["streetAddress"]).toBe("San Martín 100");
+    expect(address["addressLocality"]).toBe("Santa Fe");
 
-    expect(within(section).queryAllByRole("link")).toHaveLength(0);
-    expect(section.querySelectorAll("a")).toHaveLength(0);
-    expect(section.textContent).not.toMatch(/Ramírez|Carla|service/i);
-    expect(section.textContent).not.toMatch(/Próximamente|Ver en/);
+    const visit = document.querySelector(".sr-visit");
+
+    expect(visit?.textContent).toContain("San Martín 100, Santa Fe");
+    expect(visit?.textContent).toContain(site.identity.contact.phoneDisplay);
   });
 
-  it("is a set of frames: no player, no embed, no autoplay, nothing playable", async () => {
-    await renderLanding();
+  it("claims no review it does not print", async () => {
+    render(await SiteHomePage());
 
-    const section = reelsSection();
+    const dealer = dealerScript();
 
+    expect(dealer).not.toHaveProperty("aggregateRating");
+    expect(dealer).not.toHaveProperty("review");
     expect(
-      section.querySelectorAll("video, iframe, embed, object"),
-    ).toHaveLength(0);
-    expect(section.querySelectorAll("[autoplay]")).toHaveLength(0);
-    expect(
-      [...section.querySelectorAll("button")].map((button) =>
-        button.getAttribute("aria-label"),
-      ),
-    ).toEqual(["Marcos anteriores", "Ver más marcos"]);
-    expect(
-      [...section.querySelectorAll("*")].filter(
-        (element) =>
-          (element.getAttribute("class") ?? "").includes("max-w-[1320px]") &&
-          element.getAttribute("data-slot") !== "container",
-      ),
-    ).toHaveLength(0);
+      document.querySelectorAll('script[type="application/ld+json"]'),
+    ).toHaveLength(1);
   });
 
-  it("renders nothing, and no dead anchor, when the catalogue is empty", async () => {
-    state.getPublicCarsList.mockResolvedValue([]);
-    state.getPublicLatestCars.mockResolvedValue([]);
-    state.getPublicCarsCount.mockResolvedValue(0);
-
-    const { container } = await renderLanding();
-
-    expect(
-      screen.queryByRole("region", { name: "El catálogo, en vertical" }),
-    ).toBeNull();
-    expect(container.querySelector("#reels")).toBeNull();
-  });
-});
-
-describe("the location section", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    state.getSiteDefinition.mockResolvedValue(
-      siteWithPlace satisfies SiteDefinition,
-    );
-    state.getPublicCarsList.mockResolvedValue(ZERO_KM);
-    state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
-    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
-  });
-
-  it("is a section named by its own h2, inside the shared container", async () => {
-    await renderLanding();
-
-    const section = locationSection();
-    const heading = within(section).getByRole("heading", {
-      level: 2,
-      name: "Nuestra ubicación",
-    });
-
-    expect(section.id).toBe("ubicacion");
-    expect(section.getAttribute("aria-labelledby")).toBe(heading.id);
-    expect(heading.id).toBe("ubicacion-title");
-    expect(section.querySelector('[data-slot="container"]')).not.toBeNull();
-    expect(
-      section.querySelector('[data-slot="section-intro"]')?.firstElementChild
-        ?.firstElementChild,
-    ).toBe(heading);
-    expect(
-      within(section).queryAllByRole("heading", { level: 1 }),
-    ).toHaveLength(0);
-  });
-
-  it("prints the address, the opening hours and a number that dials", async () => {
-    await renderLanding();
-
-    const section = locationSection();
-    const address = section.querySelector("address");
-
-    expect(address?.textContent).toContain("San Martín 100");
-    expect(address?.textContent).toContain("Santa Fe");
-    expect(address?.textContent).toContain(
-      siteWithPlace.identity.contact.phoneDisplay,
-    );
-
-    expect(
-      within(address as HTMLElement)
-        .getByRole("link")
-        .getAttribute("href"),
-    ).toBe(`tel:${siteWithPlace.identity.contact.phoneRaw}`);
-
-    expect(
-      [...section.querySelectorAll("ul li")].map((line) => line.textContent),
-    ).toEqual(siteWithPlace.identity.hoursDisplay);
-    expect(siteWithPlace.identity.hoursDisplay).toEqual(["Lun a Vie 9–18 hs"]);
-  });
-
-  it("links WhatsApp and the directions, and only those open a new tab", async () => {
-    await renderLanding();
-
-    const links = within(locationSection()).getAllByRole("link");
-
-    expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      `tel:${siteWithPlace.identity.contact.phoneRaw}`,
-      siteWithPlace.whatsapp.href,
-      MAPS_URL,
-    ]);
-
-    expect(links.map((link) => link.textContent)).toEqual([
-      siteWithPlace.identity.contact.phoneDisplay,
-      "WhatsApp",
-      "Cómo llegar",
-    ]);
-
-    expect(
-      links
-        .slice(1)
-        .map((link) => [link.getAttribute("target"), link.getAttribute("rel")]),
-    ).toEqual([
-      ["_blank", "noopener noreferrer"],
-      ["_blank", "noopener noreferrer"],
-    ]);
-  });
-
-  it("asks Google for nothing until the visitor asks for the map", async () => {
-    await renderLanding();
-
-    const section = locationSection();
-    const { latitude, longitude } = siteWithPlace.identity.geo;
-
-    expect(section.querySelectorAll("iframe")).toHaveLength(0);
-    expect(
-      [...section.querySelectorAll("*")].filter(
-        (element) =>
-          element.hasAttribute("src") || element.hasAttribute("data-src"),
-      ),
-    ).toHaveLength(0);
-    expect(section.innerHTML).not.toContain("maps.google");
-    expect(section.innerHTML).not.toContain(`${latitude},${longitude}`);
-
-    expect(
-      within(section).getByText(siteWithPlace.identity.address.display),
-    ).toBeTruthy();
-    expect(
-      within(section).getByRole("button", { name: "Ver el mapa" }),
-    ).toBeTruthy();
-    expect(section.querySelectorAll("video, embed, object")).toHaveLength(0);
-  });
-
-  it("mounts the embed on that click, with its title, its coordinates and the focus", async () => {
-    const user = userEvent.setup();
-    await renderLanding();
-
-    const section = locationSection();
-    const { latitude, longitude } = siteWithPlace.identity.geo;
-
-    await user.click(
-      within(section).getByRole("button", { name: "Ver el mapa" }),
-    );
-
-    const frame = section.querySelector("iframe");
-
-    expect(frame).not.toBeNull();
-    expect(within(section).queryByRole("button")).toBeNull();
-    expect(frame?.getAttribute("src")).toBe(
-      `https://maps.google.com/maps?q=${latitude},${longitude}&z=16&hl=es&output=embed`,
-    );
-    expect(frame?.getAttribute("title")).toBe(
-      "Ubicación de Autos del Sur en Santa Fe",
-    );
-    expect(frame?.getAttribute("loading")).toBe("lazy");
-    expect(document.activeElement).toBe(frame);
-  });
-
-  it("loads the map with the keyboard alone", async () => {
-    const user = userEvent.setup();
-    await renderLanding();
-
-    const action = within(locationSection()).getByRole("button", {
-      name: "Ver el mapa",
-    });
-    action.focus();
-    await user.keyboard("{Enter}");
-
-    const frame = locationSection().querySelector("iframe");
-
-    expect(frame).not.toBeNull();
-    expect(document.activeElement).toBe(frame);
-  });
-
-  it("frames the block square in the theme's surface and lets it take the row's height", async () => {
-    await renderLanding();
-
-    const block = locationSection().querySelector('[data-slot="map-block"]');
-    expect(block).not.toBeNull();
-
-    const classes = (block?.getAttribute("class") ?? "").split(/\s+/);
-
-    expect(classes).toContain("border-ink");
-    expect(classes).toContain("bg-plate");
-    expect(classes).toContain("shadow-card");
-    expect(classes).toContain("overflow-hidden");
-    expect(classes).toContain("h-full");
-    expect(classes).toContain("min-h-[320px]");
-
-    expect(classes).not.toContain("rounded-xl");
-    expect(classes).not.toContain("h-[320px]");
-    expect(classes).not.toContain("lg:h-[420px]");
-  });
-
-  it("keeps one box for the block and the embed, so the swap does not move the page", async () => {
-    const user = userEvent.setup();
-    await renderLanding();
-
-    const section = locationSection();
-    const before = section.querySelector('[data-slot="map-block"]');
-    const box = before?.getAttribute("class");
-
-    await user.click(
-      within(section).getByRole("button", { name: "Ver el mapa" }),
-    );
-
-    const after = section.querySelector('[data-slot="map-block"]');
-
-    expect(after).not.toBeNull();
-    expect(after?.getAttribute("class")).toBe(box);
-    expect(after?.querySelector('[data-slot="map-block"]')).toBeNull();
-
-    const frame = after?.querySelector("iframe");
-    expect(frame).not.toBeNull();
-
-    const frameClasses = (frame?.getAttribute("class") ?? "").split(/\s+/);
-    expect(frameClasses).toContain("w-full");
-    expect(frameClasses).toContain("flex-1");
-    expect(frameClasses).toContain("border-0");
-  });
-
-  it("keeps to the tokens and the shared container", async () => {
-    await renderLanding();
-
-    const section = locationSection();
-
-    expect(section.outerHTML).not.toContain("text-black");
-    expect(
-      [...section.querySelectorAll("*")].filter(
-        (element) =>
-          (element.getAttribute("class") ?? "").includes("max-w-[1320px]") &&
-          element.getAttribute("data-slot") !== "container",
-      ),
-    ).toHaveLength(0);
-    expect(within(section).queryByRole("form")).toBeNull();
-  });
-});
-
-describe("the networks band", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    state.getSiteDefinition.mockResolvedValue(
-      siteWithAllNetworks satisfies SiteDefinition,
-    );
-    state.getPublicCarsList.mockResolvedValue(ZERO_KM);
-    state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
-    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
-  });
-
-  it("is a section named by its own h2, inside the shared container", async () => {
-    await renderLanding();
-
-    const section = networksSection();
-    const heading = within(section).getByRole("heading", {
-      level: 2,
-      name: "Seguinos en nuestras redes",
-    });
-
-    expect(section.id).toBe("redes");
-    expect(section.getAttribute("aria-labelledby")).toBe(heading.id);
-    expect(section.querySelector('[data-slot="container"]')).not.toBeNull();
-    expect(
-      within(section).queryAllByRole("heading", { level: 1 }),
-    ).toHaveLength(0);
-    expect(within(section).queryByRole("form")).toBeNull();
-    expect(section.outerHTML).not.toContain("text-black");
-  });
-
-  it("sits right after the location, with the FAQs below it", async () => {
-    await renderLanding();
-
-    const sections = within(screen.getByRole("main")).getAllByRole("region");
-
-    expect(sections.at(-2)).toBe(networksSection());
-    expect(locationSection().compareDocumentPosition(networksSection())).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    expect(networksSection().compareDocumentPosition(faqsSection())).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-  });
-
-  it("links every network the site carries, and each one opens out", async () => {
-    await renderLanding();
-
-    const links = within(networksSection()).getAllByRole("link");
-
-    expect(links.map((link) => link.textContent)).toEqual([
-      "Instagram",
-      "Facebook",
-      "TikTok",
-      "YouTube",
-    ]);
-    expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      INSTAGRAM_URL,
-      FACEBOOK_URL,
-      TIKTOK_URL,
-      YOUTUBE_URL,
-    ]);
-    expect(links.map((link) => link.getAttribute("target"))).toEqual(
-      links.map(() => "_blank"),
-    );
-    expect(links.map((link) => link.getAttribute("rel"))).toEqual(
-      links.map(() => "noreferrer noopener"),
-    );
-  });
-
-  it("renders nothing at all for a network the site does not carry", async () => {
-    state.getSiteDefinition.mockResolvedValue(
-      siteWithTwoNetworks satisfies SiteDefinition,
-    );
-
-    await renderLanding();
-
-    const section = networksSection();
-    const links = within(section).getAllByRole("link");
-
-    expect(links.map((link) => link.textContent)).toEqual([
-      "Instagram",
-      "YouTube",
-    ]);
-    expect(
-      links.map((link) => [
-        link.getAttribute("target"),
-        link.getAttribute("rel"),
-      ]),
-    ).toEqual([
-      ["_blank", "noreferrer noopener"],
-      ["_blank", "noreferrer noopener"],
-    ]);
-
-    expect(within(section).queryByText("Facebook")).toBeNull();
-    expect(within(section).queryByText("TikTok")).toBeNull();
-    expect(section.querySelectorAll('[href="#"], [href=""]')).toHaveLength(0);
-  });
-
-  it("renders no band, and no dead icon, when the site has no profile", async () => {
-    state.getSiteDefinition.mockResolvedValue(site satisfies SiteDefinition);
-
-    const { container } = await renderLanding();
-
-    expect(
-      screen.queryByRole("region", { name: "Seguinos en nuestras redes" }),
-    ).toBeNull();
-    expect(container.querySelector("#redes")).toBeNull();
-    expect(screen.queryByRole("link", { name: "Instagram" })).toBeNull();
-  });
-});
-
-describe("the frequently asked questions", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    state.getSiteDefinition.mockResolvedValue(
-      siteWithAllNetworks satisfies SiteDefinition,
-    );
-    state.getPublicCarsList.mockResolvedValue(ZERO_KM);
-    state.getPublicLatestCars.mockResolvedValue(newestFirst(STOCK_POOL));
-    state.getPublicCarsCount.mockResolvedValue(STOCK_POOL.length);
-  });
-
-  it("is a section named by its own h2, inside the shared container", async () => {
-    await renderLanding();
-
-    const section = faqsSection();
-    const heading = within(section).getByRole("heading", {
-      level: 2,
-      name: "Preguntas frecuentes",
-    });
-
-    expect(section.id).toBe("preguntas-frecuentes");
-    expect(section.getAttribute("aria-labelledby")).toBe(heading.id);
-    expect(section.querySelector('[data-slot="container"]')).not.toBeNull();
-    expect(
-      within(section).queryAllByRole("heading", { level: 1 }),
-    ).toHaveLength(0);
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(within(section).queryByRole("form")).toBeNull();
-    expect(section.outerHTML).not.toContain("text-black");
-  });
-
-  it("closes the page, between the networks and the footer", async () => {
-    await renderLanding();
-
-    const sections = within(screen.getByRole("main")).getAllByRole("region");
-
-    expect(sections.at(-1)).toBe(faqsSection());
-    expect(networksSection().compareDocumentPosition(faqsSection())).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    expect(
-      faqsSection().compareDocumentPosition(screen.getByRole("contentinfo")),
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  });
-
-  it("prints the six questions as native disclosures, in the module's order", async () => {
-    await renderLanding();
-
-    const section = faqsSection();
-    const details = [...section.querySelectorAll("details")];
-    const summaries = [...section.querySelectorAll("summary")];
-
-    expect(FAQS).toHaveLength(6);
-    expect(details).toHaveLength(6);
-    expect(summaries).toHaveLength(6);
-    expect(
-      details.map(
-        (detail) =>
-          within(detail).getByRole("heading", { level: 3 }).textContent,
-      ),
-    ).toEqual(FAQS.map((faq) => faq.question));
-    expect(
-      details.every(
-        (detail) =>
-          detail.querySelector("summary") === detail.firstElementChild,
-      ),
-    ).toBe(true);
-    expect(details.some((detail) => detail.hasAttribute("open"))).toBe(false);
-  });
-
-  it("makes the question the only control, with no second one per row", async () => {
-    await renderLanding();
-
-    const section = faqsSection();
-
-    expect(
-      section.querySelectorAll("button, a, input, select, textarea"),
-    ).toHaveLength(0);
-    expect(
-      section.querySelectorAll("summary summary, details details"),
-    ).toHaveLength(0);
-  });
-
-  it("keeps every answer in the document, as prose", async () => {
-    await renderLanding();
-
-    const details = [...faqsSection().querySelectorAll("details")];
-
-    expect(
-      details.map((detail) => detail.querySelectorAll("p").length),
-    ).toEqual(FAQS.map(() => 1));
-    expect(
-      details.map((detail) => detail.querySelector("p")?.textContent),
-    ).toEqual(FAQS.map((faq) => faq.answer));
-  });
-
-  it("publishes the same questions and answers as FAQPage structured data", async () => {
-    const { container } = await renderLanding();
-
-    const scripts = [
-      ...container.querySelectorAll('script[type="application/ld+json"]'),
-    ];
-
-    expect(scripts).toHaveLength(2);
-    expect(JSON.parse(scripts[0].textContent ?? "{}")["@type"]).toBe(
-      "AutoDealer",
-    );
-
-    const faqPage = JSON.parse(scripts[1].textContent ?? "{}");
-    const entities = faqPage.mainEntity as {
-      "@type": string;
-      name: string;
-      acceptedAnswer: { "@type": string; text: string };
-    }[];
-
-    expect(faqPage["@context"]).toBe("https://schema.org");
-    expect(faqPage["@type"]).toBe("FAQPage");
-    expect(entities).toHaveLength(FAQS.length);
-    expect(entities.map((entity) => entity["@type"])).toEqual(
-      FAQS.map(() => "Question"),
-    );
-    expect(entities.map((entity) => entity.name)).toEqual(
-      FAQS.map((faq) => faq.question),
-    );
-    expect(entities.map((entity) => entity.acceptedAnswer["@type"])).toEqual(
-      FAQS.map(() => "Answer"),
-    );
-    expect(entities.map((entity) => entity.acceptedAnswer.text)).toEqual(
-      FAQS.map((faq) => faq.answer),
-    );
-    expect(
-      [...faqsSection().querySelectorAll("summary h3")].map(
-        (node) => node.textContent,
-      ),
-    ).toEqual(entities.map((entity) => entity.name));
+  it("sends every unit to the page that already holds its lead form", async () => {
+    render(await SiteHomePage());
+
+    const wall = screen.getByRole("region", { name: "El stock del salón" });
+    const units = within(wall)
+      .getAllByRole("link")
+      .filter((link) =>
+        (link.getAttribute("href") ?? "").startsWith("/autos/"),
+      );
+
+    expect(units.length).toBeGreaterThan(0);
+
+    for (const unit of units) {
+      expect(unit.getAttribute("href")).toMatch(/^\/autos\/[a-z0-9-]+$/);
+    }
   });
 });
