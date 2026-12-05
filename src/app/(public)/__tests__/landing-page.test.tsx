@@ -413,7 +413,7 @@ describe("the proof band", () => {
     expect(proof.textContent).toContain("6 reseñas");
   });
 
-  it("prints four whole quotes with author, stars and date", async () => {
+  it("prints two whole quotes with author, stars and date", async () => {
     render(await BroadsideHomePage());
 
     const proof = screen.getByRole("region", {
@@ -421,11 +421,11 @@ describe("the proof band", () => {
     });
     const quotes = within(proof).getAllByRole("figure");
 
-    expect(quotes).toHaveLength(4);
+    expect(quotes).toHaveLength(2);
     expect(proof.textContent).toContain("Mariana Ferreyra");
     expect(proof.textContent).toContain("Compré un Corolla usado");
     expect(within(proof).getAllByRole("img", { name: /de 5$/ })).toHaveLength(
-      4,
+      2,
     );
     expect(proof.querySelector("img")).toBeNull();
   });
@@ -443,7 +443,12 @@ describe("the proof band", () => {
     expect(aggregate["ratingValue"]).toBe(4.8);
     expect(aggregate["reviewCount"]).toBe(6);
     expect(nodes).toHaveLength(6);
-    expect(quotes).toHaveLength(4);
+    expect(quotes).toHaveLength(2);
+    expect(
+      screen
+        .getByRole("region", { name: "Las seis reseñas" })
+        .querySelectorAll("blockquote"),
+    ).toHaveLength(6);
     expect((nodes[0]["author"] as Record<string, unknown>)["name"]).toBe(
       "Mariana Ferreyra",
     );

@@ -167,7 +167,7 @@ export default async function BroadsideHomePage() {
         <ProofBand
           average={summary.average}
           count={summary.count}
-          quotes={quotes}
+          quotes={quotes.slice(0, 2)}
         />
         <section id="lista" aria-labelledby="lista-title" className="bs-list">
           <div className="bs-container">
