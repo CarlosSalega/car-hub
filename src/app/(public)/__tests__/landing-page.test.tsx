@@ -30,6 +30,7 @@ vi.mock("@/lib/site/current", () => ({
 }));
 
 import BroadsideHomePage from "../(broadside)/page";
+import { FAQS } from "@/lib/faqs/curated";
 import { toSiteDefinition } from "@/lib/site/site-definition";
 import { formatKm, formatPrice } from "@/lib/utils";
 import type { Site } from "@generated/prisma/client";
@@ -464,7 +465,7 @@ describe("the proof band", () => {
 
     expect(aggregate["ratingValue"]).toBe(4.9);
     expect(aggregate["reviewCount"]).toBe(10);
-    expect(screen.getByText(/10 reseñas/)).not.toBeNull();
+    expect(screen.getAllByText(/10 reseñas/)).toHaveLength(2);
   });
 });
 
@@ -670,5 +671,234 @@ describe("the trade block", () => {
         .getByRole("link", { name: "Consultar por esta unidad" })
         .getAttribute("href"),
     ).toBe("/autos/volkswagen-taos-2025");
+  });
+});
+
+describe("how we work", () => {
+  function howSection(): HTMLElement {
+    return screen.getByRole("region", { name: "Cómo trabajamos" });
+  }
+
+  it("names the three steps the repo stands behind", async () => {
+    render(await BroadsideHomePage());
+
+    const how = howSection();
+    const steps = within(how).getAllByRole("listitem");
+
+    expect(steps).toHaveLength(3);
+
+    const text = how.textContent ?? "";
+
+    for (const claim of [
+      "Tasamos tu usado",
+      "+Autos",
+      "BNA",
+      "prendario",
+      "evaluación crediticia",
+      "Verificación del automotor",
+      "informe de dominio",
+      "transferencia",
+    ]) {
+      expect(text).toContain(claim);
+    }
+  });
+});
+
+describe("the full reviews", () => {
+  function reviewsSection(): HTMLElement {
+    return screen.getByRole("region", { name: "Las seis reseñas" });
+  }
+
+  it("prints the six curated quotes whole", async () => {
+    render(await BroadsideHomePage());
+
+    const reviews = reviewsSection();
+    const quotes = within(reviews).getAllByRole("figure");
+
+    expect(quotes).toHaveLength(6);
+    expect(reviews.textContent).toContain("4,8");
+    expect(reviews.textContent).toContain("6 reseñas");
+
+    const text = reviews.textContent ?? "";
+
+    for (const author of [
+      "Mariana Ferreyra",
+      "Sebastián Ríos",
+      "Carla Benítez",
+      "Diego Quiroga",
+      "Lucía Sosa",
+      "Martín Etcheverry",
+    ]) {
+      expect(text).toContain(author);
+    }
+
+    expect(reviews.querySelector("img")).toBeNull();
+  });
+});
+
+describe("the brand row", () => {
+  it("names the stock's brands in type, with nothing drawn", async () => {
+    render(await BroadsideHomePage());
+
+    const proof = screen.getByRole("region", { name: "Las marcas del stock" });
+    const text = proof.textContent ?? "";
+
+    for (const brand of STOCK_BRANDS) {
+      expect(text).toContain(brand.name);
+    }
+
+    expect(within(proof).queryByRole("img")).toBeNull();
+  });
+
+  it("renders nothing when the catalogue carries no brand", async () => {
+    state.getStockBrands.mockResolvedValue([]);
+    render(await BroadsideHomePage());
+
+    expect(
+      screen.queryByRole("region", { name: "Las marcas del stock" }),
+    ).toBeNull();
+  });
+});
+
+describe("the visit", () => {
+  function visitSection(): HTMLElement {
+    return screen.getByRole("region", { name: "La sede" });
+  }
+
+  it("prints the address, the phone, the hours and the ways out", async () => {
+    render(await BroadsideHomePage());
+
+    const visit = visitSection();
+    const text = visit.textContent ?? "";
+
+    expect(text).toContain("San Martín 100");
+    expect(text).toContain("Santa Fe");
+    expect(text).toContain(site.identity.contact.phoneDisplay);
+    expect(text).toContain("Lun a Vie");
+
+    const phone = within(visit).getByRole("link", {
+      name: site.identity.contact.phoneDisplay,
+    });
+
+    expect(phone.getAttribute("href")).toBe(site.whatsapp.telHref);
+    expect(
+      within(visit)
+        .getByRole("link", { name: "Cómo llegar" })
+        .getAttribute("href"),
+    ).toBe(site.identity.mapsUrl);
+  });
+
+  it("loads no map before the visitor asks for it", async () => {
+    render(await BroadsideHomePage());
+
+    expect(within(visitSection()).queryByTitle(/Ubicación de/)).toBeNull();
+  });
+
+  it("loads one embed on request and moves focus into it", async () => {
+    const user = userEvent.setup();
+    render(await BroadsideHomePage());
+
+    const visit = visitSection();
+    await user.click(
+      within(visit).getByRole("button", { name: "Ver el mapa" }),
+    );
+
+    const frame = await within(visit).findByTitle(/Ubicación de/);
+    const src = frame.getAttribute("src") ?? "";
+
+    expect(src).toContain("https://maps.google.com/maps");
+    expect(src).not.toContain("0,0");
+    expect(src).toContain(encodeURIComponent(site.identity.address.display));
+    expect(document.activeElement).toBe(frame);
+    expect(
+      within(visit).queryByRole("button", { name: "Ver el mapa" }),
+    ).toBeNull();
+  });
+});
+
+describe("the answers", () => {
+  function faqSection(): HTMLElement {
+    return screen.getByRole("region", { name: "Preguntas frecuentes" });
+  }
+
+  function faqScript(): Record<string, unknown> {
+    const scripts = document.querySelectorAll(
+      'script[type="application/ld+json"]',
+    );
+    const faqs = [...scripts]
+      .map((element) => JSON.parse(element.textContent ?? "{}"))
+      .filter((payload) => payload["@type"] === "FAQPage");
+
+    expect(faqs).toHaveLength(1);
+
+    return faqs[0];
+  }
+
+  it("answers the same six questions its structured data names", async () => {
+    render(await BroadsideHomePage());
+
+    const faq = faqScript();
+    const entities = faq["mainEntity"] as Array<Record<string, unknown>>;
+    const questions = faqSection().querySelectorAll("summary");
+
+    expect(entities).toHaveLength(6);
+    expect(entities).toHaveLength(FAQS.length);
+    expect(questions).toHaveLength(FAQS.length);
+
+    for (const [index, entity] of entities.entries()) {
+      expect(entity["name"]).toBe(FAQS[index].question);
+      expect(
+        (entity["acceptedAnswer"] as Record<string, unknown>)["text"],
+      ).toBe(FAQS[index].answer);
+      expect(questions[index].textContent).toContain(FAQS[index].question);
+    }
+  });
+
+  it("opens each question natively", async () => {
+    const user = userEvent.setup();
+    render(await BroadsideHomePage());
+
+    const summaries = faqSection().querySelectorAll("summary");
+
+    expect(summaries).toHaveLength(6);
+
+    const first = summaries[0].closest("details") as HTMLDetailsElement;
+
+    expect(first.open).toBe(false);
+    await user.click(summaries[0]);
+    expect(first.open).toBe(true);
+    await user.click(summaries[0]);
+    expect(first.open).toBe(false);
+  });
+});
+
+describe("the close", () => {
+  it("signs with the site's name, facts, hours and the routes that exist", async () => {
+    render(await BroadsideHomePage());
+
+    const footer = screen.getByRole("contentinfo");
+    const text = footer.textContent ?? "";
+
+    expect(text).toContain("Autos del Sur");
+    expect(text).toContain("San Martín 100, Santa Fe");
+    expect(text).toContain(site.identity.contact.phoneDisplay);
+    expect(text).toContain("Lun a Vie");
+    expect(text).toContain(String(new Date().getFullYear()));
+    expect(text).not.toMatch(/CUIT|S\.A\.|SRL/i);
+
+    const hrefs = within(footer)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"));
+
+    for (const href of [
+      "/",
+      "/catalogo",
+      "/catalogo?maxKm=0",
+      "#lista",
+      "#permuta",
+      "#preguntas",
+    ]) {
+      expect(hrefs).toContain(href);
+    }
   });
 });

@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
 
+import { BrandRow } from "@/components/broadside/BrandRow";
 import { BroadsideHeader } from "@/components/broadside/BroadsideHeader";
 import { BroadsideSearch } from "@/components/broadside/BroadsideSearch";
+import { FaqBlock } from "@/components/broadside/FaqBlock";
+import { HowWeWork } from "@/components/broadside/HowWeWork";
 import { PriceList, type PriceRow } from "@/components/broadside/PriceList";
 import { ProofBand } from "@/components/broadside/ProofBand";
+import { ReviewsFull } from "@/components/broadside/ReviewsFull";
 import { TradeBlock, type TradeUnit } from "@/components/broadside/TradeBlock";
+import { VisitBlock } from "@/components/broadside/VisitBlock";
 import { FALLBACK_IMAGE, fuelLabels } from "@/lib/constants/constants";
 import { resolveImageUrl } from "@/lib/images/resolve-image-url";
 import { getStockBrands } from "@/lib/queries/brands";
@@ -12,6 +17,7 @@ import { getPublicCarsCount, getPublicLatestCars } from "@/lib/queries/cars";
 import { getPublishedReviewSummary } from "@/lib/queries/reviews";
 import { CURATED_REVIEWS, visibleReviewSummary } from "@/lib/reviews/curated";
 import { withReviewStructuredData } from "@/lib/reviews";
+import { faqPageJsonLd } from "@/lib/faqs/structured-data";
 import { getSiteDefinition } from "@/lib/site/current";
 import { safeJsonParse } from "@/lib/utils";
 import { buildPageMetadata } from "@/site/contract";
@@ -124,6 +130,10 @@ export default async function BroadsideHomePage() {
           __html: JSON.stringify(dealerJsonLd(site, reviewSummary)),
         }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageJsonLd()) }}
+      />
       <main id="main-content">
         <section aria-labelledby="aviso-title" className="bs-hero">
           <div className="bs-container">
@@ -159,7 +169,7 @@ export default async function BroadsideHomePage() {
           count={summary.count}
           quotes={quotes}
         />
-        <section aria-labelledby="lista-title" className="bs-list">
+        <section id="lista" aria-labelledby="lista-title" className="bs-list">
           <div className="bs-container">
             <h2 id="lista-title">El aviso de precios</h2>
             <PriceList
@@ -182,18 +192,55 @@ export default async function BroadsideHomePage() {
             <TradeBlock units={units} whatsappHref={tradeWhatsapp} />
           </div>
         </section>
+        <HowWeWork />
+        <ReviewsFull
+          average={summary.average}
+          count={summary.count}
+          quotes={CURATED_REVIEWS}
+        />
+        <BrandRow brands={brands} />
+        <VisitBlock
+          name={site.identity.name}
+          street={site.identity.address.street}
+          locality={site.identity.address.locality}
+          addressDisplay={site.identity.address.display}
+          hoursDisplay={site.identity.hoursDisplay}
+          phoneDisplay={site.identity.contact.phoneDisplay}
+          telHref={site.whatsapp.telHref}
+          whatsappHref={site.whatsapp.href}
+          mapsUrl={site.identity.mapsUrl}
+          latitude={site.identity.geo.latitude}
+          longitude={site.identity.geo.longitude}
+        />
+        <FaqBlock />
       </main>
       <footer className="bs-colophon">
-        <div className="bs-container bs-colophon-row">
-          <strong>{site.identity.name}</strong>
-          <span>{site.identity.address.display}</span>
-          <a href={site.whatsapp.telHref}>
-            {site.identity.contact.phoneDisplay}
-          </a>
-          <nav aria-label="Cierre">
-            <a href="/">Portada</a>
-            <a href="/catalogo">Catálogo</a>
-          </nav>
+        <div className="bs-container">
+          <div className="bs-colophon-grid">
+            <div>
+              <strong>{site.identity.name}</strong>
+              <p>{site.identity.address.display}</p>
+              <p>
+                <a href={site.whatsapp.telHref}>
+                  {site.identity.contact.phoneDisplay}
+                </a>
+              </p>
+              {site.identity.hoursDisplay.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
+            <nav aria-label="Cierre">
+              <a href="/">Portada</a>
+              <a href="/catalogo">Catálogo</a>
+              <a href="/catalogo?maxKm=0">0 km</a>
+              <a href="#lista">Precios</a>
+              <a href="#permuta">Permuta</a>
+              <a href="#preguntas">Preguntas</a>
+            </nav>
+          </div>
+          <p className="bs-legal">
+            {site.identity.name}, {new Date().getFullYear()}
+          </p>
         </div>
       </footer>
     </>
