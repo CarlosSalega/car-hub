@@ -115,3 +115,20 @@ Directory` + `Flat Design` porque es el único registro que ninguna de las cuatr
   pregunta para el dueño, no una decisión de la página.
 - **L14** (evidence, T3) — Gate: 19 tests de la landing en verde (11 previos + 8 nuevos), `tsc` 0
   errores, prettier limpio.
+- **L15** (evidence, T4) — Barrido medido en 1440 / 768 / 375 / 320 con servidor propio en 3100 (el 3000
+  del dueño nunca se tocó). Sin scroll horizontal en ningún ancho; contrastes calculados desde
+  `getComputedStyle`: cuerpo 17,06:1, lead 9,9:1, atenuado 7,24:1, rojo de acción 4,83:1 sobre su relleno,
+  cierre 14,63:1. Foco: un Tab lleva al wordmark con anillo de 3 px. `prefers-reduced-motion` colapsa las
+  transiciones. Las nueve imágenes llevan `width`, `height` y `alt`. Un `h1`, un `main`, un `footer`, diez
+  `h2` en el orden que los tests fijan y las once secciones con su `aria-labelledby`. El mapa sigue sin
+  pedir nada a terceros hasta el clic: cero `iframe` antes, uno después con la dirección codificada, foco
+  al marco.
+- **L16** (evidence, T4) — Cuatro defectos probados por medición y corregidos, todos en la hoja: el
+  wordmark medía 36 px de alto y el pie 40 px (ambos a 44), la cabecera rompía el ancho a 320 px y las
+  puertas se recortaban en x=352, y —el peor— los bloques `@media` de 1024/720 estaban escritos **antes**
+  de las reglas base que debían pisar, así que no aplicaban nunca: la permuta seguía a dos columnas a
+  375 px. Movidos al final de la hoja, la página vuelve a apilar como se escribió en T1–T3.
+- **L17** (decision, T4) — El checkbox de consentimiento mide 20×20 y se deja así: su etiqueta tiene 44 px
+  de alto y conmuta el control, así que el blanco efectivo cumple; agrandarlo a 44 sería una decisión de
+  diseño, no una corrección. Y `pnpm lint` sigue sin poder correr por el `eslint-plugin-react-hooks`
+  ausente: se reporta, no se instala.

@@ -195,6 +195,9 @@ body {
   min-height: 76px;
 }
 .mk-wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-family: var(--mk-font-display);
   font-size: var(--mk-text-xl);
   font-weight: 700;
@@ -451,7 +454,7 @@ body {
 .mk-colophon a {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
+  min-height: 44px;
   color: #ffffff;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -503,88 +506,6 @@ body {
   border-radius: var(--mk-radius);
   background: var(--mk-primary);
   color: #ffffff;
-}
-@media (max-width: 1024px) {
-  .mk-hero-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--mk-space-xl);
-  }
-  .mk-hero-media {
-    max-width: 560px;
-  }
-  .mk-search-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .mk-search-row .mk-action {
-    grid-column: 1 / -1;
-    justify-self: start;
-  }
-  .mk-category-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .mk-trust-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--mk-space-md);
-  }
-  .mk-colophon-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .mk-stock-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .mk-trade-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .mk-visit-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 720px) {
-  .mk-header-row {
-    grid-template-columns: 1fr auto;
-    gap: var(--mk-space-sm);
-    padding-block: var(--mk-space-xs);
-  }
-  .mk-doors {
-    grid-column: 1 / -1;
-    order: 3;
-    gap: var(--mk-space-md);
-    border-top: 1px solid var(--mk-border);
-    padding-top: var(--mk-space-xs);
-  }
-  .mk-contact a:first-child {
-    font-size: var(--mk-text-sm);
-  }
-  .mk-hero {
-    padding-block: var(--mk-space-xl) var(--mk-space-lg);
-  }
-  .mk-search-row,
-  .mk-category-list {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .mk-search {
-    padding: var(--mk-space-md);
-  }
-  .mk-category {
-    min-height: 0;
-  }
-  .mk-colophon-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--mk-space-lg);
-  }
-  .mk-stock-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .mk-enquiry-form {
-    padding: var(--mk-space-md);
-  }
-  .mk-how-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .mk-map iframe,
-  .mk-map-idle {
-    min-height: 280px;
-  }
 }
 .mk-stock {
   padding-block: var(--mk-space-2xl);
@@ -1019,6 +940,97 @@ body {
   color: var(--mk-secondary);
   max-width: 70ch;
   text-wrap: pretty;
+}
+@media (max-width: 1024px) {
+  .mk-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mk-space-xl);
+  }
+  .mk-hero-media {
+    max-width: 560px;
+  }
+  .mk-search-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mk-search-row .mk-action {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  .mk-category-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mk-trust-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mk-space-md);
+  }
+  .mk-colophon-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mk-stock-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mk-trade-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mk-visit-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .mk-header-row {
+    grid-template-columns: 1fr auto;
+    gap: var(--mk-space-sm);
+    padding-block: var(--mk-space-xs);
+  }
+  .mk-header-row > nav {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+  .mk-doors {
+    grid-column: 1 / -1;
+    order: 3;
+    gap: var(--mk-space-md);
+    border-top: 1px solid var(--mk-border);
+    padding-top: var(--mk-space-xs);
+  }
+  .mk-contact a:first-child {
+    font-size: var(--mk-text-sm);
+  }
+  .mk-hero {
+    padding-block: var(--mk-space-xl) var(--mk-space-lg);
+  }
+  .mk-search-row,
+  .mk-category-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mk-search {
+    padding: var(--mk-space-md);
+  }
+  .mk-category {
+    min-height: 0;
+  }
+  .mk-colophon-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mk-space-lg);
+  }
+  .mk-stock-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mk-enquiry-form {
+    padding: var(--mk-space-md);
+  }
+  .mk-how-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mk-map iframe,
+  .mk-map-idle {
+    min-height: 280px;
+  }
+}
+@media (max-width: 380px) {
+  .mk-header-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   [data-surface="market"] * {
