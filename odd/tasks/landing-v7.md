@@ -49,7 +49,7 @@ quedan intactas: `feat/landing-rebuild` (Terrazzo), `feat/landing-v4` (pared de 
 | --- | ------------------------------------------------------------------------------------------------------------------------------ | ------ |
 | T1  | Superficie `market`: hoja, tipos, layout, cabecera con buscador y teléfono, hero de búsqueda, categorías y franja de confianza | hecho  |
 | T2  | El listado destacado y la permuta como segundo camino                                                                          | hecho  |
-| T3  | Cómo trabajamos, reseñas, marcas, sede con mapa, preguntas y cierre                                                            |        |
+| T3  | Cómo trabajamos, reseñas, marcas, sede con mapa, preguntas y cierre                                                            | hecho  |
 | T4  | Barrido: chequeos del sistema (a11y, touch, contraste, motion), impeccable, tres anchos e informe                              |        |
 
 ## Log
@@ -100,3 +100,18 @@ Directory` + `Flat Design` porque es el único registro que ninguna de las cuatr
   `src/components/leads/`: la validación, el honeypot y la atribución siguen siendo una sola
   implementación, y el camino de escritura sigue siendo `POST /api/leads`. La diferencia con v6 es que
   la página ahora sí ofrece el formulario, en lugar de dejar sólo el teléfono.
+- **L12** (evidence, T3) — Los cinco bloques que faltaban, reconstruidos sobre los hechos de la rama
+  hermana y no inventados: cómo trabajamos en tres pasos (tasación, saldo a crédito por +Autos/BNA o
+  prendario con montos, plazos y tasas a cargo del banco, y papeles y verificación acá), las seis
+  reseñas en filas con el agregado real, las ocho marcas en una fila reglada sin logos, la sede con el
+  mapa a pedido —cero pedidos a terceros antes del clic, uno después, `q` con la dirección codificada y
+  nunca `0,0`, foco al marco— y las seis preguntas nativas con su `FAQPage`. La franja de prueba sigue
+  mostrando **una** cita como muestra y el bloque de abajo las seis: el `<h2>` de cada sección y la
+  lista ordenada de titulares quedaron fijados por test.
+- **L13** (decision, T3) — Vuelve la frase que ya estaba señalada en v6: «Tasamos tu usado … el mismo
+  día» vive en `src/lib/faqs/curated.ts`, que es dato curado y puede haberlo escrito un agente en una
+  ronda anterior. La prosa de la página no la repite (`Cómo trabajamos` dice lo que se hace, no cuándo),
+  pero el FAQ la sigue diciendo. Si la promesa no es del negocio, hay que sacarla también de ahí: es una
+  pregunta para el dueño, no una decisión de la página.
+- **L14** (evidence, T3) — Gate: 19 tests de la landing en verde (11 previos + 8 nuevos), `tsc` 0
+  errores, prettier limpio.

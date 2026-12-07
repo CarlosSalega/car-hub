@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 
+import { BrandRow } from "@/components/market/BrandRow";
 import { CategoryRow } from "@/components/market/CategoryRow";
+import { FaqBlock } from "@/components/market/FaqBlock";
+import { HowWeWork } from "@/components/market/HowWeWork";
 import { MarketColophon } from "@/components/market/MarketColophon";
 import { MarketEnquiry } from "@/components/market/MarketEnquiry";
 import { MarketHeader } from "@/components/market/MarketHeader";
@@ -9,9 +12,12 @@ import {
   MarketTrade,
   type MarketTradeUnit,
 } from "@/components/market/MarketTrade";
+import { ReviewsFull } from "@/components/market/ReviewsFull";
 import { StockList, type StockRow } from "@/components/market/StockList";
 import { TrustBand } from "@/components/market/TrustBand";
+import { VisitBlock } from "@/components/market/VisitBlock";
 import { FALLBACK_IMAGE, fuelLabels } from "@/lib/constants/constants";
+import { faqPageJsonLd } from "@/lib/faqs/structured-data";
 import { resolveImageUrl } from "@/lib/images/resolve-image-url";
 import { getStockBrands } from "@/lib/queries/brands";
 import { getPublicCarsCount, getPublicLatestCars } from "@/lib/queries/cars";
@@ -133,6 +139,10 @@ export default async function MarketHomePage() {
           __html: JSON.stringify(dealerJsonLd(site, reviewSummary)),
         }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageJsonLd()) }}
+      />
       <main id="main-content">
         <MarketHero
           totalCars={totalCars}
@@ -187,6 +197,27 @@ export default async function MarketHomePage() {
             <MarketEnquiry />
           </div>
         </section>
+        <HowWeWork />
+        <ReviewsFull
+          average={summary.average}
+          count={summary.count}
+          quotes={CURATED_REVIEWS}
+        />
+        <BrandRow brands={brands} />
+        <VisitBlock
+          name={site.identity.name}
+          street={site.identity.address.street}
+          locality={site.identity.address.locality}
+          addressDisplay={site.identity.address.display}
+          hoursDisplay={site.identity.hoursDisplay}
+          phoneDisplay={site.identity.contact.phoneDisplay}
+          telHref={site.whatsapp.telHref}
+          whatsappHref={site.whatsapp.href}
+          mapsUrl={site.identity.mapsUrl}
+          latitude={site.identity.geo.latitude}
+          longitude={site.identity.geo.longitude}
+        />
+        <FaqBlock />
       </main>
       <MarketColophon
         siteName={site.identity.name}

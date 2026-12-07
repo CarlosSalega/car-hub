@@ -30,6 +30,7 @@ vi.mock("@/lib/site/current", () => ({
 }));
 
 import MarketHomePage from "../(market)/page";
+import { FAQS } from "@/lib/faqs/curated";
 import { CURATED_REVIEWS } from "@/lib/reviews/curated";
 
 const SITE = {
@@ -63,6 +64,11 @@ const BRANDS = [
   { id: "brand-toyota", name: "Toyota" },
   { id: "brand-vw", name: "Volkswagen" },
   { id: "brand-ford", name: "Ford" },
+  { id: "brand-fiat", name: "Fiat" },
+  { id: "brand-chevrolet", name: "Chevrolet" },
+  { id: "brand-peugeot", name: "Peugeot" },
+  { id: "brand-renault", name: "Renault" },
+  { id: "brand-nissan", name: "Nissan" },
 ];
 
 const LATEST_CARS = [
@@ -251,7 +257,7 @@ describe("market landing", () => {
     const structured = document.querySelectorAll(
       'script[type="application/ld+json"]',
     );
-    expect(structured).toHaveLength(1);
+    expect(structured).toHaveLength(2);
     const jsonLd = JSON.parse(structured[0].textContent ?? "{}");
     expect(jsonLd["@type"]).toBe("AutoDealer");
     expect(jsonLd.name).toBe(SITE.identity.name);
@@ -314,6 +320,172 @@ describe("market landing", () => {
     await user.clear(value);
     await user.type(value, "100000000");
     expect(trade.textContent).toContain("Cubrís el precio final");
+  });
+
+  it("orders every section heading the way the page promises", async () => {
+    const main = await renderPage();
+    expect(
+      within(main)
+        .getAllByRole("heading", { level: 2 })
+        .map((heading) => heading.textContent),
+    ).toEqual([
+      "Por dónde empezar",
+      "Lo que dicen quienes compraron",
+      "El stock publicado",
+      "Tu usado como parte de pago",
+      "¿No encontrás el tuyo?",
+      "Cómo trabajamos",
+      "Las seis reseñas",
+      "Las marcas del stock",
+      "La sede",
+      "Preguntas frecuentes",
+    ]);
+  });
+
+  it("names how the dealership works in three steps, without new promises", async () => {
+    const main = await renderPage();
+    const how = within(main).getByRole("region", {
+      name: "Cómo trabajamos",
+    });
+    expect(within(how).getAllByRole("listitem")).toHaveLength(3);
+    for (const claim of [
+      "Tasamos tu usado",
+      "+Autos",
+      "BNA",
+      "prendario",
+      "evaluación crediticia",
+      "Verificación del automotor",
+      "informe de dominio",
+      "transferencia",
+    ]) {
+      expect(how.textContent).toContain(claim);
+    }
+  });
+
+  it("prints the six curated reviews as rows, beside the trust strip sample", async () => {
+    const main = await renderPage();
+    const reviews = within(main).getByRole("region", {
+      name: "Las seis reseñas",
+    });
+    expect(reviews.textContent).toContain("4,8");
+    expect(reviews.textContent).toContain("6 reseñas");
+    expect(within(reviews).getAllByRole("figure")).toHaveLength(6);
+    for (const review of CURATED_REVIEWS) {
+      expect(reviews.textContent).toContain(review.authorName);
+      expect(reviews.textContent).toContain(review.text.slice(0, 48));
+    }
+    const snippet = CURATED_REVIEWS[0].text.slice(0, 48);
+    const blocks = within(main).getAllByText(
+      (_, element) =>
+        element?.tagName === "BLOCKQUOTE" &&
+        (element.textContent ?? "").includes(snippet),
+    );
+    expect(blocks).toHaveLength(2);
+  });
+
+  it("rules the eight stock brands in type, with nothing drawn", async () => {
+    const main = await renderPage();
+    const brands = within(main).getByRole("region", {
+      name: "Las marcas del stock",
+    });
+    expect(BRANDS).toHaveLength(8);
+    for (const brand of BRANDS) {
+      expect(brands.textContent).toContain(brand.name);
+    }
+    expect(brands.querySelector("img, svg")).toBeNull();
+  });
+
+  it("prints the seat with its address, phone, hours and ways out", async () => {
+    const main = await renderPage();
+    const visit = within(main).getByRole("region", { name: "La sede" });
+    expect(visit.textContent).toContain(SITE.identity.address.street);
+    expect(visit.textContent).toContain(SITE.identity.address.locality);
+    for (const line of SITE.identity.hoursDisplay) {
+      expect(visit.textContent).toContain(line);
+    }
+    const phone = within(visit).getByRole("link", {
+      name: SITE.identity.contact.phoneDisplay,
+    });
+    expect(phone.getAttribute("href")).toBe(SITE.whatsapp.telHref);
+    expect(
+      within(visit)
+        .getByRole("link", { name: "WhatsApp" })
+        .getAttribute("href"),
+    ).toBe(SITE.whatsapp.href);
+    expect(
+      within(visit)
+        .getByRole("link", { name: "Cómo llegar" })
+        .getAttribute("href"),
+    ).toBe(SITE.identity.mapsUrl);
+  });
+
+  it("requests no map before the visitor asks, then loads one embed from the address", async () => {
+    const user = userEvent.setup();
+    state.getSiteDefinition.mockResolvedValue({
+      ...SITE,
+      identity: {
+        ...SITE.identity,
+        geo: { latitude: 0, longitude: 0 },
+      },
+    });
+    const main = await renderPage();
+    const visit = within(main).getByRole("region", { name: "La sede" });
+    expect(visit.querySelector("iframe")).toBeNull();
+    await user.click(
+      within(visit).getByRole("button", { name: "Ver el mapa" }),
+    );
+    const frames = visit.querySelectorAll("iframe");
+    expect(frames).toHaveLength(1);
+    const src = frames[0].getAttribute("src") ?? "";
+    expect(src).toContain("https://maps.google.com/maps");
+    expect(src).not.toContain("0,0");
+    expect(src).toContain(encodeURIComponent(SITE.identity.address.display));
+    expect(frames[0].getAttribute("title")).toMatch(/Ubicación de/);
+    expect(document.activeElement).toBe(frames[0]);
+    expect(
+      within(visit).queryByRole("button", { name: "Ver el mapa" }),
+    ).toBeNull();
+  });
+
+  it("answers the same six questions its structured data names", async () => {
+    const main = await renderPage();
+    const faq = within(main).getByRole("region", {
+      name: "Preguntas frecuentes",
+    });
+    const summaries = faq.querySelectorAll("summary");
+    expect(summaries).toHaveLength(FAQS.length);
+    const scripts = document.querySelectorAll(
+      'script[type="application/ld+json"]',
+    );
+    expect(scripts).toHaveLength(2);
+    const payload = [...scripts]
+      .map((element) => JSON.parse(element.textContent ?? "{}"))
+      .find((entry) => entry["@type"] === "FAQPage");
+    expect(payload).toBeTruthy();
+    const entities = payload["mainEntity"] as Array<Record<string, unknown>>;
+    expect(entities.map((entity) => entity["name"])).toEqual(
+      FAQS.map((item) => item.question),
+    );
+    for (const [index, entity] of entities.entries()) {
+      expect(
+        (entity["acceptedAnswer"] as Record<string, unknown>)["text"],
+      ).toBe(FAQS[index].answer);
+      expect(summaries[index].textContent).toContain(FAQS[index].question);
+    }
+  });
+
+  it("opens each question natively", async () => {
+    const user = userEvent.setup();
+    const main = await renderPage();
+    const faq = within(main).getByRole("region", {
+      name: "Preguntas frecuentes",
+    });
+    const summaries = faq.querySelectorAll("summary");
+    expect(summaries).toHaveLength(6);
+    const first = summaries[0].closest("details") as HTMLDetailsElement;
+    expect(first.open).toBe(false);
+    await user.click(summaries[0]);
+    expect(first.open).toBe(true);
   });
 
   it("asks for the enquiry with visible labels and a required consent", async () => {
