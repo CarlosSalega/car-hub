@@ -1,4 +1,4 @@
-interface BroadsideHeaderProps {
+interface MarketHeaderProps {
   siteName: string;
   phoneDisplay: string;
   telHref: string;
@@ -6,21 +6,21 @@ interface BroadsideHeaderProps {
   sellHref: string;
 }
 
-export function BroadsideHeader({
+export function MarketHeader({
   siteName,
   phoneDisplay,
   telHref,
   whatsappHref,
   sellHref,
-}: BroadsideHeaderProps) {
+}: MarketHeaderProps) {
   return (
-    <header className="bs-header">
-      <div className="bs-container bs-header-row">
-        <a className="bs-wordmark" href="/">
+    <header className="mk-header">
+      <div className="mk-container mk-header-row">
+        <a className="mk-wordmark" href="/">
           {siteName}
         </a>
         <nav aria-label="Puertas">
-          <ul className="bs-doors">
+          <ul className="mk-doors">
             <li>
               <a href="/catalogo">Comprar</a>
             </li>
@@ -29,11 +29,11 @@ export function BroadsideHeader({
             </li>
           </ul>
         </nav>
-        <p className="bs-tel">
-          <strong>
-            <a href={telHref}>{phoneDisplay}</a>
-          </strong>
-          <a href={whatsappHref}>WhatsApp</a>
+        <p className="mk-contact">
+          <a href={telHref}>{phoneDisplay}</a>
+          <a className="mk-contact-flat" href={whatsappHref}>
+            WhatsApp
+          </a>
         </p>
       </div>
     </header>

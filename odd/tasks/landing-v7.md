@@ -1,0 +1,90 @@
+# Landing v7 — el mercado del salón
+
+Rama `feat/landing-v7`, cortada de `feat/landing-v6` en `2c66e46`. Las otras cinco ramas de diseño
+quedan intactas: `feat/landing-rebuild` (Terrazzo), `feat/landing-v4` (pared de prints),
+`feat/landing-v5` (Console), `feat/landing-v6` (Broadside) y `archive/landing-art-direction-v1`.
+
+## El pedido, verbatim
+
+> «creemos una rama nueva y hagamos otro rediseño desde 0 en ella, ya hemos utilizado ux ui pro max?»
+
+## Specs
+
+- **S1** — El rediseño es de `/` y de nada más. `/catalogo`, `/autos/<slug>`, el 404 y `/admin`
+  siguen como están en `feat/landing-v6`.
+- **S2** — La página vende usados y 0km y produce consultas: cada camino termina en el formulario que
+  ya archiva un `Lead` por `POST /api/leads` o en el teléfono/WhatsApp del `Site`. No se agrega otro
+  camino de escritura ni se toca el modelo ni la validación.
+- **S3** — Nada inventado: stock, precios, años, kilómetros, marcas, reseñas, dirección y horarios
+  salen de la base o de la fila `Site`. Ninguna tasa, cuota, plazo, cliente ni métrica que el repo no
+  tenga.
+- **S4** — Autoridad: **`ui-ux-pro-max`**, por primera vez en las cinco rondas. Sistema derivado con
+  `search.py --design-system` (producto `automotive classifieds price list trust`, dials variance 4 /
+  motion 4 / density 4) más las consultas puntuales de `color` y `typography`:
+  - **Patrón** `Marketplace / Directory` — la búsqueda es la CTA principal, después categorías,
+    listado destacado y confianza.
+  - **Estilo** `Flat Design` — 2D, sin sombras ni gradientes, líneas limpias, tipografía al mando,
+    iconos SVG, carga rápida.
+  - **Paleta** `Automotive/Car Dealership` — `#1E293B` primario, `#334155` secundario, `#DC2626`
+    acento/CTA, `#F8FAFC` fondo, `#0F172A` texto, `#E9EDF1` muted, `#475569` muted-foreground,
+    `#E2E8F0` borde.
+  - **Tipografía** `Sports/Fitness` — Barlow Condensed 400–700 para titulares y precios, Barlow
+    300–700 para el cuerpo.
+  - **Motion** del tier Standard del sistema, recortado a lo que el propio sistema manda: sin
+    `back.out` sobre datos, transiciones de 150–200 ms, `prefers-reduced-motion` respetado.
+  - **Anti-patrones del sistema, vinculantes**: nada de sombras ni gradientes, iconos SVG (nunca
+    emoji), etiquetas visibles en los formularios (nunca sólo placeholder), cuerpo ≥ 12 px, blancos
+    táctiles ≥ 44 px, contraste de texto 4.5:1, foco visible, sin scroll horizontal.
+- **S5** — Gramática de la página, en este orden: cabecera con las dos puertas y el teléfono · hero de
+  búsqueda con el conteo real en el botón · categorías reales (0 km / usadas / permuta) · el listado
+  destacado · la permuta · cómo trabajamos · reseñas · marcas · sede con mapa · preguntas · cierre.
+- **S6** — Sin comentarios en el código nuevo; la hoja nueva lleva el sello del sistema derivado en
+  sus primeras líneas.
+- **S7** — El dev server del dueño no se reinicia ni se compite. Verificación contra
+  `http://localhost:3000`.
+
+## Tasks
+
+| ID  | Qué                                                                                                                            | Estado |
+| --- | ------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| Y1  | Superficie `market`: hoja, tipos, layout, cabecera con buscador y teléfono, hero de búsqueda, categorías y franja de confianza | hecho  |
+| Y2  | El listado destacado y la permuta como segundo camino                                                                          |        |
+| Y3  | Cómo trabajamos, reseñas, marcas, sede con mapa, preguntas y cierre                                                            |        |
+| Y4  | Barrido: chequeos del sistema (a11y, touch, contraste, motion), impeccable, tres anchos e informe                              |        |
+
+## Log
+
+- **L1** (user, verbatim) — ver «El pedido, verbatim».
+- **L2** (evidence) — `ui-ux-pro-max` no se había usado en ninguna de las cuatro rondas anteriores:
+  `grep -rn "ui-ux-pro-max" odd/` no devuelve nada, no hay commit que lo nombre, y su única aparición
+  en el repo es `skills-lock.json:169`. Las autoridades anteriores fueron `scroll-craft` (ronda uno),
+  `hallmark 2.0.0` (rebuild/Terrazzo, v5/Console, v6/Broadside) y `design-taste-frontend` (v4).
+- **L3** (decision) — Tres sistemas se pidieron al motor y se evaluaron. Se elige `Marketplace /
+Directory` + `Flat Design` porque es el único registro que ninguna de las cuatro rondas tocó: las
+  anteriores fueron editorial callado (v4), panel oscuro de instrumentos (v5) y aviso clasificado con
+  capitales de madera (v6). Se descarta el sistema `Brutalism` (dials 8) porque su registro —tinta
+  cruda, bordes visibles, Syncopate y Space Mono— repite la zona de v6 y su cuerpo monoespaciado
+  castiga la prosa en castellano. Se descarta `Liquid Glass` + `Scroll-Triggered Storytelling` porque
+  el relato por capítulos ya se rechazó en la ronda uno y el vidrio de Apple no es el material de un
+  playón.
+- **L4** (decision) — Se conserva la paleta y la tipografía que el motor devuelve para la categoría en
+  lugar de autorizar otras: `Automotive/Car Dealership` y `Sports/Fitness (Barlow Condensed + Barlow)`
+  son las entradas de la base para este producto, no una elección de gusto por encima de ella.
+- **L5** (decision) — La rama reemplaza a v6 en el árbol, como v5 reemplazó a v4: `(broadside)` y
+  `src/components/broadside/` salen de esta rama (viven en `feat/landing-v6`), para que el árbol tenga
+  una sola landing.
+- **L6** (evidence, Y1) — El pliegue: titular en Barlow Condensed, el conteo real en tres cifras (18
+  publicadas, 3 sin kilómetros, 8 marcas), la plancha del salón y el buscador como objeto dominante. El
+  buscador es un `GET` de verdad a `/catalogo` con los tres parámetros que el catálogo ya lee (`q`,
+  `brand`, `maxKm`) y el botón dice el stock real, `Buscar entre 18 unidades`; cada campo lleva etiqueta
+  visible, nunca sólo placeholder. Las categorías no prometen nada: 3 sin kilómetros y 15 usadas salen
+  de `getPublicCarsCount`, y la tercera puerta ancla a la permuta.
+- **L7** (decision, Y1) — La cabecera quedó con las puertas y el teléfono, sin un segundo buscador: el
+  buscador vive en el pliegue y dos formularios de búsqueda a un palmo no son el patrón. S5 se corrigió
+  para decir lo que la página hace.
+- **L8** (decision, Y1) — El cierre entró en Y1 y no en Y3: sin él la página termina en la franja de
+  prueba y se lee inacabada en cada revisión intermedia. Y3 lo que agrega es la revisión de las rutas
+  del cierre cuando existan las secciones que enlaza.
+- **L9** (decision, Y1) — El `FAQPage` no se emite todavía: las preguntas visibles llegan en Y3, y
+  declarar en el marcado estructurado lo que la página no muestra es lo que el proyecto prohíbe. Hasta
+  entonces la página declara sólo el `AutoDealer`, y el test lo fija en negativo.

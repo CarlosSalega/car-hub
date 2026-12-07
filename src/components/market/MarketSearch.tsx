@@ -1,4 +1,4 @@
-interface BroadsideSearchProps {
+interface MarketSearchProps {
   brands: Array<{ id: string; name: string }>;
   totalCars: number;
 }
@@ -11,24 +11,24 @@ const KM_STEPS = [
   { value: "100000", label: "Hasta 100.000 km" },
 ];
 
-export function BroadsideSearch({ brands, totalCars }: BroadsideSearchProps) {
+export function MarketSearch({ brands, totalCars }: MarketSearchProps) {
   return (
-    <form className="bs-search" method="get" action="/catalogo">
-      <p className="bs-search-head">El catálogo, por las buenas</p>
-      <div className="bs-search-row">
-        <p className="bs-field">
-          <label htmlFor="bs-q">Marca, modelo o palabra</label>
+    <form className="mk-search" method="get" action="/catalogo" role="search">
+      <p className="mk-search-head">Buscar en el stock</p>
+      <div className="mk-search-row">
+        <p className="mk-field">
+          <label htmlFor="mk-q">Marca, modelo o palabra</label>
           <input
-            id="bs-q"
+            id="mk-q"
             name="q"
             type="search"
             autoComplete="off"
             placeholder="Hilux, Taos, automático"
           />
         </p>
-        <p className="bs-field">
-          <label htmlFor="bs-brand">Marca</label>
-          <select id="bs-brand" name="brand" defaultValue="">
+        <p className="mk-field">
+          <label htmlFor="mk-brand">Marca</label>
+          <select id="mk-brand" name="brand" defaultValue="">
             <option value="">Todas las marcas</option>
             {brands.map((brand) => (
               <option key={brand.id} value={brand.id}>
@@ -37,9 +37,9 @@ export function BroadsideSearch({ brands, totalCars }: BroadsideSearchProps) {
             ))}
           </select>
         </p>
-        <p className="bs-field">
-          <label htmlFor="bs-maxKm">Kilómetros</label>
-          <select id="bs-maxKm" name="maxKm" defaultValue="">
+        <p className="mk-field">
+          <label htmlFor="mk-maxKm">Kilómetros</label>
+          <select id="mk-maxKm" name="maxKm" defaultValue="">
             {KM_STEPS.map((step) => (
               <option key={step.label} value={step.value}>
                 {step.label}
@@ -47,7 +47,7 @@ export function BroadsideSearch({ brands, totalCars }: BroadsideSearchProps) {
             ))}
           </select>
         </p>
-        <button className="bs-action" type="submit">
+        <button className="mk-action" type="submit">
           Buscar entre {totalCars} unidades
         </button>
       </div>
