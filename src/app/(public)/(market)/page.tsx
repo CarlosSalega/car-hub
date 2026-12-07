@@ -2,15 +2,24 @@ import type { Metadata } from "next";
 
 import { CategoryRow } from "@/components/market/CategoryRow";
 import { MarketColophon } from "@/components/market/MarketColophon";
+import { MarketEnquiry } from "@/components/market/MarketEnquiry";
 import { MarketHeader } from "@/components/market/MarketHeader";
 import { MarketHero } from "@/components/market/MarketHero";
+import {
+  MarketTrade,
+  type MarketTradeUnit,
+} from "@/components/market/MarketTrade";
+import { StockList, type StockRow } from "@/components/market/StockList";
 import { TrustBand } from "@/components/market/TrustBand";
+import { FALLBACK_IMAGE, fuelLabels } from "@/lib/constants/constants";
+import { resolveImageUrl } from "@/lib/images/resolve-image-url";
 import { getStockBrands } from "@/lib/queries/brands";
-import { getPublicCarsCount } from "@/lib/queries/cars";
+import { getPublicCarsCount, getPublicLatestCars } from "@/lib/queries/cars";
 import { getPublishedReviewSummary } from "@/lib/queries/reviews";
 import { CURATED_REVIEWS, visibleReviewSummary } from "@/lib/reviews/curated";
 import { withReviewStructuredData } from "@/lib/reviews";
 import { getSiteDefinition } from "@/lib/site/current";
+import { safeJsonParse } from "@/lib/utils";
 import { buildPageMetadata } from "@/site/contract";
 import { sitePath } from "@/site/paths";
 import { whatsappHref } from "@/site/whatsapp";
@@ -50,17 +59,64 @@ function dealerJsonLd(
   );
 }
 
+const LIST_COUNT = 8;
+
+type LatestCar = Awaited<ReturnType<typeof getPublicLatestCars>>[number];
+
+function firstImageKey(images: unknown): string | null {
+  const list = Array.isArray(images)
+    ? images
+    : safeJsonParse<string[]>((images as string | null) ?? "", []);
+  return (list[0] as string | undefined) ?? null;
+}
+
+function toStockRow(car: LatestCar): StockRow {
+  const key = firstImageKey(car.images);
+  return {
+    id: car.id,
+    slug: car.slug,
+    title: car.title,
+    version: car.version ?? "",
+    year: car.year,
+    kilometers: car.kilometers,
+    fuel: fuelLabels[car.fuelType] ?? car.fuelType,
+    price: car.price,
+    currency: car.currency,
+    image: key ? resolveImageUrl(key, "card") : FALLBACK_IMAGE,
+  };
+}
+
+function toTradeUnit(car: LatestCar): MarketTradeUnit {
+  return {
+    slug: car.slug,
+    title: car.title,
+    year: car.year,
+    price: car.price,
+    currency: car.currency,
+  };
+}
+
 export default async function MarketHomePage() {
-  const [site, totalCars, zeroKmCars, brands, reviewSummary] =
+  const [site, totalCars, zeroKmCars, latestCars, brands, reviewSummary] =
     await Promise.all([
       getSiteDefinition(),
       getPublicCarsCount({}),
       getPublicCarsCount({ maxKm: 0 }),
+      getPublicLatestCars(LIST_COUNT),
       getStockBrands(),
       getPublishedReviewSummary(),
     ]);
   const summary = visibleReviewSummary(reviewSummary);
   const sellHref = "#permuta";
+  const available = (latestCars as LatestCar[]).filter(
+    (car) => car.status === "AVAILABLE",
+  );
+  const rows = available.map(toStockRow);
+  const units = available.map(toTradeUnit);
+  const tradeWhatsapp = whatsappHref(
+    site.whatsapp.digits,
+    "Quiero vender mi auto. ¿Coordinamos una tasación?",
+  );
 
   return (
     <>
@@ -95,6 +151,42 @@ export default async function MarketHomePage() {
           quote={CURATED_REVIEWS[0]}
           reviewsHref="#resenas"
         />
+        <section id="stock" aria-labelledby="stock-title" className="mk-stock">
+          <div className="mk-container">
+            <h2 id="stock-title">El stock publicado</h2>
+            <StockList
+              rows={rows}
+              totalCars={totalCars}
+              zeroKmCars={zeroKmCars}
+            />
+          </div>
+        </section>
+        <section
+          id="permuta"
+          aria-labelledby="permuta-title"
+          className="mk-trade"
+        >
+          <div className="mk-container">
+            <h2 id="permuta-title">Tu usado como parte de pago</h2>
+            <p className="mk-lead">
+              Elegí la unidad, escribí cuánto vale el tuyo y leé lo que queda.
+            </p>
+            <MarketTrade units={units} whatsappHref={tradeWhatsapp} />
+          </div>
+        </section>
+        <section
+          id="consulta"
+          aria-labelledby="consulta-title"
+          className="mk-enquiry"
+        >
+          <div className="mk-container">
+            <h2 id="consulta-title">¿No encontrás el tuyo?</h2>
+            <p className="mk-lead">
+              Dejanos tu consulta y te escribimos cuando entre algo parecido.
+            </p>
+            <MarketEnquiry />
+          </div>
+        </section>
       </main>
       <MarketColophon
         siteName={site.identity.name}

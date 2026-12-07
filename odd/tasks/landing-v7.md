@@ -47,10 +47,10 @@ quedan intactas: `feat/landing-rebuild` (Terrazzo), `feat/landing-v4` (pared de 
 
 | ID  | Qué                                                                                                                            | Estado |
 | --- | ------------------------------------------------------------------------------------------------------------------------------ | ------ |
-| Y1  | Superficie `market`: hoja, tipos, layout, cabecera con buscador y teléfono, hero de búsqueda, categorías y franja de confianza | hecho  |
-| Y2  | El listado destacado y la permuta como segundo camino                                                                          |        |
-| Y3  | Cómo trabajamos, reseñas, marcas, sede con mapa, preguntas y cierre                                                            |        |
-| Y4  | Barrido: chequeos del sistema (a11y, touch, contraste, motion), impeccable, tres anchos e informe                              |        |
+| T1  | Superficie `market`: hoja, tipos, layout, cabecera con buscador y teléfono, hero de búsqueda, categorías y franja de confianza | hecho  |
+| T2  | El listado destacado y la permuta como segundo camino                                                                          | hecho  |
+| T3  | Cómo trabajamos, reseñas, marcas, sede con mapa, preguntas y cierre                                                            |        |
+| T4  | Barrido: chequeos del sistema (a11y, touch, contraste, motion), impeccable, tres anchos e informe                              |        |
 
 ## Log
 
@@ -73,18 +73,30 @@ Directory` + `Flat Design` porque es el único registro que ninguna de las cuatr
 - **L5** (decision) — La rama reemplaza a v6 en el árbol, como v5 reemplazó a v4: `(broadside)` y
   `src/components/broadside/` salen de esta rama (viven en `feat/landing-v6`), para que el árbol tenga
   una sola landing.
-- **L6** (evidence, Y1) — El pliegue: titular en Barlow Condensed, el conteo real en tres cifras (18
+- **L6** (evidence, T1) — El pliegue: titular en Barlow Condensed, el conteo real en tres cifras (18
   publicadas, 3 sin kilómetros, 8 marcas), la plancha del salón y el buscador como objeto dominante. El
   buscador es un `GET` de verdad a `/catalogo` con los tres parámetros que el catálogo ya lee (`q`,
   `brand`, `maxKm`) y el botón dice el stock real, `Buscar entre 18 unidades`; cada campo lleva etiqueta
   visible, nunca sólo placeholder. Las categorías no prometen nada: 3 sin kilómetros y 15 usadas salen
   de `getPublicCarsCount`, y la tercera puerta ancla a la permuta.
-- **L7** (decision, Y1) — La cabecera quedó con las puertas y el teléfono, sin un segundo buscador: el
+- **L7** (decision, T1) — La cabecera quedó con las puertas y el teléfono, sin un segundo buscador: el
   buscador vive en el pliegue y dos formularios de búsqueda a un palmo no son el patrón. S5 se corrigió
   para decir lo que la página hace.
-- **L8** (decision, Y1) — El cierre entró en Y1 y no en Y3: sin él la página termina en la franja de
-  prueba y se lee inacabada en cada revisión intermedia. Y3 lo que agrega es la revisión de las rutas
+- **L8** (decision, T1) — El cierre entró en T1 y no en T3: sin él la página termina en la franja de
+  prueba y se lee inacabada en cada revisión intermedia. T3 lo que agrega es la revisión de las rutas
   del cierre cuando existan las secciones que enlaza.
-- **L9** (decision, Y1) — El `FAQPage` no se emite todavía: las preguntas visibles llegan en Y3, y
+- **L9** (decision, T1) — El `FAQPage` no se emite todavía: las preguntas visibles llegan en T3, y
   declarar en el marcado estructurado lo que la página no muestra es lo que el proyecto prohíbe. Hasta
   entonces la página declara sólo el `AutoDealer`, y el test lo fija en negativo.
+- **L10** (evidence, T2) — El stock y la permuta entraron como `#stock`, `#permuta` y `#consulta`. El
+  listado es un directorio de tarjetas, no la lista de precios de v6: ocho filas `AVAILABLE` de
+  `getPublicLatestCars(8)`, cada una con su foto, año, combustible, kilómetros y precio final, y las
+  tres fichas de filtro cuentan sobre esas filas, no sobre los totales globales. La permuta conserva la
+  aritmética auditada de la rama hermana (39.500.000 contra 30.000.000 deja `Te quedan $ 9.500.000`;
+  contra 100.000.000, `Cubrís el precio final`) y cierra en dos puertas reales: el WhatsApp del `Site` y
+  la ficha de la unidad, que archiva el lead. Sin tasa, sin cuota, sin plazo, y sin lectura alguna
+  mientras no haya un número tipeado.
+- **L11** (decision, T2) — La consulta es **un** formulario y reusa `useLeadSubmission` sin tocar
+  `src/components/leads/`: la validación, el honeypot y la atribución siguen siendo una sola
+  implementación, y el camino de escritura sigue siendo `POST /api/leads`. La diferencia con v6 es que
+  la página ahora sí ofrece el formulario, en lugar de dejar sólo el teléfono.
