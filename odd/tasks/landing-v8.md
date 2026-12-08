@@ -53,8 +53,11 @@ pieza de marketing con «30 años de experiencia» en oro.
 ## Tasks
 
 | ID  | Qué                                                                                                              | Estado |
-| --- | ---------------------------------------------------------------------------------------------------------------- | ------ | --- | ---------------------------------------------------------------------- | ----- | --- | ------------------------------------------------------------------- | ----- | --- | ------------------------------------------------------------------------------ | --- |
-| T1  | Superficie `fachada`: hoja, tipos, franja de cartel con placa y contacto, las dos puertas, el vano y el buscador | hecho  | T2  | El stock desde las dos puertas, la permuta y el formulario de consulta | hecho | T3  | Cómo trabajamos, reseñas, marcas, sede con mapa, preguntas y cierre | hecho | T4  | Barrido medido en tres anchos, contraste de las placas, foco, motion e informe |     |
+| --- | ---------------------------------------------------------------------------------------------------------------- | ------ |
+| T1  | Superficie `fachada`: hoja, tipos, franja de cartel con placa y contacto, las dos puertas, el vano y el buscador | hecho  |
+| T2  | El stock desde las dos puertas, la permuta y el formulario de consulta                                           | hecho  |
+| T3  | Cómo trabajamos, reseñas, marcas, sede con mapa, preguntas y cierre                                              | hecho  |
+| T4  | Barrido medido en tres anchos, contraste de las placas, foco, motion e informe                                   | hecho  |
 
 ## Log
 
