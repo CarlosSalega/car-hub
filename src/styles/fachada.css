@@ -381,7 +381,7 @@
 }
 @media (max-width: 560px) {
   .dt-search-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .dt-field {
@@ -847,4 +847,25 @@
     transition-duration: 0.01ms;
     scroll-behavior: auto;
   }
+}
+@media (max-width: 480px) {
+  .dt-lockup {
+    gap: var(--dt-space-sm);
+  }
+  .dt-monogram {
+    font-size: 2.5rem;
+  }
+  .dt-plate {
+    font-size: var(--dt-text-md);
+    padding: var(--dt-space-2xs) var(--dt-space-sm);
+  }
+}
+@media (max-width: 360px) {
+  .dt-search .dt-action {
+    width: 100%;
+    white-space: normal;
+  }
+}
+.dt-colophon nav a {
+  min-width: 44px;
 }
