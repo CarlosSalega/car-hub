@@ -15,7 +15,7 @@ const initialValues: LeadFormValues = {
   [LEAD_HONEYPOT_FIELD]: "",
 };
 
-export function FachadaEnquiry() {
+export function FachadaEnquiry({ siteName }: { siteName: string }) {
   const submission = useLeadSubmission({
     initialValues,
     messageRequired: true,
@@ -129,7 +129,7 @@ export function FachadaEnquiry() {
           }
         />
         <label htmlFor="dt-enquiry-consent">
-          Acepto que Car Hub me contacte por esta consulta.
+          Acepto que {siteName} me contacte por esta consulta.
         </label>
         {consentError ? (
           <span id="dt-enquiry-consent-error" className="dt-error">

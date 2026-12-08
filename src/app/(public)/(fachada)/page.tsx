@@ -3,8 +3,12 @@ import type { Metadata } from "next";
 import { FachadaBay } from "@/components/fachada/FachadaBay";
 import { FachadaDoors } from "@/components/fachada/FachadaDoors";
 import { FachadaEnquiry } from "@/components/fachada/FachadaEnquiry";
+import { FachadaFaq } from "@/components/fachada/FachadaFaq";
 import { FachadaFooter } from "@/components/fachada/FachadaFooter";
 import { FachadaHero } from "@/components/fachada/FachadaHero";
+import { FachadaHowWeWork } from "@/components/fachada/FachadaHowWeWork";
+import { FachadaReviews } from "@/components/fachada/FachadaReviews";
+import { FachadaVisit } from "@/components/fachada/FachadaVisit";
 import { FachadaSign } from "@/components/fachada/FachadaSign";
 import {
   FachadaStock,
@@ -15,6 +19,8 @@ import {
   type FachadaTradeUnit,
 } from "@/components/fachada/FachadaTrade";
 import { FALLBACK_IMAGE, fuelLabels } from "@/lib/constants/constants";
+import { FAQS } from "@/lib/faqs/curated";
+import { faqPageJsonLd } from "@/lib/faqs/structured-data";
 import { resolveImageUrl } from "@/lib/images/resolve-image-url";
 import { getStockBrands } from "@/lib/queries/brands";
 import { getPublicCarsCount, getPublicLatestCars } from "@/lib/queries/cars";
@@ -142,6 +148,12 @@ export default async function FachadaHomePage() {
           __html: JSON.stringify(dealerJsonLd(site, reviewSummary)),
         }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(faqPageJsonLd(FAQS)),
+        }}
+      />
       <main id="main-content">
         <FachadaHero
           totalCars={totalCars}
@@ -207,9 +219,25 @@ export default async function FachadaHomePage() {
             <p className="dt-lead">
               Dejanos tu consulta y te escribimos cuando entre algo parecido.
             </p>
-            <FachadaEnquiry />
+            <FachadaEnquiry siteName={site.identity.name} />
           </div>
         </section>
+        <FachadaHowWeWork />
+        <FachadaReviews
+          average={summary.average}
+          count={summary.count}
+          quotes={CURATED_REVIEWS}
+        />
+        <FachadaVisit
+          siteName={site.identity.name}
+          addressDisplay={site.identity.address.display}
+          hoursDisplay={site.identity.hoursDisplay}
+          phoneDisplay={site.identity.contact.phoneDisplay}
+          telHref={site.whatsapp.telHref}
+          whatsappHref={site.whatsapp.href}
+          mapsUrl={site.identity.mapsUrl}
+        />
+        <FachadaFaq />
       </main>
       <FachadaFooter
         siteName={site.identity.name}

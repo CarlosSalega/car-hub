@@ -30,6 +30,7 @@ vi.mock("@/lib/site/current", () => ({
 
 import FachadaHomePage from "../(fachada)/page";
 import { CURATED_REVIEWS } from "@/lib/reviews/curated";
+import { FAQS } from "@/lib/faqs/curated";
 import userEvent from "@testing-library/user-event";
 
 const SITE = {
@@ -396,17 +397,122 @@ describe("fachada landing", () => {
     expect(submit.disabled).toBe(false);
   });
 
-  it("declares the dealer with the site's own facts and no FAQ until the questions exist", async () => {
+  it("declares the dealer with the site's own facts and the questions it shows", async () => {
     await renderPage();
     const structured = document.querySelectorAll(
       'script[type="application/ld+json"]',
     );
-    expect(structured).toHaveLength(1);
+    expect(structured).toHaveLength(2);
     const jsonLd = JSON.parse(structured[0].textContent ?? "{}");
     expect(jsonLd["@type"]).toBe("AutoDealer");
     expect(jsonLd.name).toBe(SITE.identity.name);
     expect(jsonLd.telephone).toBe(SITE.identity.contact.phoneRaw);
     expect(jsonLd.address.streetAddress).toBe(SITE.identity.address.street);
     expect(JSON.stringify(jsonLd)).not.toContain("FAQPage");
+    const faqLd = JSON.parse(structured[1].textContent ?? "{}");
+    expect(faqLd["@type"]).toBe("FAQPage");
+    expect(
+      faqLd.mainEntity.map((entry: { name: string }) => entry.name),
+    ).toEqual(FAQS.map((faq) => faq.question));
+  });
+
+  it("orders the promised sections after the enquiry", async () => {
+    const main = await renderPage();
+    const headings = within(main)
+      .getAllByRole("heading", { level: 2 })
+      .map((heading) => heading.textContent);
+    expect(headings).toEqual([
+      "El stock",
+      "Tu usado como parte de pago",
+      "¿No encontrás el tuyo?",
+      "Cómo trabajamos",
+      "Las reseñas: 4,8 de 5 en 6 reseñas",
+      "La sede",
+      "Preguntas frecuentes",
+    ]);
+  });
+
+  it("shows every reviewer with the hero sample opening the six rows", async () => {
+    const main = await renderPage();
+    const reviews = within(main).getByRole("region", { name: /reseñas/ });
+    const rows = within(reviews).getAllByRole("listitem");
+    expect(rows).toHaveLength(CURATED_REVIEWS.length);
+    for (const review of CURATED_REVIEWS) {
+      expect(reviews.textContent).toContain(review.authorName);
+      expect(reviews.textContent).toContain(review.text);
+    }
+    const sample = CURATED_REVIEWS[0].text;
+    const occurrences = (main.textContent?.split(sample).length ?? 1) - 1;
+    expect(occurrences).toBe(2);
+  });
+
+  it("loads the map only when asked, from the encoded address", async () => {
+    const user = userEvent.setup();
+    const main = await renderPage();
+    const visit = within(main).getByRole("region", { name: "La sede" });
+    expect(visit.textContent).toContain(SITE.identity.address.display);
+    for (const line of SITE.identity.hoursDisplay) {
+      expect(visit.textContent).toContain(line);
+    }
+    expect(
+      within(visit)
+        .getByRole("link", {
+          name: SITE.identity.contact.phoneDisplay,
+        })
+        .getAttribute("href"),
+    ).toBe(SITE.whatsapp.telHref);
+    expect(
+      within(visit)
+        .getByRole("link", { name: "Cómo llegar" })
+        .getAttribute("href"),
+    ).toBe(SITE.identity.mapsUrl);
+    expect(visit.querySelector("iframe")).toBeNull();
+    await user.click(
+      within(visit).getByRole("button", { name: "Ver el mapa" }),
+    );
+    const frames = visit.querySelectorAll("iframe");
+    expect(frames).toHaveLength(1);
+    const src = frames[0].getAttribute("src") ?? "";
+    expect(src).toContain(encodeURIComponent(SITE.identity.address.display));
+    expect(src).not.toContain("0,0");
+    expect(document.activeElement).toBe(frames[0]);
+  });
+
+  it("answers the six questions with native details and matching structured data", async () => {
+    const main = await renderPage();
+    const faq = within(main).getByRole("region", {
+      name: "Preguntas frecuentes",
+    });
+    const items = faq.querySelectorAll("details");
+    expect(items).toHaveLength(FAQS.length);
+    const shown = Array.from(faq.querySelectorAll("summary")).map(
+      (summary) => summary.textContent,
+    );
+    expect(shown).toEqual(FAQS.map((entry) => entry.question));
+    const structured = document.querySelectorAll(
+      'script[type="application/ld+json"]',
+    );
+    expect(structured).toHaveLength(2);
+    const faqLd = JSON.parse(structured[1].textContent ?? "{}");
+    expect(
+      faqLd.mainEntity.map((entry: { name: string }) => entry.name),
+    ).toEqual(shown);
+  });
+
+  it("signs the consent with the site name, never a hardcoded product", async () => {
+    state.getSiteDefinition.mockResolvedValue({
+      ...SITE,
+      identity: { ...SITE.identity, name: "DT Automotores" },
+    });
+    const main = await renderPage();
+    const enquiry = within(main).getByRole("region", {
+      name: "¿No encontrás el tuyo?",
+    });
+    expect(
+      within(enquiry).getByRole("checkbox", {
+        name: "Acepto que DT Automotores me contacte por esta consulta.",
+      }),
+    ).toBeTruthy();
+    expect(enquiry.textContent).not.toContain("Car Hub");
   });
 });
