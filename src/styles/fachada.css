@@ -461,7 +461,6 @@
   font-size: var(--dt-text-sm);
   font-weight: 700;
   letter-spacing: 0.06em;
-  text-transform: uppercase;
   cursor: pointer;
 }
 .dt-chip[aria-pressed="true"] {

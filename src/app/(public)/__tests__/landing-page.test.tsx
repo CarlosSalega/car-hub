@@ -30,6 +30,7 @@ vi.mock("@/lib/site/current", () => ({
 
 import FachadaHomePage from "../(fachada)/page";
 import { CURATED_REVIEWS } from "@/lib/reviews/curated";
+import userEvent from "@testing-library/user-event";
 
 const SITE = {
   url: "https://carhub.test",
@@ -63,6 +64,48 @@ const SITE = {
   },
 };
 
+const LATEST_CARS = [
+  {
+    id: "car-hilux",
+    slug: "hilux-2022",
+    title: "Toyota Hilux",
+    version: "SRV 2.8",
+    year: 2022,
+    kilometers: 45000,
+    fuelType: "DIESEL",
+    price: 39500000,
+    currency: "ARS",
+    images: [],
+    status: "AVAILABLE",
+  },
+  {
+    id: "car-gol",
+    slug: "gol-2020",
+    title: "Volkswagen Gol",
+    version: null,
+    year: 2020,
+    kilometers: 80000,
+    fuelType: "GASOLINE",
+    price: 12000000,
+    currency: "ARS",
+    images: [],
+    status: "AVAILABLE",
+  },
+  {
+    id: "car-cronos",
+    slug: "cronos-0km",
+    title: "Fiat Cronos",
+    version: "Drive 1.3",
+    year: 2025,
+    kilometers: 0,
+    fuelType: "GASOLINE",
+    price: 23000000,
+    currency: "ARS",
+    images: [],
+    status: "AVAILABLE",
+  },
+];
+
 const BRANDS = [
   { id: "brand-toyota", name: "Toyota" },
   { id: "brand-vw", name: "Volkswagen" },
@@ -93,7 +136,7 @@ describe("fachada landing", () => {
     state.getSiteDefinition.mockResolvedValue(SITE);
     state.getStockBrands.mockResolvedValue(BRANDS);
     state.getPublishedReviewSummary.mockResolvedValue(null);
-    state.getPublicLatestCars.mockResolvedValue([]);
+    state.getPublicLatestCars.mockResolvedValue(LATEST_CARS);
     mockCounts(18, 3);
   });
 
@@ -265,6 +308,92 @@ describe("fachada landing", () => {
       "#permuta",
       "#preguntas",
     ]);
+  });
+
+  it("lists one card per row with its link, its version and its price", async () => {
+    const main = await renderPage();
+    const stock = within(main).getByRole("region", { name: "El stock" });
+    const cards = within(stock).getAllByRole("listitem");
+    expect(cards).toHaveLength(LATEST_CARS.length);
+    for (const car of LATEST_CARS) {
+      const card = cards.find((item) => item.textContent?.includes(car.title));
+      expect(card).toBeTruthy();
+      const link = within(card as HTMLElement).getByRole("link");
+      expect(link.getAttribute("href")).toBe(`/autos/${car.slug}`);
+      expect(link.textContent).toContain("$");
+    }
+    expect(cards[0].textContent).toContain("SRV 2.8");
+    expect(cards[0].textContent).toContain("2022");
+    expect(cards[0].textContent).toContain("Diesel");
+    const flat = stock.textContent?.replace(/\u00a0/g, " ");
+    expect(flat).toContain("$ 39.500.000");
+    expect(flat).toContain("$ 23.000.000");
+  });
+
+  it("filters the stock between the two doors and all of it", async () => {
+    const user = userEvent.setup();
+    const main = await renderPage();
+    const stock = within(main).getByRole("region", { name: "El stock" });
+    await user.click(within(stock).getByRole("button", { name: "0 KM (1)" }));
+    expect(stock.textContent).toContain("Fiat Cronos");
+    expect(stock.textContent).not.toContain("Volkswagen Gol");
+    await user.click(
+      within(stock).getByRole("button", {
+        name: "USADOS SELECCIONADOS (2)",
+      }),
+    );
+    expect(stock.textContent).toContain("Volkswagen Gol");
+    expect(stock.textContent).not.toContain("Fiat Cronos");
+    await user.click(within(stock).getByRole("button", { name: /Todo \(3\)/ }));
+    expect(stock.textContent).toContain("Volkswagen Gol");
+    expect(stock.textContent).toContain("Fiat Cronos");
+  });
+
+  it("reads what is left after the trade-in value", async () => {
+    const user = userEvent.setup();
+    const main = await renderPage();
+    const trade = within(main).getByRole("region", {
+      name: "Tu usado como parte de pago",
+    });
+    const unit = within(trade).getByRole("combobox", {
+      name: "La unidad que te interesa",
+    });
+    const value = within(trade).getByLabelText("Cuánto vale tu usado");
+    await user.selectOptions(unit, "hilux-2022");
+    await user.clear(value);
+    await user.type(value, "30000000");
+    expect(trade.textContent?.replace(/\u00a0/g, " ")).toContain(
+      "Te quedan $ 9.500.000",
+    );
+    await user.clear(value);
+    await user.type(value, "100000000");
+    expect(trade.textContent).toContain("Cubrís el precio final");
+  });
+
+  it("asks for the enquiry with visible labels and a required consent", async () => {
+    const main = await renderPage();
+    const enquiry = within(main).getByRole("region", {
+      name: "¿No encontrás el tuyo?",
+    });
+    for (const field of [
+      within(enquiry).getByRole("textbox", { name: "Tu nombre" }),
+      within(enquiry).getByRole("textbox", { name: "Tu teléfono" }),
+      within(enquiry).getByRole("textbox", { name: "Qué estás buscando" }),
+    ]) {
+      const id = field.getAttribute("id");
+      expect(id).toBeTruthy();
+      expect(
+        enquiry.querySelector(`label[for="${id}"]`)?.textContent?.trim(),
+      ).not.toBe("");
+    }
+    const consent = within(enquiry).getByRole("checkbox", {
+      name: "Acepto que Car Hub me contacte por esta consulta.",
+    });
+    expect(consent.getAttribute("required")).not.toBe(null);
+    const submit = within(enquiry).getByRole("button", {
+      name: "Enviar la consulta",
+    }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(false);
   });
 
   it("declares the dealer with the site's own facts and no FAQ until the questions exist", async () => {
