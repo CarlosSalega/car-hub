@@ -141,7 +141,7 @@ describe("fachada landing", () => {
     mockCounts(18, 3);
   });
 
-  it("opens with the sign, the phone and every contact the site exposes", async () => {
+  it("opens with the panel header, its nav and the pill action", async () => {
     await renderPage();
     const header = screen.getByRole("banner");
     expect(
@@ -151,6 +151,19 @@ describe("fachada landing", () => {
     ).toBe("/");
     expect(header.textContent).toContain("DT");
     expect(header.textContent).toMatch(/automotores/i);
+    const nav = within(header).getByRole("navigation", {
+      name: "Secciones",
+    });
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
+      ["Stock", "#stock"],
+      ["0 km", "/catalogo?maxKm=0"],
+      ["Permuta", "#permuta"],
+      ["Preguntas", "#preguntas"],
+    ]);
     expect(
       within(header)
         .getByRole("link", { name: SITE.identity.contact.phoneDisplay })
@@ -158,27 +171,59 @@ describe("fachada landing", () => {
     ).toBe(SITE.whatsapp.telHref);
     expect(
       within(header)
-        .getByRole("link", { name: "WhatsApp" })
+        .getByRole("link", { name: "Ver el stock" })
         .getAttribute("href"),
-    ).toBe(SITE.whatsapp.href);
-    expect(
-      within(header)
-        .getByRole("link", { name: SITE.identity.contact.email })
-        .getAttribute("href"),
-    ).toBe(`mailto:${SITE.identity.contact.email}`);
-    expect(
-      within(header)
-        .getByRole("link", { name: "Instagram" })
-        .getAttribute("href"),
-    ).toBe(SITE.identity.social.instagram);
-    expect(
-      within(header)
-        .getByRole("link", { name: "Facebook" })
-        .getAttribute("href"),
-    ).toBe(SITE.identity.social.facebook);
+    ).toBe("#stock");
+    expect(header.textContent).not.toContain(SITE.identity.contact.email);
+    expect(header.querySelector('a[href^="mailto:"]')).toBeNull();
     for (const brand of BRANDS) {
-      expect(header.textContent).toContain(brand.name);
+      expect(header.textContent).not.toContain(brand.name);
     }
+  });
+
+  it("wraps the header and the hero in the rounded panel", async () => {
+    const main = await renderPage();
+    const panel = main.querySelector(".dt-panel");
+    expect(panel).toBeTruthy();
+    const root = panel as HTMLElement;
+    expect(within(root).getByRole("banner")).toBeTruthy();
+    expect(
+      within(root).getByRole("heading", { level: 1 }).textContent,
+    ).toContain("llevate tu auto hoy");
+    expect(within(root).getByRole("region", { name: "El vano" })).toBeTruthy();
+    expect(
+      within(root).getByRole("region", { name: "Las marcas del stock" }),
+    ).toBeTruthy();
+    const nav = within(within(root).getByRole("banner")).getByRole(
+      "navigation",
+      { name: "Secciones" },
+    );
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(["#stock", "/catalogo?maxKm=0", "#permuta", "#preguntas"]);
+  });
+
+  it("lists the stock brands in the strip under the hero, never as logos", async () => {
+    const main = await renderPage();
+    const strip = within(main).getByRole("region", {
+      name: "Las marcas del stock",
+    });
+    for (const brand of BRANDS) {
+      expect(strip.textContent).toContain(brand.name);
+    }
+    expect(strip.querySelector("img")).toBeNull();
+  });
+
+  it("renders no strip when the stock carries no brand", async () => {
+    state.getStockBrands.mockResolvedValue([]);
+    const main = await renderPage();
+    expect(
+      within(main).queryByRole("region", {
+        name: "Las marcas del stock",
+      }),
+    ).toBeNull();
   });
 
   it("renders only the contact that exists, never an invented handle", async () => {
@@ -205,6 +250,12 @@ describe("fachada landing", () => {
       within(header).queryByRole("link", { name: "Instagram" }),
     ).toBeNull();
     expect(within(header).queryByRole("link", { name: "TikTok" })).toBeNull();
+    const footer = screen.getByRole("contentinfo");
+    expect(footer.querySelector('a[href^="mailto:"]')).toBeNull();
+    expect(
+      within(footer).queryByRole("link", { name: "Instagram" }),
+    ).toBeNull();
+    expect(within(footer).queryByRole("link", { name: "TikTok" })).toBeNull();
   });
 
   it("searches the real catalogue from the fold, with the count in the button", async () => {
@@ -302,6 +353,9 @@ describe("fachada landing", () => {
     ).toEqual([
       SITE.whatsapp.telHref,
       SITE.whatsapp.href,
+      `mailto:${SITE.identity.contact.email}`,
+      SITE.identity.social.instagram,
+      SITE.identity.social.facebook,
       "/",
       "/catalogo",
       "/catalogo?maxKm=0",

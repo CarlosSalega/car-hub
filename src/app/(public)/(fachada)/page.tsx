@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
-import { FachadaBay } from "@/components/fachada/FachadaBay";
-import { FachadaDoors } from "@/components/fachada/FachadaDoors";
+import { FachadaBrandStrip } from "@/components/fachada/FachadaBrandStrip";
 import { FachadaEnquiry } from "@/components/fachada/FachadaEnquiry";
 import { FachadaFaq } from "@/components/fachada/FachadaFaq";
 import { FachadaFooter } from "@/components/fachada/FachadaFooter";
@@ -9,7 +8,7 @@ import { FachadaHero } from "@/components/fachada/FachadaHero";
 import { FachadaHowWeWork } from "@/components/fachada/FachadaHowWeWork";
 import { FachadaReviews } from "@/components/fachada/FachadaReviews";
 import { FachadaVisit } from "@/components/fachada/FachadaVisit";
-import { FachadaSign } from "@/components/fachada/FachadaSign";
+import { FachadaHeader } from "@/components/fachada/FachadaHeader";
 import {
   FachadaStock,
   type FachadaStockRow,
@@ -133,15 +132,6 @@ export default async function FachadaHomePage() {
 
   return (
     <>
-      <FachadaSign
-        siteName={site.identity.name}
-        phoneDisplay={site.identity.contact.phoneDisplay}
-        telHref={site.whatsapp.telHref}
-        whatsappHref={site.whatsapp.href}
-        email={site.identity.contact.email}
-        socials={socials}
-        brands={brands}
-      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -155,20 +145,24 @@ export default async function FachadaHomePage() {
         }}
       />
       <main id="main-content">
-        <FachadaHero
-          totalCars={totalCars}
-          zeroKmCars={zeroKmCars}
-          average={summary.average}
-          count={summary.count}
-          quote={CURATED_REVIEWS[0]}
-        />
-        <FachadaDoors totalCars={totalCars} zeroKmCars={zeroKmCars} />
-        <FachadaBay
-          siteName={site.identity.name}
-          addressDisplay={site.identity.address.display}
-          brands={brands}
-          totalCars={totalCars}
-        />
+        <div className="dt-panel">
+          <FachadaHeader
+            siteName={site.identity.name}
+            phoneDisplay={site.identity.contact.phoneDisplay}
+            telHref={site.whatsapp.telHref}
+          />
+          <FachadaHero
+            totalCars={totalCars}
+            zeroKmCars={zeroKmCars}
+            average={summary.average}
+            count={summary.count}
+            quote={CURATED_REVIEWS[0]}
+            brands={brands}
+            siteName={site.identity.name}
+            addressDisplay={site.identity.address.display}
+          />
+          <FachadaBrandStrip brands={brands} />
+        </div>
         <section
           id="stock"
           aria-labelledby="stock-title"
@@ -246,6 +240,8 @@ export default async function FachadaHomePage() {
         telHref={site.whatsapp.telHref}
         whatsappHref={site.whatsapp.href}
         hoursDisplay={site.identity.hoursDisplay}
+        email={site.identity.contact.email}
+        socials={socials}
       />
     </>
   );

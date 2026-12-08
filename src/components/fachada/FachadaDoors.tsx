@@ -6,7 +6,7 @@ interface FachadaDoorsProps {
 export function FachadaDoors({ totalCars, zeroKmCars }: FachadaDoorsProps) {
   const usedCars = totalCars - zeroKmCars;
   return (
-    <nav aria-label="Las dos puertas" className="dt-container">
+    <nav aria-label="Las dos puertas">
       <div className="dt-doors">
         <a className="dt-door" href="/catalogo?maxKm=0">
           <span className="dt-door-name">0 KM</span>

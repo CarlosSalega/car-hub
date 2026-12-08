@@ -5,6 +5,8 @@ interface FachadaFooterProps {
   telHref: string;
   whatsappHref: string;
   hoursDisplay: string[];
+  email?: string;
+  socials: Array<{ label: string; href: string }>;
 }
 
 export function FachadaFooter({
@@ -14,6 +16,8 @@ export function FachadaFooter({
   telHref,
   whatsappHref,
   hoursDisplay,
+  email,
+  socials,
 }: FachadaFooterProps) {
   return (
     <footer className="dt-colophon dt-corrugated">
@@ -27,6 +31,16 @@ export function FachadaFooter({
           <p>
             <a href={whatsappHref}>WhatsApp</a>
           </p>
+          {email ? (
+            <p>
+              <a href={`mailto:${email}`}>{email}</a>
+            </p>
+          ) : null}
+          {socials.map((social) => (
+            <p key={social.label}>
+              <a href={social.href}>{social.label}</a>
+            </p>
+          ))}
         </div>
         <div>
           <p className="dt-colophon-head">Horarios</p>

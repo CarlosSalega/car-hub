@@ -869,3 +869,219 @@
 .dt-colophon nav a {
   min-width: 44px;
 }
+[data-surface="fachada"] {
+  background: var(--dt-coal);
+}
+.dt-panel {
+  margin: var(--dt-space-md);
+  border: 2px solid var(--dt-line);
+  border-radius: 18px;
+  background: var(--dt-black);
+  overflow: clip;
+}
+.dt-panel-head {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--dt-space-xs) var(--dt-space-lg);
+  padding: var(--dt-space-sm) var(--dt-space-lg);
+  background: var(--dt-black);
+  border-bottom: 1px solid var(--dt-line);
+}
+.dt-panel-head .dt-lockup {
+  margin-right: 0;
+}
+.dt-panel-head .dt-plate {
+  white-space: normal;
+}
+.dt-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 var(--dt-space-md);
+  margin-inline: auto;
+}
+.dt-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--dt-steel);
+}
+.dt-nav a:hover {
+  color: var(--dt-chrome);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.dt-nav a:active {
+  color: var(--dt-orange);
+}
+.dt-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-space-md);
+}
+a.dt-phone {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--dt-chrome);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+a.dt-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: var(--dt-space-xs) var(--dt-space-md);
+  border-radius: 8px;
+  background: var(--dt-chrome);
+  color: var(--dt-coal);
+  font-size: var(--dt-text-sm);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+a.dt-pill:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+a.dt-pill:active {
+  background: var(--dt-steel);
+}
+.dt-hero {
+  padding: var(--dt-space-xl) 0 0 var(--dt-space-lg);
+}
+.dt-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
+  gap: var(--dt-space-xl);
+  align-items: stretch;
+}
+.dt-hero-copy {
+  min-width: 0;
+  padding-bottom: var(--dt-space-xl);
+}
+.dt-hero-title {
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+}
+.dt-hero .dt-doors {
+  margin-top: var(--dt-space-lg);
+  padding-block: 0;
+}
+.dt-hero .dt-search {
+  margin-top: var(--dt-space-lg);
+}
+.dt-hero .dt-datum {
+  margin-top: var(--dt-space-lg);
+}
+.dt-door:hover {
+  border-color: var(--dt-chrome);
+}
+.dt-door:active {
+  background: var(--dt-black);
+  border-color: var(--dt-chrome);
+}
+.dt-action:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.dt-action:active {
+  border-color: var(--dt-chrome);
+}
+.dt-hero-media {
+  min-width: 0;
+}
+.dt-hero .dt-bay {
+  height: 100%;
+  padding-block: 0;
+}
+.dt-hero .dt-bay-frame {
+  height: 100%;
+}
+.dt-hero .dt-opening {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.dt-hero .dt-opening img {
+  flex: 1;
+  aspect-ratio: auto;
+  height: 100%;
+  min-height: 380px;
+  object-fit: cover;
+}
+.dt-strip {
+  border-top: 1px solid var(--dt-line);
+  padding: var(--dt-space-md) var(--dt-space-lg) var(--dt-space-lg);
+}
+.dt-strip-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dt-space-xs) var(--dt-space-lg);
+  font-size: var(--dt-text-sm);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dt-steel);
+}
+@media (max-width: 960px) {
+  .dt-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dt-hero {
+    padding-right: var(--dt-space-lg);
+  }
+  .dt-hero-copy {
+    padding-bottom: 0;
+  }
+  .dt-hero .dt-bay {
+    height: auto;
+  }
+  .dt-hero .dt-bay-frame {
+    height: auto;
+  }
+  .dt-hero .dt-opening img {
+    aspect-ratio: 16 / 9;
+    height: auto;
+    min-height: 0;
+  }
+}
+@media (max-width: 640px) {
+  .dt-panel {
+    margin: var(--dt-space-xs);
+    border-radius: 14px;
+  }
+  .dt-panel-head {
+    padding: var(--dt-space-xs) var(--dt-space-md);
+  }
+  .dt-nav {
+    order: 3;
+    flex-basis: 100%;
+    margin-inline: 0;
+  }
+  .dt-panel-actions {
+    margin-left: auto;
+  }
+  .dt-hero {
+    padding-left: var(--dt-space-md);
+    padding-right: var(--dt-space-md);
+  }
+  .dt-hero .dt-door {
+    padding: var(--dt-space-md);
+  }
+  .dt-strip {
+    padding-inline: var(--dt-space-md);
+  }
+}

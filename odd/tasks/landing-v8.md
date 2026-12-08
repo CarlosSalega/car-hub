@@ -103,3 +103,163 @@ pieza de marketing con «30 años de experiencia» en oro.
   etiqueta mide 44 px de alto y lo conmuta), el honeypot fuera de pantalla (no se renderiza) y el nombre
   del vano por `aria-label` en vez de `aria-labelledby` (no hay titular que referenciar y agregar texto
   oculto sería inventarlo).
+
+## Header and Hero component rules
+
+Applies to `FachadaHeader`, `FachadaHero`, `FachadaBrandStrip` and the `dt-panel`
+wrapper in `src/app/(public)/(fachada)/page.tsx`. Colours below name tokens only:
+panel ground `--dt-black`, page surround `--dt-coal`, hairlines `--dt-line`,
+chrome `--dt-chrome`, steel `--dt-steel`, orange `--dt-orange`, blue `--dt-blue`,
+gold `--dt-gold`, ink `--dt-ink`. No raw colour values appear in this section; the
+palette itself is fixed by S4.
+
+### Anatomy
+
+- `dt-panel`: one rounded wrapper, first child of `main`, holding the header, the
+  hero and the brand strip in that order. It carries the panel ground, a 2px
+  `--dt-line` border, an 18px radius (14px at 640px and below) and
+  `overflow: clip` so the bay meets its right edge.
+- `FachadaHeader` (`dt-panel-head`, `role="banner"`): one flex row. Left: the DT
+  lockup reused from the sign band (chrome italic monogram with orange contour
+  plus the blue `AUTOMOTORES` plate). Centre: `nav[aria-label="Secciones"]` with
+  four links (`Stock` to `#stock`, `0 km` to `/catalogo?maxKm=0`, `Permuta` to
+  `#permuta`, `Preguntas` to `#preguntas`). Right: the `Site` phone as a `tel:`
+  link plus the page's single primary action, the light pill `Ver el stock` to
+  `#stock`. The header is sticky to the top of the panel with a 1px `--dt-line`
+  hairline under it and no shadow. The explicit `role="banner"` exists because
+  the header lives inside `main` so the panel can wrap it together with the hero;
+  the page keeps exactly one banner, one `main`, one `h1` and one `footer`.
+- `FachadaHero` (`dt-hero`): two columns. Left (`dt-hero-copy`): muted eyebrow
+  `0 km y usados seleccionados →`, the display `h1` on two short lines with tight
+  leading and slightly negative tracking, the lead with the real published counts,
+  the two door plates from `FachadaDoors` with their real counts and unchanged
+  links, the real catalogue search form, and the gold datum with the published
+  count and the first review quote. Right (`dt-hero-media`): `FachadaBay`, the
+  showroom photo with orange pillars on both sides of the opening and the address
+  as a small plate; the bay fills the column height, touches the panel's right
+  edge (the hero has no right padding on desktop) and runs down to the strip
+  hairline.
+- `FachadaBrandStrip` (`dt-strip`): the brands the stock actually carries as one
+  muted uppercase row of name plaques, separated from the hero by a 1px
+  `--dt-line` hairline. Names only, no logos, no links. Returns `null` when the
+  stock carries no brand.
+- The sign band's contact row lives on in the footer band (`FachadaFooter`): the
+  `Site` e-mail as a `mailto:` link and each exposed social link, rendered only
+  when the `Site` row exposes them, exactly as the sign band rendered them.
+
+### Variants
+
+None. There is one header, one hero, one strip and one pill style; no size or
+colour variants exist in the code.
+
+### State rules
+
+Implemented in `fachada.css`:
+
+- Pill action (`.dt-pill`): default chrome ground with near-black label, 8px
+  radius, min-height 44px. Hover adds an underline. Focus-visible shows the
+  global 3px orange ring with 2px offset. Active switches the ground to steel
+  with the near-black label kept.
+- Nav links (`.dt-nav a`): default steel, 13px semibold. Hover switches to chrome
+  plus underline. Focus-visible shows the ring. Active switches to orange.
+- Door plates (`.dt-door`): default coal ground, 2px orange border, chrome name,
+  gold count, steel note. Hover switches the border to chrome. Focus-visible
+  shows the ring. Active switches the ground to black with a chrome border.
+- Search submit (`.dt-action`): default orange ground, ink label, 2px ink
+  border, min-height 48px. Hover adds an underline. Focus-visible shows the
+  existing chrome ring. Active switches the border to chrome.
+
+Not implemented, documented as future: disabled, loading and error states for all
+four controls. The pill, the nav links and the door plates are plain links with
+nothing to disable or load; the search submit drives a native `GET` form that is
+always submittable. If a gating or pending rule ever appears, it must add an
+`aria-disabled` or `aria-busy` hook with a matching style instead of relying on
+colour alone.
+
+### Keyboard behaviour
+
+Tab order across the panel: lockup link, the four nav links in order, phone,
+pill, the two door links, search field, brand select, kilometres select, search
+submit; then the rest of the page in DOM order. Enter activates every link and
+button; Space activates the submit button, the stock filter chips and the FAQ
+disclosures; the selects open with arrows. There is no focus trap anywhere. The
+focus ring is the global 3px orange outline and is never removed.
+
+### Pointer and touch behaviour
+
+Every actionable element in the panel is at least 44px tall: pill 44px, nav
+links 44px, phone 44px, door plates about 120px, search submit 48px. Hover never
+reveals content and never is the only affordance: it only adds an underline or a
+border-colour change on top of an already visible link, plate or button.
+
+### Responsive behaviour
+
+- Above 960px: two hero columns with the bay bleeding to the panel's right edge
+  and no hero right padding.
+- At 960px and below: one column; the bay goes under the text stack, full width,
+  the photo returns to a 16/9 frame and the right padding is restored, so there
+  is no bleed and no overlap.
+- At 640px and below: the panel margin shrinks, the radius drops to 14px, the
+  nav takes a full second row (`order: 3`, full basis) while lockup and actions
+  stay on the first row, and hero and strip side padding shrink.
+- At 100% zoom the header holds one row on desktop widths and wraps through
+  `flex-wrap` on narrower ones; at 200% text zoom the layout follows the 640px
+  rules. Grids use `minmax(0, 1fr)` throughout and the surface keeps
+  `overflow-x: clip`, so nothing scrolls horizontally; narrow widths are verified
+  by scanning the right edge of every element, never by `scrollWidth`.
+
+### Long-content and empty-state handling
+
+- No brands: the strip returns `null` and the panel goes straight from hero to
+  stock (covered by a test).
+- No stock: the doors read `0 unidades`, the submit reads `Buscar entre 0
+unidades`, and the stock section shows its existing
+  `Sin unidades publicadas por ahora.` message.
+- Very long site name: the header plate is allowed to wrap (scoped override of
+  the plate's `nowrap`), and the footer name wraps normally.
+- Long address: the bay plate wraps (`flex-wrap`) and the visit address flows as
+  normal text; the photo keeps `width`/`height` and its aspect handling.
+
+### Testable accessibility acceptance criteria
+
+Each line is a pass/fail check:
+
+- Banner exists once and its `Secciones` nav holds exactly the four links in
+  order with hrefs `#stock`, `/catalogo?maxKm=0`, `#permuta`, `#preguntas`.
+- The pill reads `Ver el stock`, points at `#stock`, and its label-to-ground
+  contrast is at least 4.5:1 by computed style.
+- Nav-link-to-panel contrast is at least 4.5:1 by computed style.
+- The doors keep hrefs `/catalogo?maxKm=0` and `/catalogo` with the live counts.
+- The strip lists every brand from the stock query, contains no `img`, and is
+  absent when the query returns none.
+- The footer renders the `mailto:` link and each social link if and only if the
+  `Site` row exposes them.
+- At 320px and 375px widths every element's right edge sits at or inside the
+  viewport edge.
+- A full keyboard pass shows the ring on every stop, Enter/Space do the
+  documented action, and focus never gets trapped.
+- With `prefers-reduced-motion` the global rule collapses transitions.
+- The page exposes one `h1`, one `main`, one banner and one `footer`; the photo
+  keeps `width`, `height`, `alt` and high fetch priority.
+
+### Anti-patterns
+
+- Do not move the e-mail or social links back into the header.
+- Do not invent statistics, claims or brand logos; counts and names come from
+  the database and the `Site` row.
+- Do not add gradients (the corrugation `repeating-linear-gradient` is the only
+  one allowed), shadows, blur or rounded plates; only the panel may take a
+  radius.
+- Do not place responsive rules above the base rules they override.
+- Do not assert overflow health through `scrollWidth` on this surface; scan
+  right edges instead.
+
+### QA checklist
+
+- `pnpm exec vitest run "src/app/(public)/__tests__/landing-page.test.tsx"`
+  passes with the expected count.
+- `pnpm exec next typegen && pnpm exec tsc --noEmit` reports 0 errors.
+- `pnpm exec prettier --write` then `--check` on every touched file passes.
+- A live server on a non-3000 port plus a right-edge scan at 320/375 and a
+  computed-style contrast read of the pill and the nav links are recorded, then
+  the server is killed.
