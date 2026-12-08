@@ -263,3 +263,19 @@ Each line is a pass/fail check:
 - A live server on a non-3000 port plus a right-edge scan at 320/375 and a
   computed-style contrast read of the pill and the nav links are recorded, then
   the server is killed.
+- **L12** (evidence, cabecera y hero) — El dueño mandó como referencia una landing oscura partida en dos columnas
+  sobre un panel redondeado. Se toma **la estructura**, no el estilo: panel con radio suave dentro del
+  fondo casi negro, cabecera de una línea con el lockup a la izquierda, nav centrada de cuatro enlaces en
+  gris, teléfono y una pastilla clara como acción única; hero en dos columnas con el texto a la izquierda
+  y el vano sangrando hasta el borde derecho del panel; y debajo la franja de marcas que antes vivía en el
+  cartel. La paleta, los tipos y la chapa no cambian. La pastilla se construyó a 44 px de alto y no a los
+  ~34 px de la referencia: el mínimo táctil manda sobre la medida copiada. El correo y las redes del `Site`
+  se mudaron al pie en lugar de perderse con el cartel. Commit `70c17e7`.
+- **L13** (decision, cabecera y hero) — El pliego automático que vino con la referencia no se aplicó: su
+  propia extracción se declara de baja confianza (Times New Roman, un color, un espaciado, «no reliable
+  extraction»). Se respetaron sus requisitos que sí son verificables —tokens y no hex sueltos en la
+  documentación, estados por componente, teclado, puntero y tacto, criterios de accesibilidad testeables,
+  foco visible y contraste— y quedaron escritos en `## Header and Hero component rules`.
+- **L14** (evidence) — Gate: 21 tests de la landing en verde, `tsc` 0 errores, prettier limpio; medido en
+  vivo: pastilla 17,73:1, nav 4,62:1 sobre el panel, blancos de 44 px, sin recorte a 320 ni 375 medido por
+  borde derecho. `FachadaSign` quedó sin uso y se borró.
